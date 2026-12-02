@@ -18,6 +18,7 @@ Full design: `GAME_PLAN.md`. Card data: `design/cards.json`. Original approved p
 3. `design/art/visual-bible-v1.md` and `design/art/character-sheets-v1.md` are the art direction source of truth: palette, shape language, camera, readability gate, Loop visual grammar. `design/lore/dream-bestiary-v1.md` holds the cast (49 entries with sources). Its guardrails are binding.
 4. `design/card-ideas.md` has extra card ideas Daniel wrote that are **not built yet**. Treat them as proposals, not specs.
 5. `reference/feel-test-v2.html` is the prototype Daniel tested and approved ("feels good enough"). Every build must match its feel: movement speed, dash, slow motion, pulse rate and controls.
+6. `design/decisions-from-chat.md` collects decisions from Daniel's planning chat (Claude in claude.ai appends them). **At the start of every session, merge any entries not yet marked merged into this file, then mark them merged.** Don't edit that file otherwise.
 
 ## Current state (updated Dec 2, 2026)
 
@@ -107,16 +108,21 @@ Lucid ships on iPhone, Android and Steam (Windows and Linux, including Steam Dec
 - Living traditions need respectful adaptation and cultural review.
 
 **Phase 2 builds one realm only. Leave the rest of the bestiary alone.**
-- **Realm boss: Phobetor** (pursuit). Cycles a charger, a flying hunter and a serpent form, each with a clear tell. It tests movement, dash timing and crowd control. Countered by Heavyfoot and Updraft.
-- **Enemies** (the current placeholders become these):
+- **Realm boss: Phobetor** (pursuit), **approved** (`design/art/phobetor-concept-v2-ai.png`). **One body with three attack modes**, each with anticipation, attack and recovery, and a **ground marker shown first**:
+  - **Lunge:** a long, narrow wedge.
+  - **Leap/pounce:** a circle at the landing spot.
+  - **Claw sweep:** a wide arc in front; punishes standing still.
+  - Scale **2× the Sleeper** (~100 px). **No zone that slows the player.** The bestiary's three-form version (charger, flying hunter, serpent) is postponed.
+  - It tests movement, dash timing and crowd control. Countered by Heavyfoot and Updraft.
+- **Enemies** (the current placeholders become these). Looks are **approved** from `design/art/enemies-concept-v2-ai.png` as silhouette and look references; behavior comes from this table, not from captions on the sheet:
 
-| Current placeholder | Becomes | Behavior (from the bestiary) |
-|---|---|---|
-| Charger | **Mare** | Rides behind the player; charges after a visible countdown. Dash sideways on the tell. |
-| Wisp | **Oneiroi swarm** | Small winged dream-shapes; mimic the last Cast's projectile at low strength after a wind-up. Area damage clears them. |
-| Starer | **Alp** | Low crouching ambusher; projects a narrow pressure cone. Move out of the cone; punish its recovery. |
-| Snorer | **Old Hag** | Places a shadow circle that slows movement until its center is destroyed. |
-| Shusher | **Makura-gaeshi** | Its projectile, if it connects, flips a marked slot to inverted for one firing. The flip is previewed on the slot before it fires. An inverted card never reacts, so it can break a Dreamform; that's the point. |
+| Current placeholder | Becomes | Look and scale (Sleeper = 1.0×) | Behavior |
+|---|---|---|---|
+| Charger | **Mare, the Shadow Rider** | A gaunt, hunched rider with **no horse**, straddling its own stretched shadow, steering with long braided hair-reins. ~1.1×. In game, draw the long shadow on the ground as part of the silhouette; the braids are too small to read at 50 px. | One job only: the reins snap taut (the tell), then it **charges in a straight line**. Dash sideways on the tell. No cone (that's Alp's) and no weight effect (that's Tindihan's). |
+| Wisp | **Oneiroi swarm** | Small, pale winged masks, ~0.4× each. | After a visible wind-up, mimics a **small version of the player's last Cast**. Area damage clears them. **No chain explosions.** |
+| Starer | **Alp, the Crouching Weight** | Low and wide, ~0.8× tall, with **one enormous flat hand**. | Presses the hand down and sends a **narrow pressure cone** forward, marked first. Move out of the cone; punish its recovery. |
+| Snorer | **Old Hag, the Spinner** | A faceless draped figure, ~1.0×, holding an **oversized spindle**. | Spins a **shadow circle** that slows movement until its **center knot** is struck. |
+| Shusher | **Makura-gaeshi** | A living pillow, ~0.5×. | Throws a spinning pillow. On hit it marks **one Loop slot with a flip symbol**, previewed on the slot, and that slot fires inverted once. An inverted card never reacts, so it can break a Dreamform; that's the point. **It never reverses movement controls.** |
 
 - **Ally: Baku, in two forms (decided Dec 2):**
   - **Small Baku, the companion:** 0.65× the Sleeper's shoulder height. Travels with the Sleeper and eats one cursed dream hazard per encounter, or removes one negative slot modifier. This is the only form in Phase 2.
@@ -124,9 +130,13 @@ Lucid ships on iPhone, Android and Steam (Windows and Linux, including Steam Dec
 - **Concept references** (AI-generated, for direction only; never ship them, since Steam requires disclosing AI art):
   - `design/art/sleeper-concept-v2-ai.png`: the current Sleeper. Knee-length blue-grey coat with one long left tail, ivory shirt, charcoal trousers, boots, a cyan thread on the left wrist (the only cyan), gold mega mendung / kawung / crescent embroidery. v1 is superseded.
   - `design/art/baku-concept-v2-ai.png`: the current Baku, both forms. Tapir-like, cream / blue-grey / lavender / gold, an amber feeding glow, Indonesian textile motifs. v1 is superseded.
+  - `design/art/phobetor-concept-v2-ai.png`: Phobetor, approved.
+  - `design/art/enemies-concept-v2-ai.png`: Mare, Alp, Old Hag, the Oneiroi swarm and Makura-gaeshi, approved as silhouette and look references (behavior comes from the table above).
+  - `design/art/enemy-lineup-readability-v1.png`: all of the above at true relative game scale.
   - **Proportions (decided Dec 2): realistic, ~6.5 heads tall,** as in the turnaround and the character sheet. **Not chibi:** ignore the small chibi sprites at the bottom of the v2 sheet. Readability at ~50 px comes from the silhouette (knee coat, left tail, legs and boots), the cyan wrist thread and clear animation poses, not from an enlarged head. The same rule applies to every human or humanoid character.
-  - Charcoal trousers almost vanish on very dark floors, so keep walkable floors mid-value (as the bible says) and give characters a modest rim light.
-- Each enemy keeps "one exaggerated feature" per the visual bible. Mare, Alp, Old Hag, Oneiroi and Makura-gaeshi have no design sheets yet; propose each one's feature and silhouette to Daniel before building placeholders.
+  - Charcoal trousers almost vanish on very dark floors, and so do the dark parts of the enemies' bodies, so keep walkable floors mid-value (as the bible says) and give characters a modest rim light.
+- **Readability (from the lineup test):** the shapes are distinct at game scale. Keep them: tall pillar (Sleeper), wide trailing rider (Mare), dome with a hand (Alp), triangle with a diagonal spindle (Hag), a cluster (Oneiroi), a square (Makura), a giant (Phobetor). Mare and Phobetor share a bird-skull mask, which reads as "Phobetor's brood"; fine, as long as size keeps them apart.
+- Each enemy keeps "one exaggerated feature" per the visual bible. The approved looks above replace Claude's session 3 proposals on the visual-bible page (`game/bible/proposals.gd`) wherever they differ (e.g. Alp's hand, not a hat; Mare's shadow, not a mane).
 
 **Decided Dec 2 (Daniel):**
 - **Final boss: the Red King** (Carroll, *Through the Looking-Glass*, original text only): a false awakening, where you might exist only in his dream. Hypnos is no longer the final boss; whether Hypnos appears at all is undecided, so don't build him.
@@ -138,7 +148,7 @@ Lucid ships on iPhone, Android and Steam (Windows and Linux, including Steam Dec
 - **Add Tindihan** (Javanese: the crushing weight of sleep paralysis) to the bestiary as an Indonesian pressure enemy for a later realm. It must stay distinct from Mare (charge), Alp (cone) and Old Hag (circle). Proposed: it crawls slowly toward the Sleeper with a visible trail; if it reaches you, it settles on your shoulders and makes your **dash cooldown twice as long** until you dash-break it free (3 dashes) or Baku eats it, with a clear weight icon on the Sleeper the whole time. Confirm with Daniel before building; it isn't in Phase 2.
 
 **Still open (ask Daniel; don't build around them yet):**
-- **Camera:** the visual bible specifies a fixed orthographic three-quarter view (~40° pitch, 45° yaw). Session 3 built it as a toggle beside top-down and a straight ¾ view (40°, no yaw) for Daniel to compare on his iPhone (View button top right, V, pad Y; saved per device). Same arena, collision and speeds in every view. Not yet decided.
+- **Camera:** the visual bible specifies a fixed orthographic three-quarter view (~40° pitch, 45° yaw). Claude recommends adopting it before more placeholder work, since it changes collision and spacing. Not yet confirmed by Daniel.
 - **Live 3D vs sprites:** the bible says to test live 3D first; this file says pre-rendered sprites first. Keep placeholders flat and do the comparison when the first real model arrives.
 
 ## Tooling on Daniel's PC (Windows)
@@ -153,7 +163,7 @@ Lucid ships on iPhone, Android and Steam (Windows and Linux, including Steam Dec
 - **Code layout:**
   - `loop/`: the Loop engine (`CardDb`, `LoopEngine`). Pure `RefCounted`, no scenes; a test enforces this.
   - `sim/`: the arena (`World`, `SimPlayer`, `SimEnemy`, `SeededRng`), plus `Effects` (registries of Cast, Payoff and Dreamform behavior keyed by id) and `CardText` (short on-screen text).
-  - `game/`: scenes only. `main.gd` steps the world; `world_view.gd` (ground pass, then upright actors depth-sorted by feet) and `hud.gd` draw; `ui/` holds the menus and `card_tile.gd` (the card tile and Loop grammar, shared by the HUD and the bible page); `ui_layout.gd` is shared by drawing and hit-testing; `settings.gd` saves per-device preferences.
+  - `game/`: scenes only. `main.gd` steps the world; `world_view.gd` and `hud.gd` draw; `ui/` holds the menus; `art/art.gd` is the sprite/animation layer (placeholder painters today); `ui_layout.gd` is shared by drawing and hit-testing.
   - `game/input/`: the one input layer. `bindings.json` (every binding), `bindings.gd` (loads it into InputMap), `input_router.gd` (devices to actions, tracks the last device), `loop_control.gd` (pick up, drop, swap, slow time).
   - `test/`: GUT tests mirroring `loop/`, `sim/` and `game/`.
 
