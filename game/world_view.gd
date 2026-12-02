@@ -409,14 +409,20 @@ func _draw_door(d: Dictionary) -> void:
 ## interactable marker every interactable gets: a diamond with the reward's glyph, plus a label.
 func _draw_exit(ex: Dictionary, t: float) -> void:
 	var z := view.zoom
-	var hw := 18.0 * z
-	var base := view.point(Vector2(ex.x, ex.y), 0.0)
-	var top := view.point(Vector2(ex.x, ex.y), 50.0)
+	var hw := 18.0
+	var h := 50.0
+	# built from ground points, so the frame lies along the wall in every camera (¾ iso turns it)
+	var bl := view.point(Vector2(ex.x - hw, ex.y), 0.0)
+	var br := view.point(Vector2(ex.x + hw, ex.y), 0.0)
+	var tl := view.point(Vector2(ex.x - hw, ex.y), h)
+	var tr := view.point(Vector2(ex.x + hw, ex.y), h)
+	var base := (bl + br) / 2.0
+	var top := (tl + tr) / 2.0
 	var pulse := 0.5 + 0.5 * sin(t * 4.0)
-	draw_rect(Rect2(base.x - hw, top.y, hw * 2.0, base.y - top.y), ArtPalette.c("shadow", 0.85))
-	draw_rect(Rect2(base.x - hw + 3.0 * z, top.y + 3.0 * z, hw * 2.0 - 6.0 * z, base.y - top.y - 3.0 * z), ArtPalette.c("lucid", 0.12 + 0.12 * pulse))
-	var frame := PackedVector2Array([Vector2(base.x - hw, base.y), Vector2(base.x - hw, top.y), Vector2(base.x + hw, top.y), Vector2(base.x + hw, base.y)])
-	draw_polyline(frame, ArtPalette.c("fx_door"), 3.0 * z)
+	draw_colored_polygon(PackedVector2Array([bl, tl, tr, br]), ArtPalette.c("shadow", 0.85))
+	var k := 0.85 # the lit inner glow, slightly inset
+	draw_colored_polygon(PackedVector2Array([base.lerp(bl, k), top.lerp(tl, k), top.lerp(tr, k), base.lerp(br, k)]), ArtPalette.c("lucid", 0.12 + 0.12 * pulse))
+	draw_polyline(PackedVector2Array([bl, tl, tr, br]), ArtPalette.c("fx_door"), 3.0 * z)
 	# diamond inside the doorway, label on the floor below the threshold: both stay clear of the HUD
 	var below := view.point(Vector2(ex.x, ex.y + World.EXIT_REACH.y), 0.0) + Vector2(0.0, 16.0 * z)
 	draw_exit_marker(self, (base + top) / 2.0, ex.kind, ex.label, z, pulse, below)
@@ -673,9 +679,11 @@ func _draw_offscreen(vr: Rect2, t: float) -> void:
 		var tip := c + d * 7.0
 		draw_colored_polygon(PackedVector2Array([tip, c - d * 4.0 + n * 6.0, c - d * 4.0 - n * 6.0]), ArtPalette.c("threat", 0.75 + 0.25 * sin(t * 6.0)))
 	# open doors out of frame: their diamond marker waits at the screen edge
+	# the HUD's top row counts as out of frame: a door under it gets an edge marker too
+	var clear := Rect2(vr.position + Vector2(4.0, 100.0), vr.size - Vector2(8.0, 104.0))
 	for ex in world.exits:
 		var p := view.ground(Vector2(ex.x, ex.y)) + position
-		if vr.grow(-4).has_point(p):
+		if clear.has_point(p):
 			continue
 		# below the HUD's top row (hearts, room bar) so the marker never sits on it
 		var c := Vector2(clampf(p.x, 60.0, vr.size.x - 60.0), clampf(p.y, 120.0, vr.size.y - 20.0)) - position
