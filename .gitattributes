@@ -1,0 +1,8 @@
+# Store and check out text files with LF (Godot and the Linux CI runner both expect it).
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.png binary
+*.jpg binary
+*.ttf binary
+*.xlsx binary
+*.pdf binary
