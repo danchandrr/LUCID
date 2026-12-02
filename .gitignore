@@ -3,3 +3,8 @@ dist/
 *.log
 .vite/
 .DS_Store
+# Godot
+.godot/
+build/
+*.translation
+export_credentials.cfg
