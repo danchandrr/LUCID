@@ -268,7 +268,7 @@ func _blocks(k: String) -> Array:
 		var r: Dictionary = w.reward
 		var msg := "Your pick goes into your Pocket."
 		if r.slot:
-			msg = "+1 Loop slot. Your pick goes into the new slot."
+			msg = "+1 Loop slot. Move one of your Pocket cards into it."
 		elif w.loop.pocket.size() >= UiLayout.POCKET_SIZE:
 			msg = "Pocket full: your pick replaces the top pocket card."
 		var picks: Array = []

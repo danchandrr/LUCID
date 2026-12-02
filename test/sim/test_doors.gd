@@ -1,6 +1,7 @@
 ## Doors after a cleared room (GAME_PLAN, "A run"; Daniel, Dec 2): walk-in doors on the north
 ## wall, each showing its reward. Phase 2 kinds: Card (pick 1 of 3 into the Pocket), Slot (rare:
-## the pick becomes a new Loop slot) and Rest (heal). Only kinds that would do something are offered.
+## one more Loop slot, filled from your own Pocket, no new card) and Rest (heal). Only kinds that
+## would do something are offered.
 extends GutTest
 
 const DT := 1.0 / 60.0
@@ -133,15 +134,30 @@ func test_card_door_sends_the_pick_to_the_pocket() -> void:
 	assert_eq(w.room, 2)
 
 
-func test_slot_door_adds_the_pick_as_a_loop_slot() -> void:
+func test_slot_door_moves_a_pocket_card_into_a_new_slot_and_gives_no_card() -> void:
 	var w := cleared()
+	var pocket: Array = w.loop.order("pocket")
 	w.take_exit({"kind": "slot"})
 	assert_true(w.reward.slot)
+	for id in w.reward.options:
+		assert_true(pocket.has(id), "only your own Pocket cards are offered")
 	var slots := w.loop.slots.size()
-	var id: String = w.reward.options[0]
+	var id: String = w.reward.options[1]
 	w.pick_reward(id)
 	assert_eq(w.loop.slots.size(), slots + 1)
 	assert_eq(w.loop.slots.back().id, id)
+	assert_eq(w.loop.pocket.size(), pocket.size() - 1, "the card left the Pocket: nothing new was added")
+	assert_eq(w.room, 2)
+
+
+func test_slot_is_not_offered_with_an_empty_pocket() -> void:
+	for s in 20:
+		var w := World.new(s)
+		w.start()
+		w.loop.pocket.clear()
+		w.P.hp = 2
+		w.room_cleared()
+		assert_false(kinds(w).has("slot"))
 
 
 func test_rest_door_heals_up_to_full_and_enters_the_next_room() -> void:

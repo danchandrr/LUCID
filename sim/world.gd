@@ -128,6 +128,11 @@ var exits: Array = []
 var perils: Array = []
 var peril_kinds: Array = []
 var peril_cd := 0.0
+## Seconds this room has been fought (hazards come faster the longer it goes uncleared), the
+## room's gap between hazards and how many may be live at once.
+var peril_time := 0.0
+var peril_every: Vector2 = DreamHazards.HAZ.every
+var peril_max: int = DreamHazards.HAZ.max_active
 ## Small Baku, the companion (sim/small_baku.gd).
 var baku: SmallBaku
 
@@ -181,7 +186,8 @@ func reset() -> void:
 	luc = TUNING.lucidity_start; slow = false; wave = 0; between = -1.0
 	forms = {}; shake = 0.0; flash = 0.0; time = 0.0; reward = null; exits = []
 	rooms = []; room = 0; stats = []; run_time = 0.0; death_room = 0
-	perils = []; peril_kinds = []; peril_cd = 0.0
+	perils = []; peril_kinds = []; peril_cd = 0.0; peril_time = 0.0
+	peril_every = DreamHazards.HAZ.every; peril_max = DreamHazards.HAZ.max_active
 	baku = SmallBaku.new()
 	baku.place_near(P)
 
@@ -232,8 +238,12 @@ func start_room() -> void:
 	P.y = arena.start.y
 	trail = []; last_trail = []
 	perils = []
-	peril_kinds = spec.get("hazards", []) if spec.kind != "boss" else []
+	peril_kinds = spec.get("hazards", [])
+	var every: Array = spec.get("hazard_every", [])
+	peril_every = Vector2(every[0], every[1]) if every.size() == 2 else DreamHazards.HAZ.every
+	peril_max = int(spec.get("hazard_max", DreamHazards.HAZ.max_active))
 	peril_cd = DreamHazards.HAZ.first
+	peril_time = 0.0
 	baku.hungry = true # one bite per encounter
 	baku.eat_t = 0.0
 	baku.place_near(P)
@@ -605,22 +615,34 @@ func boss() -> SimEnemy:
 	return null
 
 
-## Pick 1 of 3 cards. slot = true adds it as a new Loop slot, otherwise it goes to the Pocket.
+## slot = false: pick 1 of 3 new cards for the Pocket.
+## slot = true (the Slot door, Daniel, Dec 2): no new card. The Loop gets one more slot and the
+## player moves one of their own Pocket cards into it, so the Pocket loses that card.
 func show_reward(slot := false) -> void:
 	phase = "reward"
 	slow = false
 	var options: Array = []
+	if slot and loop.slots.size() < TUNING.max_slots and not loop.pocket.is_empty():
+		for c in loop.pocket:
+			if not options.has(c.id):
+				options.append(c.id)
+		reward = {"options": options, "slot": true}
+		return
 	while options.size() < 3:
 		var c = rng.pick(db.card_ids)
 		if not options.has(c):
 			options.append(c)
-	reward = {"options": options, "slot": slot and loop.slots.size() < TUNING.max_slots}
+	reward = {"options": options, "slot": false}
 
 
 func pick_reward(id: String) -> void:
 	if reward == null:
 		return
 	if reward.slot:
+		var i := loop.order("pocket").find(id)
+		if i < 0:
+			return
+		loop.pocket.remove_at(i)
 		loop.add_slot(id)
 	else:
 		loop.add_to_pocket(id)
@@ -632,7 +654,7 @@ func pick_reward(id: String) -> void:
 ## Door kinds that would do something right now.
 func exit_kinds() -> Array:
 	var out := ["card"]
-	if loop.slots.size() < TUNING.max_slots:
+	if loop.slots.size() < TUNING.max_slots and not loop.pocket.is_empty():
 		out.append("slot")
 	if P.hp < TUNING.hearts:
 		out.append("rest")

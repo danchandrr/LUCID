@@ -178,15 +178,19 @@ Lucid ships on iPhone, Android and Steam (Windows and Linux, including Steam Dec
 ### Room doors (decided Dec 2, Daniel; built playtest-012)
 
 - **Walk-in doors.** A cleared room opens two freestanding doors near the north wall (arena `exits` in `realms.json`, currently at x 100 and 620, depth 150). The player walks onto a door's lit threshold to take it. There is no menu, so touch, keyboard and pad all work. Each door has a diamond glyph in the doorway and a label on the floor. Off-screen doors show their diamond at the screen edge.
-- **Phase 2 door kinds: Card, Slot and Rest.** Card offers a pick of 1 of 3 into the Pocket. Slot is rarer: its pick becomes a new Loop slot. Rest heals. These **replace the old rule** (odd rooms gave a Pocket card, even rooms a slot). Ally and Secret doors wait for allies and story. Rewrite (remove or upgrade a card) is deferred.
-- Two doors of **different** kinds are drawn by weight (seeded) among the kinds that would do something. Slot needs a free slot and Rest needs a lost heart. If only Card applies, a single door sits mid-wall.
+- **Phase 2 door kinds: Card, Slot and Rest.** Card offers a pick of 1 of 3 into the Pocket. Slot is rarer: one more Loop slot (see below). Rest heals. These **replace the old rule** (odd rooms gave a Pocket card, even rooms a slot). Ally and Secret doors wait for allies and story. Rewrite (remove or upgrade a card) is deferred.
+- **Slot gives no new card (Daniel, Dec 2; built playtest-015).** The Loop gets one more slot and the player moves one of their own Pocket cards into it, so the Pocket loses that card. Card is +1 card; Slot is +1 slot for one Pocket card.
+- Two doors of **different** kinds are drawn by weight (seeded) among the kinds that would do something. Slot needs a free slot and a card in the Pocket, and Rest needs a lost heart. If only Card applies, a single door sits mid-wall.
 - Tuning to confirm: weights Card 5, Slot 2, Rest 3. Rest heals 2 hearts.
 - While the doors are open, the run clock and room time stop, and the Loop rests without firing.
 
-### Pursuit hazards and small Baku (built playtest-014, choices provisional until Daniel confirms)
+### Pursuit hazards and small Baku (built playtest-014; confirmed and extended by Daniel Dec 2, playtest-015)
 
-- **Which rooms:** each combat room lists its hazards in `realms.json`. Room 1 has none (it teaches the enemies). Room 2 has Falling Memory, room 3 adds Unstable Floor, room 4 has Unstable Floor and Chasing Shadow, and room 5 has all three. The boss room has none.
+- **Confirmed by Daniel:** the room mix, hazards hurting enemies, and Baku's automatic bite (option A, not a tap and not "eats the first hazard it sees").
+- **Which rooms:** each room lists its hazards in `realms.json`. Room 1 has none (it teaches the enemies). Room 2 has Falling Memory, room 3 adds Unstable Floor, room 4 has Unstable Floor and Chasing Shadow, and room 5 has all three.
+- **Phobetor's fight has hazards too (Daniel, Dec 2):** all three, one at a time, 9–13 s apart (room data `hazard_every`, `hazard_max`). They never slow the Sleeper or touch the Loop, so his guardrails hold.
 - **Timing:** the first hazard comes 4 s into a room, then one every 5.5–8.5 s (seeded) while enemies remain. At most two are live, and only one band at a time. New hazards stop once the room is empty, and live ones clear when it's cleared.
+- **Hazards speed up the longer a room goes uncleared (Daniel, Dec 2):** after 15 s of fighting, the gap between hazards shrinks steadily to 40% at 60 s and stays there. Room 5's 5.5–8.5 s becomes 2.2–3.4 s, and the boss's 9–13 s becomes 3.6–5.2 s. The cap on live hazards doesn't change.
 - **Falling Memory:** a 42-unit ring where the Sleeper stood, with a picture-frame square that grows inside it, while a framed picture falls toward it. After 1.2 s it lands.
 - **Unstable Floor:** the 2 × 2 tile patch under the Sleeper (80 units, snapped to the floor tiles) cracks for 1.4 s, then erupts with stone shards for 0.45 s. It hits at most once.
 - **Chasing Shadow:** a 26-unit band across the whole courtyard. It starts 30 units inside the wall farthest from the Sleeper and waits 1.3 s, then sweeps across at 125 units/s. It has one 76-unit gap, marked with bright bars. Chevrons point the way it moves. When it's off screen, an edge marker shows where it will cross the Sleeper's line.

@@ -2,7 +2,7 @@
 ## Every hazard is telegraphed on the ground first (bright edge plus a shape; crimson only while it
 ## threatens) and is avoidable: step out, dash through it (the dash's invulnerability counts) or,
 ## for the band, slip through its gap. Each room lists the hazards it uses in design/realms.json
-## ("hazards"); the boss room lists none, so Phobetor's fight stays his own.
+## ("hazards"). Phobetor's room uses them too, slower and one at a time (Daniel, Dec 2).
 ## Falling Memory and Unstable Floor also hurt enemies caught in them: luring is allowed.
 ##   falling_memory  a marked circle where the Sleeper stood; an old object lands in it
 ##   unstable_floor  a tile patch under the Sleeper cracks, then erupts for a moment
@@ -15,10 +15,14 @@ extends RefCounted
 const KINDS := ["falling_memory", "unstable_floor", "chasing_shadow"]
 const LABELS := {"falling_memory": "Falling Memory", "unstable_floor": "Unstable Floor", "chasing_shadow": "Chasing Shadow"}
 ## Seconds: tells, eruptions; ground units: sizes; dmg is to enemies (the Sleeper loses one heart).
+## every / max_active are defaults: a room can set its own ("hazard_every", "hazard_max").
+## ramp: the longer a room goes uncleared, the sooner hazards come. After `after` seconds of
+## fighting the gap between hazards shrinks, reaching `min` times as long at `full` seconds.
 const HAZ := {
 	"first": 4.0,
 	"every": Vector2(5.5, 8.5),
 	"max_active": 2,
+	"ramp": {"after": 15.0, "full": 60.0, "min": 0.4},
 	"falling_memory": {"tell": 1.2, "r": 42.0, "dmg": 14.0, "fade": 0.35},
 	"unstable_floor": {"tell": 1.4, "act": 0.45, "tiles": 2, "dmg": 10.0},
 	"chasing_shadow": {"tell": 1.3, "speed": 125.0, "width": 26.0, "gap": 76.0, "inset": 30.0},
@@ -29,10 +33,11 @@ const HAZ := {
 static func update(w: World, dt: float) -> void:
 	var fighting := not (w.enemies.is_empty() and w.spawn_q.is_empty())
 	if fighting and not w.peril_kinds.is_empty():
+		w.peril_time += dt
 		w.peril_cd -= dt
 		if w.peril_cd <= 0.0:
-			w.peril_cd = w.rnd(HAZ.every.x, HAZ.every.y)
-			if w.perils.size() < HAZ.max_active:
+			w.peril_cd = w.rnd(w.peril_every.x, w.peril_every.y) * pace(w.peril_time)
+			if w.perils.size() < w.peril_max:
 				var pool: Array = w.peril_kinds.filter(func(k): return k != "chasing_shadow" or not w.perils.any(func(h): return h.kind == k))
 				if not pool.is_empty():
 					spawn(w, pool[w.rng.int_n(pool.size())])
@@ -44,6 +49,12 @@ static func update(w: World, dt: float) -> void:
 		if h.t > 0.0 and not h.get("eaten", false):
 			keep.append(h)
 	w.perils = keep
+
+
+## How much of the usual gap between hazards is left after `t` seconds of fighting a room.
+static func pace(t: float) -> float:
+	var r: Dictionary = HAZ.ramp
+	return lerpf(1.0, r.min, clampf((t - r.after) / (r.full - r.after), 0.0, 1.0))
 
 
 ## Start a hazard aimed at where the Sleeper is now.

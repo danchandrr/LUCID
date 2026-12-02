@@ -173,19 +173,61 @@ func test_dashing_through_the_shadow_avoids_it() -> void:
 
 
 # ---------------- rooms ----------------
-func test_rooms_use_their_listed_hazards_and_the_boss_room_none() -> void:
+func test_rooms_use_their_listed_hazards() -> void:
 	var w := World.new(5)
 	w.start()
 	for i in w.rooms.size():
 		var spec: Dictionary = w.rooms[i]
 		for k in spec.get("hazards", []):
 			assert_true(DreamHazards.KINDS.has(k))
-		if spec.kind == "boss":
-			assert_true(spec.get("hazards", []).is_empty())
 	assert_eq(w.peril_kinds, [], "room 1 teaches the enemies first")
+
+
+func test_phobetors_fight_has_hazards_slower_and_one_at_a_time() -> void:
 	var b := World.new(5)
 	b.start_boss_practice("phobetor")
-	assert_eq(b.peril_kinds, [])
+	assert_eq(b.peril_kinds.size(), 3)
+	assert_eq(b.peril_max, 1)
+	assert_gt(b.peril_every.x, DreamHazards.HAZ.every.x)
+	b.P.inv = 1e9
+	var most := 0
+	var seen := 0
+	for i in roundi(40.0 / DT):
+		b.update(DT, Vector2.ZERO)
+		most = maxi(most, b.perils.size())
+		if b.perils.size() > 0:
+			seen += 1
+		if b.phase != "play":
+			break
+	assert_gt(seen, 0, "hazards come during the boss fight")
+	assert_eq(most, 1)
+
+
+func test_hazards_come_faster_the_longer_a_room_goes_uncleared() -> void:
+	var r: Dictionary = DreamHazards.HAZ.ramp
+	assert_eq(DreamHazards.pace(0.0), 1.0)
+	assert_eq(DreamHazards.pace(r.after), 1.0)
+	assert_lt(DreamHazards.pace((r.after + r.full) / 2.0), 1.0)
+	assert_almost_eq(DreamHazards.pace(r.full), r.min, 0.001)
+	assert_almost_eq(DreamHazards.pace(r.full * 3.0), r.min, 0.001, "it stops speeding up")
+	# in a real room: count hazards in the first and in a later stretch of the same length
+	var w := World.new(7)
+	w.start()
+	w.room = 4
+	w.start_room()
+	w.P.inv = 1e9
+	w.spawn_q.append({"t": 1e9, "type": "mare"}) # the room is never cleared
+	var early := 0
+	var late := 0
+	for i in roundi(120.0 / DT):
+		w.update(DT, Vector2.ZERO)
+		for h in w.perils:
+			if is_equal_approx(h.t, h.max - DT) and h.st == "tell":
+				if w.peril_time < 40.0:
+					early += 1
+				elif w.peril_time >= 80.0:
+					late += 1
+	assert_gt(late, early, "the last 40 s bring more hazards than the first 40 s")
 
 
 func test_a_fought_room_brings_hazards_on_its_timer() -> void:
@@ -195,14 +237,13 @@ func test_a_fought_room_brings_hazards_on_its_timer() -> void:
 	w.start_room() # room 5: all three hazards
 	assert_eq(w.peril_kinds.size(), 3)
 	w.P.inv = 1e9 # the test watches the hazards, not the fight
+	w.spawn_q.append({"t": 1e9, "type": "mare"}) # the room is never cleared
 	var seen := {}
 	for i in roundi(30.0 / DT):
 		w.update(DT, Vector2.ZERO)
 		for h in w.perils:
 			seen[h.kind] = true
 		assert_lte(w.perils.size(), DreamHazards.HAZ.max_active)
-		if w.enemies.is_empty():
-			w.spawn("mare", Vector2(w.W - 30.0, 30.0)) # keep the room being fought
 	assert_gt(seen.size(), 0)
 
 

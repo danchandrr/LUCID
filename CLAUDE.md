@@ -52,14 +52,13 @@ Ask Daniel before changing card designs or combat rules. Tuning numbers is allow
 
 ## Current phase and next task
 
-Phase 2 builds only the Pursuit. Five combat rooms offer card picks, followed by Phobetor in room 6. Walk-in room doors (Card, Slot, Rest), small Baku and the Falling Memory, Unstable Floor and Chasing Shadow hazards are built (see the [log](design/decisions-log.md#pursuit-hazards-and-small-baku-built-playtest-014-choices-provisional-until-daniel-confirms)). Next, play a full run on iPhone Safari. Daniel's gate is whether losing to Phobetor makes him want one more run.
+Phase 2 builds only the Pursuit. Five combat rooms offer card picks, followed by Phobetor in room 6. Walk-in room doors (Card, Slot, Rest), small Baku and the Falling Memory, Unstable Floor and Chasing Shadow hazards are built, in every room from room 2 and in Phobetor's fight (see the [log](design/decisions-log.md#pursuit-hazards-and-small-baku-built-playtest-014-confirmed-and-extended-by-daniel-dec-2-playtest-015)). Next, play a full run on iPhone Safari. Daniel's gate is whether losing to Phobetor makes him want one more run.
 
 ## Open questions for Daniel
 
 - Which camera reads best on iPhone: top-down, three-quarter iso or three-quarter straight? Are status markers clear? Compare live 3D and sprites when the first model arrives.
 - Which fallbacks fit normal Frost, Heavyfoot, inverted Wrongway and inverted Freefall without targets? Confirm the provisional card and enemy choices in the log.
 - Confirm courtyard size and inlay, single-wave rooms, the one-realm run, prop blocking and Phobetor's balance, airborne immunity and control guard.
-- Confirm the hazard and small Baku choices in the log: which rooms get which hazard, whether hazards hurt enemies too, and whether Baku's bite should be automatic or triggered by the player.
 - What frames the story? Does Hypnos appear? Confirm Tindihan before building it for a later realm.
 
 ## Read when needed
