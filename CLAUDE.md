@@ -1,5 +1,7 @@
 # Lucid
 
+Read [AGENT_PROTOCOL.md](AGENT_PROTOCOL.md) first: Claude Code and Codex share this repo and hand off mid-task.
+
 Lucid is a landscape, top-down action roguelike for phones and Steam. The Sleeper cannot wake up.
 The player moves and dashes through surreal dreams while cards fire automatically from left to right.
 The player spends Lucidity to slow time and reorder the Loop. Adjacent cards can fuse into Dreamforms or misfire into duds.
@@ -7,7 +9,7 @@ The player spends Lucidity to slow time and reorder the Loop. Adjacent cards can
 ## Working with Daniel
 
 - **Daniel** is the game designer and playtester. He owns the world, the feel and the cards, and he writes the allies' lines. He is a doctor working hospital shifts, so sessions are short and irregular, and he mostly playtests on his **iPhone**.
-- **Claude** writes the code, card logic, balance simulations and placeholder art, and acts as a co-designer.
+- **Claude Code or Codex** (one at a time, per [AGENT_PROTOCOL.md](AGENT_PROTOCOL.md)) writes the code, card logic, balance simulations and placeholder art, and acts as a co-designer.
 - Daniel wants **honest, direct feedback** on design choices, not reassurance. When a creative decision is open, offer 2–4 concrete options and say which you'd pick.
 - Every session should end with a **playable build** he can open on his iPhone and a 3–5 line changelog.
 - The coding role applies to Codex and other agents. Keep ally dialogue for Daniel and placeholder story text minimal.

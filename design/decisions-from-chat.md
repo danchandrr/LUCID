@@ -61,6 +61,8 @@ Claude (in claude.ai) appends decisions here. **Claude Code: at the start of eac
 
 ## Dec 2, 2026: two coding agents (Claude Code + Codex)
 
+*Merged into CLAUDE.md, AGENTS.md and HANDOVER.md on Dec 2, 2026.*
+
 - Daniel now switches between **Claude Code and Codex** as coding agents, swapping when one hits its usage limit, often mid-task. Only one works at a time.
 - The handoff rules are in **`AGENT_PROTOCOL.md`** (repo root). Both agents follow it. CLAUDE.md stays the single source for game rules and state.
 - **When merging this entry:**

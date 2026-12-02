@@ -1,3 +1,14 @@
+## NOW
+Holder: claude
+Since: 2026-12-02
+Task: Room doors and reward flow, small Baku, Pursuit hazards (CLAUDE.md, "Current phase")
+Done: adopted AGENT_PROTOCOL (inbox merged, NOW block added); docs restructure committed
+Next step: start the room doors and reward flow (card picks between rooms already work)
+Pushed: no, 2 local commits pending the test gate
+Unverified or broken: docs-only changes since playtest-011; game code untouched
+Files touched: CLAUDE.md, AGENTS.md, HANDOVER.md, AGENT_PROTOCOL.md, design/decisions-from-chat.md, design/decisions-log.md, design/tech-notes.md
+Suggestions for Daniel: (none)
+
 # Latest handover · playtest-011
 
 Build `8848eb8` updated the Pursuit boss fight and menus.
