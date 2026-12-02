@@ -1,0 +1,30 @@
+{
+  "_doc": "Every input binding in one place. 'key' uses Godot key names and matches the physical key position (US layout), so WASD works on any keyboard layout. 'button' and 'axis' names are listed in game/input/bindings.gd. Menus also use Godot's built-in ui_* actions (arrows, D-pad, left stick, Enter, Space, A); 'confirm' and 'back' are added to ui_accept and ui_cancel.",
+  "deadzone": 0.25,
+  "trigger_threshold": 0.5,
+  "actions": {
+    "move_left": [{"key": "A"}, {"key": "Left"}, {"axis": "left_x", "dir": -1}],
+    "move_right": [{"key": "D"}, {"key": "Right"}, {"axis": "left_x", "dir": 1}],
+    "move_up": [{"key": "W"}, {"key": "Up"}, {"axis": "left_y", "dir": -1}],
+    "move_down": [{"key": "S"}, {"key": "Down"}, {"axis": "left_y", "dir": 1}],
+    "dash": [{"key": "Space"}, {"key": "Shift"}, {"button": "a"}],
+    "slow_time": [{"key": "Q"}, {"mouse": "right"}, {"axis": "trigger_left", "dir": 1}],
+    "slot_1": [{"key": "1"}],
+    "slot_2": [{"key": "2"}],
+    "slot_3": [{"key": "3"}],
+    "slot_4": [{"key": "4"}],
+    "slot_5": [{"key": "5"}],
+    "slot_6": [{"key": "6"}],
+    "slot_7": [{"key": "7"}],
+    "slot_8": [{"key": "8"}],
+    "pocket_1": [{"key": "Z"}],
+    "pocket_2": [{"key": "X"}],
+    "pocket_3": [{"key": "C"}],
+    "cursor_left": [{"button": "dpad_left"}],
+    "cursor_right": [{"button": "dpad_right"}],
+    "cursor_up": [{"button": "dpad_up"}],
+    "cursor_down": [{"button": "dpad_down"}],
+    "confirm": [{"key": "Enter"}, {"button": "a"}],
+    "back": [{"key": "Escape"}, {"button": "b"}]
+  }
+}

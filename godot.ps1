@@ -27,8 +27,13 @@ switch ($Command) {
   'import' { Invoke-Import; exit $LASTEXITCODE }
   'test' {
     Invoke-Import | Out-Null
-    & $Con --headless --path $Root -s addons/gut/gut_cmdln.gd -gconfig=res://.gutconfig.json @Rest
-    exit $LASTEXITCODE
+    $log = & $Con --headless --path $Root -s addons/gut/gut_cmdln.gd -gconfig=res://.gutconfig.json @Rest 2>&1 | ForEach-Object { "$_" }
+    $code = $LASTEXITCODE
+    $log
+    # GUT only warns when a test script fails to parse, and skips it. Treat that as a failure.
+    $broken = $log | Select-String -Pattern 'SCRIPT ERROR|Parse Error|Ignoring script'
+    if ($broken) { Write-Host "`nFAILED: script errors (a test file may have been skipped):" -ForegroundColor Red; $broken | ForEach-Object { Write-Host "  $_" -ForegroundColor Red }; exit 1 }
+    exit $code
   }
   'export-web' {
     $out = Join-Path $Root 'build\web'
