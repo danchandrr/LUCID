@@ -1,0 +1,855 @@
+## The dream arena, ported from src/sim/world.ts (itself from reference/feel-test-v2.html).
+## Pure GDScript: no scene or Node dependencies. The game scene reads this state and draws it.
+## Units are the reference's CSS pixels and seconds, so the feel matches.
+class_name World
+extends RefCounted
+
+const TUNING := {
+	"move_speed": 175.0,
+	"dash_speed": 620.0,
+	"dash_time": 0.18,
+	"dash_cooldown": 1.5,
+	"lurch_speed": 520.0,
+	"slow_scale": 0.1,
+	"lucidity_drain": 35.0,
+	"lucidity_regen": 4.0,
+	"lucidity_start": 60.0,
+	"lucidity_per_kill": 3.0,
+	"hearts": 5,
+	"floor_bar": 78.0,
+	"max_slots": 6,
+}
+
+const START_LOOP := ["rain", "frost", "moth_swarm", "avalanche"]
+const START_POCKET := ["lamp", "updraft", "falling_piano"]
+
+const TYPES := {
+	"wisp": {"hp": 18.0, "sp": 72.0, "r": 12.0, "col": Color("#9ff0ff")},
+	"charger": {"hp": 26.0, "sp": 55.0, "r": 13.0, "col": Color("#ff8a8a")},
+	"shusher": {"hp": 30.0, "sp": 48.0, "r": 13.0, "col": Color("#c9a3ff")},
+	"snorer": {"hp": 14.0, "sp": 34.0, "r": 12.0, "col": Color("#ffe08a")},
+	"starer": {"hp": 22.0, "sp": 50.0, "r": 13.0, "col": Color("#ffb36b")},
+}
+
+var W := 844.0
+var H := 390.0
+var db: CardDb
+var rng: SeededRng
+var fx: Effects
+
+var loop: LoopEngine
+var P: SimPlayer
+var enemies: Array = []
+var proj: Array = []
+var eproj: Array = []
+var orbs: Array = []
+var haz: Array = []
+var zones: Array = []
+var pianos: Array = []
+var rings: Array = []
+var parts: Array = []
+var pops: Array = []
+var doors: Array = []
+var lines: Array = []
+var allies: Array = []
+## Delayed effects: { t, f: Callable }
+var queue: Array = []
+var spawn_q: Array = []
+var trail: Array = []
+var last_trail: Array = []
+
+## { target: SimEnemy or null, point: Vector2, affected: Array }
+var prev_cast = null
+var origin = null      # Vector2 or null
+var origin_t := false
+var refl = null        # Vector2 or null
+
+var luc := 60.0
+var slow := false
+var wave := 0
+var between := -1.0
+## title, play, reward, over
+var phase := "title"
+var forms := {}
+var shake := 0.0
+var flash := 0.0
+var time := 0.0
+## { options: Array, slot: bool } or null
+var reward = null
+
+
+func _init(seed_in: int = -1, card_db: CardDb = null) -> void:
+	db = card_db if card_db != null else CardDb.get_default()
+	rng = SeededRng.new(seed_in)
+	fx = Effects.new()
+	reset()
+
+
+var FL: float:
+	get:
+		return H - TUNING.floor_bar
+
+
+func form_count() -> int:
+	return db.forms.size()
+
+
+func resize(w: float, h: float) -> void:
+	W = w
+	H = h
+	if P:
+		P.x = clamp_x(P.x)
+		P.y = clamp_y(P.y)
+
+
+func reset() -> void:
+	P = SimPlayer.new()
+	P.x = W / 2.0
+	P.y = FL * 0.55
+	P.hp = TUNING.hearts
+	loop = LoopEngine.new(db, START_LOOP, START_POCKET)
+	enemies = []; proj = []; eproj = []; orbs = []; haz = []
+	zones = []; pianos = []; rings = []; parts = []; pops = []
+	doors = []; lines = []; allies = []; queue = []; spawn_q = []
+	trail = []; last_trail = []
+	prev_cast = null; origin = null; origin_t = false; refl = null
+	luc = TUNING.lucidity_start; slow = false; wave = 0; between = -1.0
+	forms = {}; shake = 0.0; flash = 0.0; time = 0.0; reward = null
+
+
+## Start a fresh run.
+func start() -> void:
+	reset()
+	phase = "play"
+	start_wave()
+
+
+# ---------------- helpers ----------------
+func rnd(a: float, b: float) -> float:
+	return rng.range_f(a, b)
+
+
+func clamp_x(x: float) -> float:
+	return clampf(x, 14.0, W - 14.0)
+
+
+func clamp_y(y: float) -> float:
+	return clampf(y, 14.0, FL - 14.0)
+
+
+static func dist(a, b) -> float:
+	return Vector2(a.x - b.x, a.y - b.y).length()
+
+
+static func at(p) -> Vector2:
+	return Vector2(p.x, p.y)
+
+
+func live(e: SimEnemy) -> bool:
+	return not e.dead and not (e.ban > 0.0)
+
+
+func alive() -> Array:
+	return enemies.filter(func(e): return live(e))
+
+
+func immob(e: SimEnemy) -> bool:
+	return e.fr > 0.0 or e.air > 0.0 or e.pin > 0.0 or e.stun > 0.0
+
+
+func part(x: float, y: float, col: Color, sp := 80.0, n := 1) -> void:
+	for k in n:
+		var a := rnd(0.0, 6.28)
+		var s := rnd(0.3, 1.0) * sp
+		parts.append({"x": x, "y": y, "vx": cos(a) * s, "vy": sin(a) * s, "t": rnd(0.3, 0.7), "col": col})
+
+
+func pop(x: float, y: float, text: String, col := Color("#efe9ff"), big := false) -> void:
+	pops.append({"x": x, "y": y, "text": text, "col": col, "big": big, "t": 1.7 if big else 0.9})
+
+
+func nearest(from = null, filter: Callable = Callable()):
+	if from == null:
+		from = P
+	var best = null
+	var bd := 1e9
+	for e in enemies:
+		if not live(e) or (filter.is_valid() and not filter.call(e)):
+			continue
+		var d := dist(from, e)
+		if d < bd:
+			bd = d
+			best = e
+	return best
+
+
+func within(pt, r: float, filter: Callable = Callable()) -> Array:
+	var out: Array = []
+	for e in enemies:
+		if live(e) and Vector2(e.x - pt.x, e.y - pt.y).length() < r + e.r and (not filter.is_valid() or filter.call(e)):
+			out.append(e)
+	return out
+
+
+func hurt(e: SimEnemy, d: float, area := false) -> void:
+	if not live(e):
+		return
+	if e.expo > 0.0:
+		d *= 1.5
+		e.expo = 0.0
+	if area and e.wet > 0.0:
+		d *= 1.5
+		e.wet = 0.0
+	e.hp -= d
+	e.flash = 0.1
+	pop(e.x + rnd(-6, 6), e.y - e.r - 6.0 - (14.0 if e.air > 0.0 else 0.0), str(roundi(d)), Color.WHITE)
+	if e.hp <= 0.0:
+		kill(e)
+
+
+func kill(e: SimEnemy) -> void:
+	if e.dead:
+		return
+	e.dead = true
+	luc = minf(100.0, luc + TUNING.lucidity_per_kill)
+	part(e.x, e.y, e.col, 120.0, 10)
+	if e.type == "snorer":
+		explode(e)
+
+
+func explode(e: SimEnemy) -> void:
+	ring(e.x, e.y, 85.0, 25.0, Color("#ffe08a"))
+	if dist(e, P) < 85.0 + P.r:
+		hit_player()
+	shake = 0.25
+
+
+func ring(x: float, y: float, r: float, dmg: float, col: Color) -> Array:
+	rings.append({"x": x, "y": y, "r": r, "t": 0.35, "col": col})
+	var hit := within(Vector2(x, y), r)
+	for e in hit:
+		hurt(e, dmg, true)
+	return hit
+
+
+func hit_player() -> void:
+	if P.inv > 0.0 or P.dt > 0.0:
+		return
+	if P.shield > 0:
+		P.shield = 0
+		P.shield_t = 0.0
+		P.inv = 0.4
+		pop(P.x, P.y - 24, "shield!", Color("#bfe9ff"))
+		return
+	P.hp -= 1
+	P.inv = 0.9
+	shake = 0.3
+	part(P.x, P.y, Color("#ff86b0"), 140.0, 12)
+	if P.hp <= 0:
+		game_over()
+
+
+## Give the Sleeper a shield. duration 0 = lasts until hit; >0 = fades after that many seconds.
+func give_shield(duration := 0.0) -> void:
+	if P.shield > 0 and P.shield_t == 0.0:
+		return # already holding a lasting shield
+	P.shield = 1
+	P.shield_t = 0.0 if duration <= 0.0 else maxf(P.shield_t, duration)
+
+
+func door(x: float, y: float) -> void:
+	doors.append({"x": x, "y": y, "t": 0.6})
+
+
+func prev_targets() -> Array:
+	if prev_cast == null:
+		return []
+	return prev_cast.affected.filter(func(e): return live(e))
+
+
+## The previous Cast's target. Falls back to the nearest enemy when it's gone.
+func prev_target(o):
+	if prev_cast != null and prev_cast.target != null and live(prev_cast.target):
+		return prev_cast.target
+	var a := prev_targets()
+	return a[0] if not a.is_empty() else nearest(o)
+
+
+func shoot(x: float, y: float, tx: float, ty: float, o: Dictionary) -> void:
+	var sp: float = o.get("sp", 360.0)
+	var d := Vector2(tx - x, ty - y).length()
+	if d == 0.0:
+		d = 1.0
+	var p := {"x": x, "y": y, "vx": (tx - x) / d * sp, "vy": (ty - y) / d * sp, "t": 1.6, "hit": {}, "r": 5.0, "col": Color.WHITE}
+	p.merge(o, true)
+	p.erase("sp")
+	proj.append(p)
+
+
+func sample_pts(tr: Array, n: int) -> Array:
+	if tr.size() <= n:
+		return tr.duplicate()
+	var out: Array = []
+	for j in n:
+		out.append(tr[floori(j * (tr.size() - 1) / float(n - 1))])
+	return out
+
+
+# ---------------- player ----------------
+func dash() -> void:
+	if phase != "play" or P.dcd > 0.0:
+		return
+	P.dt = TUNING.dash_time
+	P.dcd = TUNING.dash_cooldown
+	P.inv = maxf(P.inv, 0.25)
+	part(P.x, P.y, Color.WHITE, 60.0, 8)
+
+
+## Slow time if there's Lucidity to spend.
+func begin_slow() -> void:
+	if luc > 1.0:
+		slow = true
+
+
+func end_slow() -> void:
+	slow = false
+
+
+# ---------------- the Loop ----------------
+func handle(ev: Dictionary) -> void:
+	match ev.type:
+		"pulse":
+			last_trail = trail # Footfall path since the previous firing
+			trail = [Vector2(P.x, P.y)]
+		"cycle":
+			# Dec 2: effects that lasted "until the next card fires" now last until the Loop ends.
+			for e in enemies:
+				e.heavy = 0
+		"card":
+			if ev.delay > 0.0:
+				queue.append({"t": ev.delay, "f": do_card.bind(ev)})
+			else:
+				do_card(ev)
+		"prime":
+			pop(P.x, P.y - 26, db.card(ev.card).name + " primesâ€¦", Color("#ffd166"))
+		"shaper":
+			pop(P.x, P.y - 26, db.card(ev.card).name + "â€¦", Color("#ffd166"))
+		"silenced":
+			pop(P.x, P.y - 28, db.card(ev.card).name + " silenced", Color("#c9a3ff"))
+		"dud":
+			if ev.refund > 0.0:
+				luc = minf(100.0, luc + ev.refund)
+				pop(P.x, P.y - 14, "+%d Lucidity" % roundi(ev.refund), Color("#b59cff"))
+			pop(P.x, P.y - 32, "%s fizzled: %s" % [db.card(ev.second).name, str(ev.reason).trim_suffix(".")], Color("#c9a3ff"))
+			part(P.x, P.y, Color("#8a80b8"), 50.0, 8)
+		"dreamform":
+			var is_new := not forms.has(ev.form)
+			forms[ev.form] = true
+			pop(W / 2.0, FL * 0.3, ("New Dreamform: " if is_new else "") + str(ev.name), Color("#ffd166"), true)
+			var o := take_origin("")
+			assert(fx.forms.has(ev.form), "No Dreamform behavior registered for %s" % ev.form)
+			var res = fx.forms[ev.form].call(self, o)
+			if res != null:
+				prev_cast = res
+
+
+func take_origin(id: String) -> Vector2:
+	if id == "mirror_step":
+		return Vector2(P.x, P.y)
+	if origin != null:
+		var o: Vector2 = origin
+		origin = null
+		refl = null
+		return o
+	if origin_t:
+		origin_t = false
+		var t = nearest(P)
+		if t != null:
+			door(t.x, t.y)
+			return Vector2(t.x, t.y)
+	return Vector2(P.x, P.y)
+
+
+func do_card(ev: Dictionary) -> void:
+	var id: String = ev.card
+	var inv: bool = ev.inverted
+	var k: float = ev.strength
+	if ev.kind == "cast":
+		assert(fx.casts.has(id), "No Cast behavior registered for %s" % id)
+		var o := take_origin(id)
+		var res = fx.casts[id].call(self, inv, k, o)
+		if res != null:
+			prev_cast = res
+		if inv and not ev.echo:
+			pop(P.x, P.y - 40, "Inverted " + db.card(id).name, Color("#ffd166"))
+	else:
+		assert(fx.payoffs.has(id), "No Payoff behavior registered for %s" % id)
+		fx.payoffs[id].call(self, inv, k, ev)
+
+
+# ---------------- waves ----------------
+func start_wave() -> void:
+	wave += 1
+	var n := wave
+	var cnt := 4 + n * 2
+	spawn_q = []
+	for k in cnt:
+		var t := "wisp"
+		var r := rng.next()
+		if n == 2:
+			t = "charger" if k < 2 else ("starer" if k < 3 else "wisp")
+		elif n >= 3:
+			if r < 0.3: t = "wisp"
+			elif r < 0.5: t = "charger"
+			elif r < 0.65: t = "shusher"
+			elif r < 0.82: t = "snorer"
+			else: t = "starer"
+		spawn_q.append({"t": k * 0.45, "type": t})
+	between = -1.0
+
+
+func spawn(type: String, at_pos = null) -> SimEnemy:
+	var T: Dictionary = TYPES[type]
+	var side := rng.int_n(4)
+	var x: float
+	var y: float
+	if side == 0:
+		x = rnd(0, W); y = -14.0
+	elif side == 1:
+		x = W + 14.0; y = rnd(0, FL)
+	elif side == 2:
+		x = rnd(0, W); y = FL + 10.0
+	else:
+		x = -14.0; y = rnd(0, FL)
+	if at_pos != null:
+		x = at_pos.x
+		y = at_pos.y
+	var hp: float = roundf(T.hp * (1.0 + 0.12 * (maxi(1, wave) - 1)))
+	var e := SimEnemy.new()
+	e.type = type; e.x = x; e.y = y; e.r = T.r; e.sp = T.sp; e.col = T.col
+	e.hp = hp; e.max_hp = hp
+	e.life = rnd(6, 9); e.wa = rnd(0, 6.28); e.cd = rnd(1.5, 2.5)
+	enemies.append(e)
+	return e
+
+
+func show_reward() -> void:
+	phase = "reward"
+	slow = false
+	var options: Array = []
+	while options.size() < 3:
+		var c = rng.pick(db.card_ids)
+		if not options.has(c):
+			options.append(c)
+	reward = {"options": options, "slot": wave % 2 == 0 and loop.slots.size() < TUNING.max_slots}
+
+
+func pick_reward(id: String) -> void:
+	if reward == null:
+		return
+	if reward.slot:
+		loop.add_slot(id)
+	else:
+		loop.add_to_pocket(id)
+	reward = null
+	phase = "play"
+	start_wave()
+
+
+func game_over() -> void:
+	phase = "over"
+	slow = false
+
+
+# ---------------- update ----------------
+## mv: { x, y, m } with |(x, y)| <= 1
+func update(rdt: float, mv: Vector2) -> void:
+	if phase != "play":
+		return
+	if slow:
+		luc -= TUNING.lucidity_drain * rdt
+		if luc <= 0.0:
+			luc = 0.0
+			slow = false
+	else:
+		luc = minf(100.0, luc + TUNING.lucidity_regen * rdt)
+	var dt := rdt * (TUNING.slow_scale if slow else 1.0)
+	time += dt
+	shake = maxf(0.0, shake - rdt)
+	flash = maxf(0.0, flash - rdt)
+
+	var keep: Array = []
+	var due: Array = []
+	for q in queue:
+		q.t -= dt
+		if q.t <= 0.0:
+			due.append(q)
+		else:
+			keep.append(q)
+	queue = keep
+	for q in due:
+		q.f.call()
+	if phase != "play":
+		return
+	if not spawn_q.is_empty():
+		for s in spawn_q:
+			s.t -= dt
+		while not spawn_q.is_empty() and spawn_q[0].t <= 0.0:
+			spawn(spawn_q.pop_front().type)
+
+	for ev in loop.tick(dt):
+		handle(ev)
+		if phase != "play":
+			return
+
+	# player
+	var m := mv.length()
+	if m > 0.15:
+		P.fx = mv.x / m
+		P.fy = mv.y / m
+	var sp: float = TUNING.move_speed
+	var dx := mv.x
+	var dy := mv.y
+	if P.dt > 0.0:
+		sp = TUNING.dash_speed; dx = P.fx; dy = P.fy
+	elif P.lurch > 0.0:
+		sp = TUNING.lurch_speed; dx = P.lx; dy = P.ly
+	P.x = clamp_x(P.x + dx * sp * dt)
+	P.y = clamp_y(P.y + dy * sp * dt)
+	if P.dt > 0.0:
+		P.dt -= dt
+		part(P.x, P.y, Color(1, 1, 1, 0.33), 10.0)
+	P.lurch = maxf(0.0, P.lurch - dt)
+	P.dcd = maxf(0.0, P.dcd - dt)
+	P.inv = maxf(0.0, P.inv - dt)
+	P.hidden = maxf(0.0, P.hidden - dt)
+	if P.shield_t > 0.0:
+		P.shield_t -= dt
+		if P.shield_t <= 0.0:
+			P.shield_t = 0.0
+			P.shield = 0
+	var lt = trail.back() if not trail.is_empty() else null
+	if lt == null or Vector2(lt.x - P.x, lt.y - P.y).length() > 8.0:
+		trail.append(Vector2(P.x, P.y))
+	zones = _tick_list(zones, dt)
+
+	_update_enemies(dt)
+	if phase != "play":
+		return
+	_update_projectiles(dt)
+	if phase != "play":
+		return
+
+	var keep_p: Array = []
+	for p in pianos:
+		p.t -= dt
+		if p.t <= 0.0:
+			for e in within(p, p.r):
+				hurt(e, p.dmg * (2.0 if immob(e) else 1.0), true)
+			rings.append({"x": p.x, "y": p.y, "r": p.r, "t": 0.35, "col": Color("#e8e0ff")})
+			shake = 0.2
+			part(p.x, p.y, Color("#e8e0ff"), 160.0, 14)
+		else:
+			keep_p.append(p)
+	pianos = keep_p
+	rings = _tick_list(rings, dt)
+	doors = _tick_list(doors, dt)
+	lines = _tick_list(lines, dt)
+	var keep_parts: Array = []
+	for p in parts:
+		p.t -= dt
+		p.x += p.vx * dt
+		p.y += p.vy * dt
+		p.vx *= 0.92
+		p.vy *= 0.92
+		if p.t > 0.0:
+			keep_parts.append(p)
+	parts = keep_parts
+	enemies = enemies.filter(func(e): return not e.dead)
+	if enemies.is_empty() and spawn_q.is_empty() and between < 0.0:
+		between = 1.1
+	if between > 0.0:
+		between -= rdt
+		if between <= 0.0:
+			between = -1.0
+			proj = []; eproj = []; haz = []; allies = []
+			show_reward()
+
+
+## Pops float in real time, even while the game is paused on a menu.
+func update_pops(rdt: float) -> void:
+	var keep: Array = []
+	for p in pops:
+		p.t -= rdt
+		p.y -= (8.0 if p.big else 28.0) * rdt
+		if p.t > 0.0:
+			keep.append(p)
+	pops = keep
+
+
+## Count down each item's "t" and drop the expired ones.
+func _tick_list(arr: Array, dt: float) -> Array:
+	var keep: Array = []
+	for it in arr:
+		it.t -= dt
+		if it.t > 0.0:
+			keep.append(it)
+	return keep
+
+
+func _update_enemies(dt: float) -> void:
+	var decoy = null
+	for a in allies:
+		if a.type == "decoy":
+			decoy = a
+			break
+	for e: SimEnemy in enemies:
+		if e.dead:
+			continue
+		if e.ban > 0.0:
+			e.ban -= dt
+			if e.ban <= 0.0:
+				e.x = e.ban_to.x; e.y = e.ban_to.y
+				door(e.x, e.y)
+				hurt(e, 15.0)
+			continue
+		e.flash = maxf(0.0, e.flash - dt)
+		e.wet = maxf(0.0, e.wet - dt); e.expo = maxf(0.0, e.expo - dt); e.air = maxf(0.0, e.air - dt)
+		e.pin = maxf(0.0, e.pin - dt); e.fr = maxf(0.0, e.fr - dt); e.chill = maxf(0.0, e.chill - dt)
+		e.stun = maxf(0.0, e.stun - dt); e.slide = maxf(0.0, e.slide - dt)
+		var s := e.sp
+		if e.chill > 0.0:
+			s *= 0.5
+		if e.heavy:
+			s *= 0.3
+		if immob(e):
+			if e.type == "charger" and e.st != "chase":
+				e.st = "chase"
+			continue
+		var in_ice := false
+		for z in zones:
+			if z.type == "ice" and Vector2(e.x - z.x, e.y - z.y).length() < z.r:
+				in_ice = true
+				break
+		var tg = decoy if decoy != null else (null if P.hidden > 0.0 else P)
+		var tx: float = tg.x if tg != null else e.x + cos(e.wa) * 50.0
+		var ty: float = tg.y if tg != null else e.y + sin(e.wa) * 50.0
+		if tg == null:
+			e.wa += rnd(-1, 1) * dt
+		var d := Vector2(tx - e.x, ty - e.y).length()
+		if d == 0.0:
+			d = 1.0
+		var ux := (tx - e.x) / d
+		var uy := (ty - e.y) / d
+		if in_ice and e.slide <= 0.0:
+			e.slide = 1.2
+			e.svx = ux * maxf(60.0, e.sp) * 1.6
+			e.svy = uy * maxf(60.0, e.sp) * 1.6
+		if e.slide > 0.0:
+			e.x += e.svx * dt; e.y += e.svy * dt
+			if e.x < 12.0 or e.x > W - 12.0: e.svx *= -1.0
+			if e.y < 12.0 or e.y > FL - 12.0: e.svy *= -1.0
+			for o in enemies:
+				if o != e and live(o) and dist(o, e) < o.r + e.r and e.oc <= time:
+					hurt(o, 8.0); hurt(e, 8.0); e.oc = time + 0.5
+		elif e.type == "charger":
+			if e.st == "chase":
+				e.x += ux * s * dt; e.y += uy * s * dt
+				if tg != null and d < 175.0:
+					e.st = "wind"; e.wt = 0.7; e.lx = ux; e.ly = uy
+			elif e.st == "wind":
+				e.wt -= dt
+				if e.wt <= 0.0:
+					e.st = "dash"; e.wt = 0.35
+			elif e.st == "dash":
+				e.wt -= dt
+				e.x += e.lx * 430.0 * (s / e.sp) * dt; e.y += e.ly * 430.0 * (s / e.sp) * dt
+				if e.wt <= 0.0:
+					e.st = "rest"; e.wt = 0.8
+			else:
+				e.wt -= dt
+				if e.wt <= 0.0:
+					e.st = "chase"
+		elif e.type == "shusher":
+			if d > 62.0:
+				e.x += ux * s * dt; e.y += uy * s * dt
+			if tg == P and d < 80.0:
+				e.sh += dt
+				if e.sh > 1.0 and not loop.silenced:
+					loop.silence_next()
+					e.sh = -2.0
+					pop(e.x, e.y - 20, "shh!", Color("#c9a3ff"))
+			else:
+				e.sh = maxf(0.0, e.sh - dt)
+		elif e.type == "snorer":
+			e.wa += rnd(-1.5, 1.5) * dt
+			e.x += cos(e.wa) * s * dt; e.y += sin(e.wa) * s * dt
+			e.life -= dt
+			if dist(e, P) < e.r + P.r + 2.0 or e.life <= 0.0:
+				kill(e)
+				if phase != "play":
+					return
+				continue
+		elif e.type == "starer":
+			if d < 170.0:
+				e.x -= ux * s * dt; e.y -= uy * s * dt
+			elif d > 230.0:
+				e.x += ux * s * dt; e.y += uy * s * dt
+			e.cd -= dt
+			if e.cd <= 0.0:
+				e.cd = 2.4
+				if tg != null:
+					eproj.append({"x": e.x, "y": e.y, "vx": ux * 150.0, "vy": uy * 150.0, "t": 4.0})
+		else:
+			e.x += ux * s * dt; e.y += uy * s * dt
+		var dp := dist(e, P)
+		if e.type != "snorer" and dp < e.r + P.r:
+			hit_player()
+			if phase != "play":
+				return
+			var mm := dp if dp > 0.0 else 1.0
+			e.x -= (P.x - e.x) / mm * 18.0; e.y -= (P.y - e.y) / mm * 18.0
+		e.x = clampf(e.x, -20.0, W + 20.0)
+		e.y = clampf(e.y, -20.0, FL + 10.0)
+	# separation
+	var es := enemies
+	for a in es.size():
+		for b in range(a + 1, es.size()):
+			var A: SimEnemy = es[a]
+			var B: SimEnemy = es[b]
+			if not live(A) or not live(B):
+				continue
+			var d := dist(A, B)
+			var m := A.r + B.r
+			if d > 0.0 and d < m:
+				var k := (m - d) / d / 2.0
+				var ddx := (B.x - A.x) * k
+				var ddy := (B.y - A.y) * k
+				A.x -= ddx; A.y -= ddy
+				B.x += (B.x - A.x) * k; B.y += (B.y - A.y) * k
+
+
+func _update_projectiles(dt: float) -> void:
+	# player projectiles
+	for p in proj:
+		p.t -= dt
+		if p.get("homing", false):
+			var t = p.home
+			if t == null or not live(t):
+				t = nearest(p, func(e): return e.expo > 0.0)
+				if t == null:
+					t = nearest(p)
+				p.home = t
+			if t != null:
+				var d := Vector2(t.x - p.x, t.y - p.y).length()
+				if d == 0.0:
+					d = 1.0
+				p.vx += ((t.x - p.x) / d * 300.0 - p.vx) * minf(1.0, 5.0 * dt)
+				p.vy += ((t.y - p.y) / d * 300.0 - p.vy) * minf(1.0, 5.0 * dt)
+		p.x += p.vx * dt; p.y += p.vy * dt
+		for e in enemies:
+			if not live(e) or p.hit.has(e):
+				continue
+			if Vector2(e.x - p.x, e.y - p.y).length() < e.r + p.r:
+				hurt(e, p.dmg)
+				if p.get("chill", 0.0) > 0.0:
+					e.chill = p.chill
+				p.hit[e] = true
+				if not p.get("pierce", false):
+					p.t = 0.0
+					break
+		if p.get("block", false):
+			for q in eproj:
+				if Vector2(q.x - p.x, q.y - p.y).length() < 10.0:
+					q.t = 0.0; p.t = 0.0
+	proj = proj.filter(func(p): return p.t > 0.0 and p.x > -40.0 and p.x < W + 40.0 and p.y > -40.0 and p.y < H + 40.0)
+	# orbiting guards
+	for o in orbs:
+		o.t -= dt
+		o.a += (4.0 if o.kind == "moth" else 3.0) * dt
+		o.x = P.x + cos(o.a) * o.rad; o.y = P.y + sin(o.a) * o.rad
+		for e in enemies:
+			if live(e) and dist(e, o) < e.r + 6.0 and e.oc <= time:
+				hurt(e, o.dmg); e.oc = time + 0.4
+		for q in eproj:
+			if q.t > 0.0 and Vector2(q.x - o.x, q.y - o.y).length() < 11.0:
+				q.t = 0.0
+				o.hp -= 1
+				if o.hp <= 0:
+					o.t = 0.0
+				part(o.x, o.y, Color.WHITE, 60.0, 4)
+	orbs = orbs.filter(func(o): return o.t > 0.0)
+	# enemy projectiles
+	for q in eproj:
+		q.t -= dt; q.x += q.vx * dt; q.y += q.vy * dt
+		if Vector2(q.x - P.x, q.y - P.y).length() < P.r + 6.0:
+			q.t = 0.0
+			hit_player()
+			if phase != "play":
+				return
+	eproj = eproj.filter(func(q): return q.t > 0.0 and q.x > -30.0 and q.x < W + 30.0 and q.y > -30.0 and q.y < FL + 30.0)
+	# hazards
+	for h in haz:
+		h.t -= dt
+		if h.type == "tooth":
+			for e in enemies:
+				if live(e) and not (e.air > 0.0) and Vector2(e.x - h.x, e.y - h.y).length() < e.r + 6.0:
+					hurt(e, h.dmg); h.t = 0.0
+					break
+		elif h.type == "foot" and h.t <= 0.0:
+			ring(h.x, h.y, 40.0, h.dmg, Color("#ffb36b"))
+		elif h.type == "whirl":
+			for e in enemies:
+				if not live(e):
+					continue
+				var d := Vector2(e.x - h.x, e.y - h.y).length()
+				if d < h.r and d > 4.0:
+					e.x += (h.x - e.x) / d * 90.0 * dt; e.y += (h.y - e.y) / d * 90.0 * dt
+					e.wh += 6.0 * dt
+					if e.wh >= 3.0:
+						hurt(e, 3.0); e.wh = 0.0
+	haz = haz.filter(func(h): return h.t > 0.0)
+	# allies
+	for a in allies:
+		a.t -= dt
+		if a.type == "shadow":
+			if a.target == null or not live(a.target):
+				a.target = nearest(a)
+			var t = a.target
+			if t != null:
+				var d := dist(a, t)
+				if d == 0.0:
+					d = 1.0
+				a.x += (t.x - a.x) / d * 210.0 * dt; a.y += (t.y - a.y) / d * 210.0 * dt
+				if d < t.r + 10.0 and t.oc <= time:
+					hurt(t, a.dmg); t.oc = time + 0.45
+		elif a.type == "giant":
+			var t = nearest(a)
+			if t != null:
+				var d := dist(a, t)
+				if d == 0.0:
+					d = 1.0
+				a.x += (t.x - a.x) / d * 120.0 * dt; a.y += (t.y - a.y) / d * 120.0 * dt
+			for e in enemies:
+				if live(e) and dist(e, a) < e.r + 28.0 and e.oc <= time:
+					hurt(e, 15.0); e.chill = 1.0; e.oc = time + 0.6
+		elif a.type == "decoy":
+			var t = nearest(a)
+			if t != null:
+				var d := dist(a, t)
+				if d == 0.0:
+					d = 1.0
+				a.x = clamp_x(a.x - (t.x - a.x) / d * 120.0 * dt); a.y = clamp_y(a.y - (t.y - a.y) / d * 120.0 * dt)
+		elif a.type == "fairy":
+			a.x += (P.x + 20.0 - a.x) * minf(1.0, 4.0 * dt)
+			a.y += (P.y - 34.0 - a.y) * minf(1.0, 4.0 * dt)
+			a.cd -= dt
+			if a.cd <= 0.0:
+				var t = nearest(a, func(e): return e.expo > 0.0)
+				if t == null:
+					t = nearest(a)
+				if t != null:
+					a.cd = 0.35
+					t.expo = maxf(t.expo, 1.0)
+					shoot(a.x, a.y, t.x, t.y, {"kind": "shard", "dmg": 10.0, "col": Color("#fff6c2"), "sp": 420.0})
+	allies = allies.filter(func(a): return a.t > 0.0)
