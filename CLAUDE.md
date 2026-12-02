@@ -25,6 +25,7 @@ Full design: `GAME_PLAN.md`. Card data: `design/cards.json`. Original approved p
 - **Session 1 was built in Phaser 3 + TypeScript** (`src/`), from an earlier version of this plan. **We have since decided to move to Godot 4** (see Tech decisions).
   - The Phaser build stays in the repo as a working reference until the Godot port matches it. Don't add features to it.
   - The TypeScript Loop engine (`src/loop/engine.ts`) and its tests (`engine.test.ts`, `src/sim/world.test.ts`) are the **spec for the GDScript port**. Port the logic and the tests together.
+  - **Session 2 (Dec 2) ported it to Godot 4.7.2:** `loop/`, `sim/`, the feel test in `game/`, GUT tests in `test/`, web export + GitHub Pages CI. The TypeScript code still uses the pre-Dec 2 rules; the GDScript code is now the source of truth for behavior.
   - Once the Godot build matches the Phaser one and Daniel confirms it on his iPhone, move `src/`, `package.json` and the Vite files into `legacy/phaser/`, or delete them if he agrees.
 - Combat rules (from cards.json, with Daniel's decisions applied):
   - The first card of a pair **primes**, shown with a gold glow. The second card releases the Dreamform or the dud.
@@ -34,7 +35,7 @@ Full design: `GAME_PLAN.md`. Card data: `design/cards.json`. Original approved p
   - Inverted cards never react. Invert and Echo skip over shapers to reach the next eligible card.
   - Echo repeats the next card at 60% strength and never duplicates a Dreamform.
   - If the player reorders after a card primes and the pair breaks, the primed card fires on its own.
-- **Daniel's decisions (Dec 2).** These are not built yet; the reference and the Phaser build still use the old rules.
+- **Daniel's decisions (Dec 2).** Built in the Godot version (session 2) with GUT tests; the reference and the Phaser build still use the old rules. Extra fallback added: Catchup always refills at least 15%. Still without a fallback (range-dependent, need Daniel's call): normal Frost, Heavyfoot, inverted Wrongway and inverted Freefall with nobody in range.
   - Effects that lasted "until the next card fires" (e.g. Heavyfoot) now last **until the Loop ends**. Check every card for this.
   - Cards that would do nothing alone get a **small fallback effect**, always clearly weaker than the real one. Starting values to tune:
     - Freefall with nothing airborne: a slam around the Sleeper (8 damage, radius 60).
@@ -136,7 +137,18 @@ Lucid ships on iPhone, Android and Steam (Windows and Linux, including Steam Dec
 ## Tooling on Daniel's PC (Windows)
 
 - Node.js and git are **portable** installs in `D:\claude\tools`, not on the system PATH. `dev.ps1` adds them and runs the Phaser dev server. For other commands, prefix PATH with `D:\claude\tools\node-v26.14.0-win-x64;D:\claude\tools\mingit\cmd`.
-- Install **Godot 4** the same way, as a portable folder in `D:\claude\tools`, with the export templates. Add a helper script (e.g. `godot.ps1`) for running tests, the editor and exports, and record its path here.
+- **Godot 4.7.2** (standard) is portable in `D:\claude\tools\godot-4.7.2` (self-contained mode: `._sc_` file, settings and export templates in `editor_data\`). Web templates: single-threaded (`web_nothreads_*`).
+- **`godot.ps1`** in the project root (`D:\claude\LUCID_ROGUELIKE_GAME\lucid-starter\lucid\godot.ps1`):
+  - `.\godot.ps1 editor`: open the editor. `.\godot.ps1 run`: run the game.
+  - `.\godot.ps1 test`: import, then run every GUT test headless. Fails on test failures **and** on script parse errors (GUT alone would skip a broken test file with only a warning).
+  - `.\godot.ps1 export-web`: single-threaded web build into `build\web`. `.\godot.ps1 serve`: serve it on port 8060 on the local network.
+- **CI:** `.github/workflows/playtest.yml` runs the GUT tests on every push and pull request; on `main` it exports the web build and deploys it to GitHub Pages.
+- **Code layout:**
+  - `loop/`: the Loop engine (`CardDb`, `LoopEngine`). Pure `RefCounted`, no scenes; a test enforces this.
+  - `sim/`: the arena (`World`, `SimPlayer`, `SimEnemy`, `SeededRng`), plus `Effects` (registries of Cast, Payoff and Dreamform behavior keyed by id) and `CardText` (short on-screen text).
+  - `game/`: scenes only. `main.gd` steps the world; `world_view.gd` and `hud.gd` draw; `ui/` holds the menus; `art/art.gd` is the sprite/animation layer (placeholder painters today); `ui_layout.gd` is shared by drawing and hit-testing.
+  - `game/input/`: the one input layer. `bindings.json` (every binding), `bindings.gd` (loads it into InputMap), `input_router.gd` (devices to actions, tracks the last device), `loop_control.gd` (pick up, drop, swap, slow time).
+  - `test/`: GUT tests mirroring `loop/`, `sim/` and `game/`.
 
 ## Working conventions
 
