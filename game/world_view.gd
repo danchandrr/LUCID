@@ -9,6 +9,10 @@ class_name WorldView
 extends Node2D
 
 const ZONE_ROLE := {"rain": "fx_water", "ice": "fx_ice", "light": "fx_light"}
+const TELL_DURATION := {
+	"mare": World.FOE.mare_tell, "alp": World.FOE.alp_tell, "oneiroi": World.FOE.oneiroi_tell,
+	"old_hag": World.FOE.hag_tell, "makura_gaeshi": World.FOE.makura_tell,
+}
 const GRID := 48.0
 const MARKER := 11.0
 
@@ -347,7 +351,7 @@ static func anim_of(e: SimEnemy) -> String:
 			"gap":
 				return "idle"
 		return "hit" if e.flash > 0.0 else "stalk"
-	if e.flash > 0.0:
+	if e.flash > 0.0 and e.st != "tell":
 		return "hit"
 	match e.st:
 		"tell":
@@ -374,12 +378,10 @@ func _draw_enemy(e: SimEnemy, P: SimPlayer, t: float) -> void:
 	if e.type == "oneiroi":
 		pose.card = e.copy
 		pose.k = 1.0 - e.wt / World.FOE.oneiroi_tell if e.st == "tell" else 0.0
-	if world.practice_enemy == e.type and e.st == "tell":
+	if e.st == "tell" and TELL_DURATION.has(e.type):
 		pose.aim_reins = e.type == "mare"
-		var durations := {"mare": World.FOE.mare_tell, "alp": World.FOE.alp_tell, "oneiroi": World.FOE.oneiroi_tell,
-			"old_hag": World.FOE.hag_tell, "makura_gaeshi": World.FOE.makura_tell}
 		# A brief pulse around the attacker, with a pale rim visible in grayscale.
-		var progress: float = clampf(1.0 - e.wt / float(durations[e.type]), 0.0, 1.0)
+		var progress: float = clampf(1.0 - e.wt / float(TELL_DURATION[e.type]), 0.0, 1.0)
 		pose.windup = progress
 		var pulse := sin(PI * minf(progress / 0.55, 1.0))
 		var rim := pose.duplicate()
@@ -539,37 +541,14 @@ func _draw_telegraph(e: SimEnemy, t: float) -> void:
 	var dir := Vector2(e.lx, e.ly)
 	var blink := 0.65 + 0.35 * sin(t * 18.0)
 	match e.type:
-		"mare":
-			if e.st == "tell" and world.practice_enemy.is_empty():
-				# the lane of the straight charge: chevrons march along it as the reins pull taut
-				var k: float = 1.0 - e.wt / World.FOE.mare_tell
-				var length: float = World.FOE.mare_speed * World.FOE.mare_charge
-				var n := dir.orthogonal() * e.r
-				var lane := PackedVector2Array([o + n, o + n + dir * length, o - n + dir * length, o - n])
-				draw_colored_polygon(lane, ArtPalette.c(TELL_FILL, 0.15 + 0.3 * k))
-				lane.append(lane[0])
-				draw_polyline(lane, ArtPalette.c(TELL_EDGE, 0.75 * blink), 2.0, true)
-				var steps := 5
-				for i in steps:
-					if float(i) / steps > k:
-						break
-					var c := o + dir * (length * (i + 0.6) / steps)
-					var h := dir.orthogonal() * e.r * 0.7
-					draw_polyline(PackedVector2Array([c - dir * 7.0 + h, c, c - dir * 7.0 - h]), ArtPalette.c(TELL_EDGE, 0.9), 2.5, true)
 		"alp":
-			if e.st == "act" or (e.st == "tell" and world.practice_enemy.is_empty()):
-				# the narrow cone, filling from the Alp toward its tip as the hand rises
-				var k: float = 1.0 if e.st == "act" else 1.0 - e.wt / World.FOE.alp_tell
+			if e.st == "act":
 				var pts := _cone(o, dir, World.FOE.alp_cone_len, World.FOE.alp_cone_half)
-				draw_colored_polygon(pts, ArtPalette.c(TELL_FILL, 0.55 if e.st == "act" else 0.12))
-				var fill := _cone(o, dir, World.FOE.alp_cone_len * k, World.FOE.alp_cone_half)
-				draw_colored_polygon(fill, ArtPalette.c(TELL_FILL, 0.3))
+				draw_colored_polygon(pts, ArtPalette.c(TELL_FILL, 0.69))
 				pts.append(pts[0])
 				draw_polyline(pts, ArtPalette.c(TELL_EDGE, 0.8 * blink), 2.0, true)
-				# the fill's leading edge: a bright arc that reaches the tip at impact
-				var r: float = World.FOE.alp_cone_len * k
-				var a0 := dir.angle()
-				draw_arc(o, maxf(1.0, r), a0 - World.FOE.alp_cone_half, a0 + World.FOE.alp_cone_half, 8, ArtPalette.c(TELL_EDGE, 0.9), 3.0)
+				var half: float = World.FOE.alp_cone_half
+				draw_arc(o, World.FOE.alp_cone_len, dir.angle() - half, dir.angle() + half, 8, ArtPalette.c(TELL_EDGE, 0.9), 3.0)
 		"old_hag":
 			if e.st == "tell":
 				# the circle stitches itself around where you stood: a bright, pulsing ring

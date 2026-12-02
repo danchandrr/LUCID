@@ -122,6 +122,35 @@ func test_every_enemy_state_plays_a_listed_animation() -> void:
 			assert_has(Art.ANIMS[type], WorldView.anim_of(e), "%s %s" % [type, st])
 
 
+func test_common_enemies_show_their_windups_in_a_normal_room() -> void:
+	var renderer := WorldView.new()
+	renderer.world = World.new(1)
+	renderer.world.start()
+	var bodies := {}
+	var outlines := {}
+	for kind: String in World.DODGE_ENEMIES:
+		var foe := renderer.world.spawn(kind, renderer.world.P.pos())
+		foe.st = "tell"
+		foe.wt = WorldView.TELL_DURATION[kind] * 0.5
+		foe.flash = 0.1 # a Cast hitting the attacker must leave its wind-up legible
+		foe.copy = "rain"
+		renderer.art.register(kind, func(_ci, pose):
+			if pose.has("mono"):
+				outlines[pose.kind] = true
+			else:
+				bodies[pose.kind] = pose)
+	add_child_autofree(renderer)
+	await wait_process_frames(2)
+	for kind: String in World.DODGE_ENEMIES:
+		assert_has(outlines, kind)
+		assert_has(bodies, kind)
+		var pose: Dictionary = bodies.get(kind, {})
+		assert_eq(pose.get("anim"), "tell", kind)
+		assert_eq(pose.get("windup"), 0.5, kind)
+	assert_eq(bodies.get("mare", {}).get("aim_reins"), true)
+	assert_eq(bodies.get("oneiroi", {}).get("card"), "rain")
+
+
 static func _lum(c: Color) -> float:
 	return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b
 
@@ -136,7 +165,7 @@ func test_attack_markers_do_not_rely_on_red_alone() -> void:
 	# every enemy telegraph draws that edge
 	var src := FileAccess.get_file_as_string("res://game/world_view.gd")
 	var body := src.get_slice("func _draw_telegraph", 1).get_slice("\nfunc ", 0)
-	for kind in ["\"mare\":", "\"alp\":", "\"old_hag\":"]:
+	for kind in ["\"alp\":", "\"old_hag\":"]:
 		var branch := body.get_slice(kind, 1).get_slice("\n\t\t\"", 0)
 		assert_string_contains(branch, "TELL_EDGE", kind)
 	var boss_branch := body.get_slice("\"phobetor\":", 1)

@@ -300,7 +300,7 @@ func _paint_oneiroi(ci: CanvasItem, a: Dictionary) -> void:
 
 
 ## Alp, the Crouching Weight (~0.8x): low and wide, one enormous flat hand.
-## Tell: the hand rises overhead (the cone is marked on the ground). Press: slammed flat in front.
+## Tell: the hand rises overhead and faces the press. Press: slammed flat in front.
 ## Recover: slumped, hand still flat on the ground: the window to punish it.
 func _paint_alp(ci: CanvasItem, a: Dictionary) -> void:
 	var anim: String = a.get("anim", "idle")

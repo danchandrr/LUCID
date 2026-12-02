@@ -1,14 +1,17 @@
 ## NOW
-Holder: none
-Since: 2026-12-03
-Task: Five-enemy Pursuit dodge practice
-Done: enemy picker, individual wind-ups, opening Lamp Cast, repeatable pillow flips, entry/retry and signature tests.
-Next step: Try all five tells on iPhone Safari, including in grayscale. The full Pursuit and Phobetor replay test is still pending.
-Pushed: see playtest-018 on main. All 213 GUT tests passed.
-Unverified or broken: practice readability and touch feel on a physical iPhone
-Files touched: sim/world.gd, game/main.gd, game/hud.gd, game/world_view.gd, game/art/art.gd, test/game/test_menus.gd, HANDOVER.md
+Holder: codex
+Since: 2026-12-03 06:45
+Task: Apply the five dodge-practice attack cues to live Pursuit rooms.
+Done: Shared all five body cues with normal combat and covered simultaneous wind-ups under incoming Casts in the renderer test.
+Next step: Check readability and frame rate during a crowded Pursuit room on iPhone.
+Unverified: physical iPhone playtest.
+Pushed: no. All 214 tests passed. Awaiting explicit approval to publish playtest-019 to origin/main.
 
-# Latest handover · playtest-018
+# Latest handover · playtest-019 candidate
+
+Choose **Fall asleep** for the full Pursuit with the five practice wind-ups. The reins and raised palm signal direction, the Hag marks her distant circle, and the pillow marks its Loop slot. Oneiroi shows the Cast it actually copied. Incoming hits flash the attacker while its wind-up pose continues.
+
+## Previous build · playtest-018
 
 Open **Dodge practice** and choose a foe. Mare tightens its reins, Alp raises its palm, Oneiroi folds its wings around a copy of your opening Lamp, Old Hag plants her spindle to stitch a circle where you stood, and Makura-gaeshi hoists its spinning pillow. Watch the stitched circle for the Hag's landing site and the Loop strip for the pillow's target. Makura practice cycles Mirror Step so a marked slot can fire inverted and become eligible again. Open Menu to retry or switch opponents at any time.
 

@@ -8,7 +8,7 @@ const LIST := [
 	{
 		"kind": "mare", "name": "Mare, the Shadow Rider", "replaces": "Charger", "scale": "1.1×",
 		"silhouette": "A gaunt, hunched rider with no horse, straddling its own long shadow. Wide and trailing. Bird-skull mask (Phobetor's brood); size keeps them apart.",
-		"tell": "The hair-reins snap taut and its charge lane fills in on the ground.",
+		"tell": "The rider flashes crimson with a pale edge. Its taut reins point along the coming charge.",
 		"behavior": "Then it charges in a straight line along that lane. It never turns mid-charge.",
 	},
 	{
@@ -20,8 +20,8 @@ const LIST := [
 	{
 		"kind": "alp", "name": "Alp, the Crouching Weight", "replaces": "Starer", "scale": "0.8×",
 		"silhouette": "A low, wide dome with one enormous flat hand.",
-		"tell": "The hand rises overhead and a narrow pressure cone is marked on the ground in front of it.",
-		"behavior": "The hand presses down; only the marked cone is hit. Then a long recovery: it can't move and takes extra damage.",
+		"tell": "The Alp raises its broad palm and holds it facing the coming press.",
+		"behavior": "The hand slams down in a narrow cone. Then a long recovery: it can't move and takes extra damage.",
 	},
 	{
 		"kind": "old_hag", "name": "Old Hag, the Spinner", "replaces": "Snorer", "scale": "1.0×",
