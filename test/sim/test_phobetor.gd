@@ -307,17 +307,20 @@ func test_room_rewards_advance_once_and_pause_run_stats() -> void:
 	for n in range(1, 6):
 		assert_eq(w.room, n)
 		step(w, 0.2)
+		w.enemies = []; w.spawn_q = [] # a real clear only happens once the room is empty
 		w.room_cleared()
-		assert_eq(w.phase, "reward")
+		assert_eq(w.phase, "play", "the doors open in the courtyard")
+		assert_false(w.exits.is_empty())
 		var snapshot := w.run_summary()
 		step(w, 1.0)
 		assert_eq(w.run_summary(), snapshot)
 		assert_almost_eq(float(snapshot.rooms.back().time), 0.2, 0.05)
+		w.take_exit({"kind": "card"})
+		assert_eq(w.phase, "reward")
 		assert_eq(w.reward.options.size(), 3)
 		var card: String = w.reward.options[0]
 		w.pick_reward(card)
-		var destination := w.loop.slots if n % 2 == 0 else w.loop.pocket
-		assert_eq(destination.back().id, card)
+		assert_eq(w.loop.pocket.back().id, card)
 		w.pick_reward(card)
 		assert_eq(w.room, n + 1)
 	assert_true(w.is_boss_room())

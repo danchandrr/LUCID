@@ -1,5 +1,5 @@
 {
-  "_doc": "Realms and arenas are data (CLAUDE.md, 'Content is data'). A run plays run.realms in order; Phase 2 has one realm. Each realm is 5 combat rooms then its boss room. Arena coordinates are ground units (the Sleeper is 40 tall, 12 wide at the feet): x to the right, y toward the camera. Edges list wall modules from the visual reference (B01 corridor wall with doors, B02 window wall, B03 open arcade, B04 gate); spawns are the gaps enemies walk in through. Props are light cover: they block walking, charges and enemy shots, never your Casts.",
+  "_doc": "Realms and arenas are data (CLAUDE.md, 'Content is data'). A run plays run.realms in order; Phase 2 has one realm. Each realm is 5 combat rooms then its boss room. Arena coordinates are ground units (the Sleeper is 40 tall, 12 wide at the feet): x to the right, y toward the camera. Edges list wall modules from the visual reference (B01 corridor wall with doors, B02 window wall, B03 open arcade, B04 gate); spawns are the gaps enemies walk in through; exits are door spots (x) on the north wall that open once a room is cleared. Props are light cover: they block walking, charges and enemy shots, never your Casts.",
   "run": {"realms": ["pursuit"]},
   "realms": {
     "pursuit": {
@@ -21,6 +21,7 @@
       "size": [720, 440],
       "tile": 40,
       "start": [360, 330],
+      "exits": [140, 580],
       "edges": {
         "north": ["B01", "B02", "B04", "B02", "B01"],
         "west": ["B03", "B01"],

@@ -22,6 +22,9 @@ var edges := {}
 var spawns: Array = []
 ## [{ kind, x, y, w, d, r, h }]: rectangles (w x d) centered on (x, y), or circles (r)
 var props: Array = []
+## Door spots on the north wall (x, in ground units) that open when the room is cleared.
+## One door uses the middle of the wall; two doors use the first two spots.
+var exits: Array = []
 
 
 static func from_dict(arena_id: String, d: Dictionary) -> Arena:
@@ -38,6 +41,8 @@ static func from_dict(arena_id: String, d: Dictionary) -> Arena:
 		var q := {"kind": p.kind, "x": float(p.x), "y": float(p.y), "w": float(p.get("w", 0.0)), "d": float(p.get("d", 0.0)),
 			"r": float(p.get("r", LAMP_R if p.kind == "lamppost" else 0.0)), "h": PROP_H.get(p.kind, 20.0)}
 		a.props.append(q)
+	for x in d.get("exits", []):
+		a.exits.append(float(x))
 	return a
 
 

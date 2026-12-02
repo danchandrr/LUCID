@@ -20,7 +20,15 @@ const TUNING := {
 	"max_slots": 6,
 }
 
-const START_LOOP := ["rain", "frost", "moth_swarm", "avalanche"]
+## Doors after a cleared room (GAME_PLAN, "A run"): each shows its reward. Two different kinds,
+## drawn by weight among the ones that would do something (Slot needs room, Rest needs a lost heart).
+const EXIT_WEIGHTS := {"card": 5.0, "slot": 2.0, "rest": 3.0}
+const EXIT_LABELS := {"card": "Card", "slot": "Slot", "rest": "Rest"}
+const REST_HEAL := 2
+## Walking within this of a door (ground units) goes through it.
+const EXIT_REACH := Vector2(30.0, 34.0)
+
+const START_LOOP :=["rain", "frost", "moth_swarm", "avalanche"]
 const START_POCKET := ["lamp", "updraft", "falling_piano"]
 
 ## The Phase 2 roster (CLAUDE.md, "Cast and Phase 2 roster"). "knot" is the Old Hag's circle center.
@@ -113,6 +121,8 @@ var flash := 0.0
 var time := 0.0
 ## { options: Array, slot: bool } or null
 var reward = null
+## Open doors after a cleared room: [{ kind: card | slot | rest, x, y, label }]. Empty while fighting.
+var exits: Array = []
 
 
 func _init(seed_in: int = -1, card_db: CardDb = null) -> void:
@@ -162,7 +172,7 @@ func reset() -> void:
 	trail = []; last_trail = []
 	prev_cast = null; last_cast = ""; origin = null; origin_t = false; refl = null
 	luc = TUNING.lucidity_start; slow = false; wave = 0; between = -1.0
-	forms = {}; shake = 0.0; flash = 0.0; time = 0.0; reward = null
+	forms = {}; shake = 0.0; flash = 0.0; time = 0.0; reward = null; exits = []
 	rooms = []; room = 0; stats = []; run_time = 0.0; death_room = 0
 
 
@@ -579,7 +589,8 @@ func boss() -> SimEnemy:
 	return null
 
 
-func show_reward() -> void:
+## Pick 1 of 3 cards. slot = true adds it as a new Loop slot, otherwise it goes to the Pocket.
+func show_reward(slot := false) -> void:
 	phase = "reward"
 	slow = false
 	var options: Array = []
@@ -587,8 +598,7 @@ func show_reward() -> void:
 		var c = rng.pick(db.card_ids)
 		if not options.has(c):
 			options.append(c)
-	var n := room if room > 0 else wave
-	reward = {"options": options, "slot": n % 2 == 0 and loop.slots.size() < TUNING.max_slots}
+	reward = {"options": options, "slot": slot and loop.slots.size() < TUNING.max_slots}
 
 
 func pick_reward(id: String) -> void:
@@ -603,14 +613,71 @@ func pick_reward(id: String) -> void:
 	start_room()
 
 
-## The room is empty: the next room's reward, or, after the last room, the realm is cleared.
+## Door kinds that would do something right now.
+func exit_kinds() -> Array:
+	var out := ["card"]
+	if loop.slots.size() < TUNING.max_slots:
+		out.append("slot")
+	if P.hp < TUNING.hearts:
+		out.append("rest")
+	return out
+
+
+## Open the doors on the north wall: up to two different kinds, drawn by weight (seeded).
+func open_exits() -> void:
+	slow = false
+	var pool := exit_kinds()
+	var kinds: Array = []
+	while kinds.size() < 2 and not pool.is_empty():
+		var total := 0.0
+		for k in pool:
+			total += EXIT_WEIGHTS[k]
+		var roll := rng.next() * total
+		var chosen: String = pool.back()
+		for k in pool:
+			roll -= EXIT_WEIGHTS[k]
+			if roll < 0.0:
+				chosen = k
+				break
+		kinds.append(chosen)
+		pool.erase(chosen)
+	var spots: Array = arena.exits if arena != null and arena.exits.size() >= 2 else [W * 0.3, W * 0.7]
+	exits = []
+	for i in kinds.size():
+		var x: float = spots[i] if kinds.size() > 1 else W / 2.0
+		exits.append({"kind": kinds[i], "x": x, "y": 0.0, "label": EXIT_LABELS[kinds[i]]})
+
+
+## The door the Sleeper is standing in, or null.
+func exit_at(pt: Vector2):
+	for ex in exits:
+		if absf(pt.x - ex.x) <= EXIT_REACH.x and pt.y - ex.y <= EXIT_REACH.y:
+			return ex
+	return null
+
+
+## Go through a door: claim its reward, then the next room (a card pick comes first).
+func take_exit(ex: Dictionary) -> void:
+	exits = []
+	match ex.kind:
+		"slot":
+			show_reward(true)
+		"rest":
+			P.hp = mini(TUNING.hearts, P.hp + REST_HEAL)
+			start_room()
+			pop(P.x, P.y - 30.0, "Rested +%d" % REST_HEAL, ArtPalette.c("fx_text"))
+		_:
+			show_reward(false)
+
+
+## The room is empty: open its doors, or, after the last room, the realm is cleared.
 func room_cleared() -> void:
 	proj = []; eproj = []; haz = []; allies = []
 	if is_last_room():
 		phase = "cleared"
 		slow = false
 	else:
-		show_reward()
+		open_exits()
 
 
 func game_over() -> void:
@@ -649,9 +716,11 @@ func update(rdt: float, mv: Vector2) -> void:
 		luc = minf(100.0, luc + TUNING.lucidity_regen * rdt)
 	var dt := rdt * (TUNING.slow_scale if slow else 1.0)
 	time += dt
-	run_time += rdt
-	if not stats.is_empty():
-		stats.back().time += rdt
+	# the run clock stops once the room is cleared: walking to a door isn't fighting time
+	if exits.is_empty():
+		run_time += rdt
+		if not stats.is_empty():
+			stats.back().time += rdt
 	shake = maxf(0.0, shake - rdt)
 	flash = maxf(0.0, flash - rdt)
 
@@ -674,10 +743,12 @@ func update(rdt: float, mv: Vector2) -> void:
 		while not spawn_q.is_empty() and spawn_q[0].t <= 0.0:
 			spawn_entry(spawn_q.pop_front().type)
 
-	for ev in loop.tick(dt):
-		handle(ev)
-		if phase != "play":
-			return
+	# the Loop rests while the doors are open (nothing left to fire at)
+	if exits.is_empty():
+		for ev in loop.tick(dt):
+			handle(ev)
+			if phase != "play":
+				return
 
 	# player
 	var m := mv.length()
@@ -751,6 +822,11 @@ func update(rdt: float, mv: Vector2) -> void:
 			keep_parts.append(p)
 	parts = keep_parts
 	enemies = enemies.filter(func(e): return not e.dead)
+	if not exits.is_empty():
+		var ex = exit_at(P.pos())
+		if ex != null:
+			take_exit(ex)
+		return
 	if enemies.is_empty() and spawn_q.is_empty() and between < 0.0:
 		between = 2.2 if is_boss_room() else 1.1
 	if between > 0.0:
