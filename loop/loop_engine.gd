@@ -10,7 +10,8 @@
 ##              casts_before, casts_after, loop_length}   run this card's effect
 ##   prime     {slot, card}                 first card of a reacting pair waits (gold glow)
 ##   shaper    {slot, card}                 Echo/Invert readied for the next eligible card
-##   silenced  {slot, card}                 a Shusher silenced this card
+##   silenced  {slot, card}                 the next card was silenced (silence_next)
+##   flipped   {slot, card}                 a flip mark on this slot made the card fire inverted
 ##   dreamform {form, name, first, second, slot, primed_slot}   replaces both cards' effects
 ##   dud       {first, second, slot, primed_slot, reason, refund}   the second card fizzled
 class_name LoopEngine
@@ -42,6 +43,9 @@ var primed = null
 var pending_echo := false
 var pending_invert := false
 var silenced := false
+## Flip marks, keyed by slot index (Makura-gaeshi). The mark stays with the slot, not the card:
+## moving a card out of a flipped slot is the counterplay. Spent the next time that slot fires.
+var flips := {}
 var refunded := false
 var casts_this_loop := 0
 
@@ -99,9 +103,31 @@ func fire_loop() -> Array:
 	return out
 
 
-## The Shusher's effect: the next card to fire is silenced.
+## The next card to fire is silenced. No Phase 2 enemy uses this.
 func silence_next() -> void:
 	silenced = true
+
+
+## Can this slot take a flip mark? Never the slot about to fire, so every flip is
+## shown on the strip for at least one pulse before it takes effect. Never a Shaper.
+func can_flip(i: int) -> bool:
+	if i < 0 or i >= slots.size() or flips.has(i):
+		return false
+	if i == next % slots.size():
+		return false
+	return db.kind(slots[i].id) != "shaper"
+
+
+## Makura-gaeshi's pillow: this slot's next firing is inverted. Returns false if refused.
+func flip_slot(i: int) -> bool:
+	if not can_flip(i):
+		return false
+	flips[i] = true
+	return true
+
+
+func is_flipped(i: int) -> bool:
+	return flips.has(i)
 
 
 func casts_after(i: int) -> int:
@@ -132,13 +158,17 @@ func fire_at(i: int) -> Array:
 		pending_echo = false
 		pending_invert = false
 
+	# A flip mark is spent whenever its slot fires, whatever card sits there now.
+	var flipped: bool = flips.erase(i)
+
 	if primed != null:
 		# The first card primed; this one releases the Dreamform or dud.
 		var pr = primed
 		primed = null
 		var r = db.reaction(pr.card, c.id)
 		var intact: bool = pr.slot == i - 1 and pr.slot < n and slots[pr.slot].uid == pr.uid
-		if r != null and r.type != "normal" and intact:
+		# A flipped card fires inverted, and inverted cards never react: the pair breaks.
+		if r != null and r.type != "normal" and intact and not flipped:
 			_resolve(r, pr, c.id, i, out)
 			return out
 		# A reorder broke the pair: the primed card fires on its own, then this card carries on.
@@ -158,13 +188,16 @@ func fire_at(i: int) -> Array:
 		out.append({"type": "shaper", "slot": i, "card": c.id})
 		return out
 
-	var inv := pending_invert
+	var inv := pending_invert or flipped
 	var echo := pending_echo
 	pending_invert = false
 	pending_echo = false
+	if flipped:
+		out.append({"type": "flipped", "slot": i, "card": c.id})
 
-	# Inverted cards never react. The last slot never primes (no crossing the boundary).
-	if not inv and i < n - 1 and db.primes(c.id, slots[i + 1].id):
+	# Inverted cards never react, so a card never primes into a flipped slot.
+	# The last slot never primes (no crossing the boundary).
+	if not inv and i < n - 1 and not flips.has(i + 1) and db.primes(c.id, slots[i + 1].id):
 		primed = {"slot": i, "card": c.id, "uid": c.uid, "echo": echo}
 		out.append({"type": "prime", "slot": i, "card": c.id})
 		return out

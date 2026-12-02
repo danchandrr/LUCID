@@ -356,6 +356,80 @@ func test_silence_cancels_the_next_card() -> void:
 	assert_false(e.silenced)
 
 
+# ---------------- flip marks (Makura-gaeshi) ----------------
+func test_a_flipped_slot_fires_inverted_once() -> void:
+	var e := eng([FILL, "rain", FILL, FILL])
+	assert_true(e.flip_slot(1))
+	assert_true(e.is_flipped(1), "the mark shows on the slot before it fires")
+	var evs := e.fire_loop()
+	assert_eq(of(evs, "flipped"), [{"type": "flipped", "slot": 1, "card": "rain"}])
+	assert_true(fired(evs, "rain")[0].inverted)
+	assert_false(e.is_flipped(1), "spent")
+	assert_false(fired(e.fire_loop(), "rain")[0].inverted, "only once")
+
+
+func test_flip_is_never_placed_on_the_slot_about_to_fire() -> void:
+	var e := eng(["rain", "lamp", FILL, FILL])
+	assert_eq(e.next, 0)
+	assert_false(e.flip_slot(0), "slot 0 fires next: no time to see the mark")
+	e.fire_next()
+	assert_false(e.flip_slot(1))
+	assert_true(e.flip_slot(0), "slot 0 now has a whole Loop of warning")
+	assert_false(e.flip_slot(0), "one mark per slot")
+
+
+func test_shapers_cannot_be_flipped() -> void:
+	var e := eng([FILL, "echo", "invert", FILL])
+	assert_false(e.flip_slot(1))
+	assert_false(e.flip_slot(2))
+	assert_false(e.flip_slot(9))
+
+
+func test_the_mark_stays_with_the_slot_so_moving_the_card_out_is_counterplay() -> void:
+	var e := eng([FILL, "rain", FILL, FILL], ["lamp"])
+	e.flip_slot(1)
+	e.swap("loop", 1, "pocket", 0)
+	assert_true(e.is_flipped(1))
+	var evs := e.fire_loop()
+	assert_true(fired(evs, "lamp")[0].inverted, "the card now in the slot is inverted")
+	assert_eq(fired(evs, "rain").size(), 0)
+	assert_eq(e.order(), [FILL, "lamp", FILL, FILL], "the Loop is never reordered")
+
+
+func test_a_card_does_not_prime_into_a_flipped_slot() -> void:
+	var e := eng([FILL, "rain", "frost", FILL])
+	e.flip_slot(2)
+	var evs := e.fire_loop()
+	assert_eq(of(evs, "prime").size(), 0)
+	assert_eq(of(evs, "dreamform").size(), 0)
+	assert_false(fired(evs, "rain")[0].inverted)
+	assert_true(fired(evs, "frost")[0].inverted)
+
+
+func test_a_primed_pair_cannot_be_flipped_mid_pair() -> void:
+	var e := eng([FILL, "rain", "frost", FILL])
+	e.fire_next()
+	assert_eq(of(e.fire_next(), "prime").size(), 1, "rain primes with frost")
+	assert_false(e.flip_slot(2), "frost fires next, so it can't be flipped now")
+	e = eng([FILL, FILL, "rain", "frost"])
+	e.fire_next()
+	e.flip_slot(3)
+	var evs := e.fire_loop()
+	assert_eq(of(evs, "prime").size(), 0, "rain sees the mark and fires alone")
+	assert_true(fired(evs, "frost")[0].inverted)
+
+
+func test_a_flip_never_moves_cards() -> void:
+	var e := eng(["rain", "frost", "moth_swarm", "avalanche"])
+	var before := e.order()
+	e.fire_next()
+	for i in 4:
+		e.flip_slot(i)
+	e.fire_loop()
+	e.fire_loop()
+	assert_eq(e.order(), before)
+
+
 # ---------------- timing and reordering ----------------
 func test_fires_one_slot_per_pulse_left_to_right() -> void:
 	var e := eng(["rain", "lamp", "moth_swarm", FILL])
