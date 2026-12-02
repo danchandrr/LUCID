@@ -378,7 +378,7 @@ func _draw_enemy(e: SimEnemy, P: SimPlayer, t: float) -> void:
 		var pulse := sin(PI * minf(progress / 0.55, 1.0))
 		var rim := pose.duplicate()
 		for role in [TELL_EDGE, TELL_FILL]:
-			var radius := (3.0 if role == TELL_EDGE else 1.9) + pulse
+			var radius := (2.0 if role == TELL_EDGE else 1.0) + 0.4 * pulse
 			rim.mono = ArtPalette.c(role, 0.6 + 0.4 * pulse)
 			for side in 8:
 				rim.feet = pose.feet + Vector2.RIGHT.rotated(side * TAU / 8.0) * radius

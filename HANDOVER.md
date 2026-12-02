@@ -3,12 +3,12 @@ Holder: none
 Since: 2026-12-03
 Task: Mare dodge practice for the iPhone telegraph playtest
 Done: title entry, single-Mare encounter, pulsing outline, directional reins, retry and run-log isolation
-Next step: Daniel tries Dodge practice · Mare on iPhone Safari and reports whether the rider's wind-up gives enough warning to dodge. The full Pursuit run and Phobetor replay gate are still pending.
-Pushed: see the playtest-016 tag
+Daniel liked the Mare tell on iPhone and requested a thinner outline. Playtest-017 reduces the crimson radius and keeps the pale rim. Next step: Daniel tries Dodge practice · Mare on iPhone Safari and reports whether the rider's wind-up gives enough warning to dodge. The full Pursuit run and Phobetor replay gate are still pending.
+Pushed: see the playtest-017 tag
 Unverified or broken: iPhone readability, touch feel and grayscale still need Daniel's check
 Files touched: sim/world.gd, game/main.gd, game/hud.gd, game/world_view.gd, game/art/art.gd, test/game/test_menus.gd, HANDOVER.md
 
-# Latest handover · playtest-016
+# Latest handover · playtest-017
 
 Choose **Dodge practice · Mare** on the title screen. One Mare charges repeatedly while automatic Casts are paused. Its outline pulses crimson with a pale rim and its reins point toward the committed charge. The standard Pursuit still uses the lane marker. Retry after losing all hearts, or leave through Menu. Practice attempts stay out of the run log.
 
