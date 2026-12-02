@@ -14,6 +14,7 @@ var view := ViewProjection.new()
 var _snap_camera := true
 var _size := Vector2.ZERO
 var _starting := false
+var menu_page := ""
 var _last_us := 0
 ## Debug grayscale over everything (G, or the title button): checks markers don't rely on red.
 var gray_layer: CanvasLayer
@@ -40,6 +41,7 @@ func _ready() -> void:
 	view.set_mode(saved if saved in ViewProjection.MODES else "top")
 	world_view.view = view
 	router.view_toggled.connect(_toggle_view)
+	router.menu_requested.connect(func(): _run_action("pause"))
 	add_child(world_view)
 	hud = Hud.new()
 	hud.world = world
@@ -96,7 +98,13 @@ func _input(ev: InputEvent) -> void:
 
 
 func _unhandled_input(ev: InputEvent) -> void:
-	if router.handle(ev):
+	if ev.is_action_pressed("run_menu") and world.phase in ["play", "reward"] and _size.x >= _size.y:
+		_run_action("resume" if menu_page == "pause" else "pause")
+		get_viewport().set_input_as_handled()
+	elif ev.is_action_pressed("back") and menu_page != "":
+		_run_action("resume")
+		get_viewport().set_input_as_handled()
+	elif not overlay.is_open() and not bible.is_open() and router.handle(ev):
 		get_viewport().set_input_as_handled()
 	elif ev.is_action_pressed("toggle_gray"):
 		_toggle_gray()
@@ -113,7 +121,7 @@ func _process(_delta: float) -> void:
 	_resize()
 	layout.update(_size.x, _size.y, world.loop.slots.size())
 	var portrait := _size.y > _size.x
-	if not portrait:
+	if not portrait and menu_page != "pause":
 		# The stick / keys point on screen; turn that into a ground direction for this camera.
 		world.update(rdt, view.screen_dir_to_ground(router.move_vector()))
 	if world.phase != _last_phase:
@@ -129,6 +137,7 @@ func _process(_delta: float) -> void:
 	_snap_camera = false
 	world.update_pops(rdt)
 	_sync_overlay(portrait)
+	hud.visible = world.phase != "title"
 	world_view.refresh()
 	hud.queue_redraw()
 
@@ -152,6 +161,8 @@ func _sync_overlay(portrait: bool) -> void:
 	var k := ""
 	if portrait:
 		k = "portrait"
+	elif menu_page != "":
+		k = menu_page
 	elif world.phase != "play":
 		k = "%s:%d" % [world.phase, world.room]
 	if k == overlay.key:
@@ -170,7 +181,10 @@ func _on_device_changed(d: String) -> void:
 
 
 func _run_action(a: String) -> void:
-	if a == "start" or a.begins_with("practice:"):
+	if a in ["help", "options", "pause", "resume"]:
+		menu_page = "" if a == "resume" else a
+		_sync_overlay(_size.y > _size.x)
+	elif a == "start" or a.begins_with("practice:"):
 		if _starting:
 			return
 		if world.phase == "title" and OS.has_feature("web") and not OS.has_feature("web_ios"):
@@ -187,6 +201,7 @@ func _run_action(a: String) -> void:
 			_cam_room = -1
 			_starting = false)
 	elif a == "title":
+		menu_page = ""
 		world.reset()
 		world.phase = "title"
 		_sync_overlay(false)
@@ -220,20 +235,32 @@ func _blocks(k: String) -> Array:
 	var found: Array = w.forms.keys().map(func(f): return w.db.form(f).name if w.db.form(f) else f)
 	var found_text := ", ".join(found)
 	var gray := "Grayscale check: %s" % ("on" if gray_layer != null and gray_layer.visible else "off")
+	if k == "pause":
+		return [
+			{"kind": "h2", "text": "Run paused"},
+			{"kind": "button", "text": "Resume", "action": "resume"},
+			{"kind": "button", "text": "Abandon run · Main menu", "action": "title"},
+		]
+	if k == "help":
+		return [{"kind": "h2", "text": "How to play"}, {"kind": "list", "items": _title_lines()}, {"kind": "button", "text": "Main menu", "action": "resume"}]
+	if k == "options":
+		return [
+			{"kind": "h2", "text": "Display"},
+			{"kind": "button", "text": "Camera: %s" % view.label(), "action": "view"},
+			{"kind": "button", "text": gray, "action": "gray"},
+			{"kind": "button", "text": "Main menu", "action": "resume"},
+		]
 	if w.phase == "title":
 		var out := [
-			{"kind": "h1", "text": "Lucid"},
-			{"kind": "p", "text": "The Pursuit · 5 rooms, then Phobetor · %d cards · %d Dreamforms to find" % [w.db.card_ids.size(), w.form_count()]},
-			{"kind": "list", "items": _title_lines()},
 			{"kind": "button", "text": "Fall asleep", "action": "start"},
-			{"kind": "button", "text": "Camera: %s" % view.label(), "action": "view"},
-			{"kind": "button", "text": "Visual bible", "action": "bible"},
-			{"kind": "button", "text": gray, "action": "gray"},
 		]
-		if int(run_book.get("total", 0)) > 0:
-			out.insert(2, {"kind": "p", "size": 13, "text": "%d runs logged · where they ended: %s" % [run_book.total, RunLog.deaths_line(run_book, w.realms.run_rooms())]})
 		for boss_id: String in w.realms.boss_rooms():
 			out.append({"kind": "button", "text": "Boss practice · " + boss_id.capitalize(), "action": "practice:" + boss_id})
+		out.append_array([
+			{"kind": "button", "text": "Visual bible", "action": "bible"},
+			{"kind": "button", "text": "How to play", "action": "help"},
+			{"kind": "button", "text": "Display", "action": "options"},
+		])
 		return out
 	if w.phase == "over" or w.phase == "cleared":
 		return _end_blocks(gray)
@@ -254,6 +281,7 @@ func _blocks(k: String) -> Array:
 			{"kind": "h2", "text": "Room %d cleared" % w.room},
 			{"kind": "p", "text": msg + " " + next},
 			{"kind": "picks", "picks": picks},
+			{"kind": "button", "text": "Run menu", "action": "pause"},
 			{"kind": "p", "size": 14, "text": "Dreamforms found %d/%d: %s" % [found.size(), w.form_count(), found_text if found_text != "" else "none yet"]},
 		]
 	return []
@@ -296,6 +324,7 @@ func _end_blocks(gray: String) -> Array:
 		out.append({"kind": "p", "size": 13, "text": "All %d runs, where they ended: %s" % [run_book.total, RunLog.deaths_line(run_book, w.rooms if not w.rooms.is_empty() else w.realms.run_rooms())]})
 	out.append({"kind": "p", "size": 13, "text": "Dreamforms %d/%d · Final Loop: %s" % [found.size(), w.form_count(), " › ".join(w.loop.slots.map(func(c): return w.db.card(c.id).name))]})
 	out.append({"kind": "button", "text": "Dream again", "action": "start"})
+	out.append({"kind": "button", "text": "Main menu", "action": "title"})
 	out.append({"kind": "button", "text": gray, "action": "gray"})
 	return out
 

@@ -195,6 +195,9 @@ Lucid ships on iPhone, Android and Steam (Windows and Linux, including Steam Dec
 - Playtest-010: after 0.30 s walking on a steady heading, Phobetor aims his pounce at the Sleeper's projected position at landing, within the existing leap range and arena constraints. A fresh turn, stop or dash resets the read. The circle locks on commitment. Lunge retains the earlier short lead.
 - Title-screen Boss practice starts the selected boss room with full health and the standard starting Loop and Pocket. The roster comes from realm room data. Practice offers retry and return to title and is excluded from the normal run log.
 
+- Playtest-011: allied ice cannot displace a committed boss attack. The pounce marker uses a landing point that fits his footprint and clears props. On the second attack of a chain, an inward dodge into reach favors sweep and an outward dodge into an open lane favors lunge. The fresh tell and safe gap still apply.
+- The main menu offers normal runs, practice, the visual bible, controls and display settings. During combat, Menu (P or controller Start) pauses the run. Combat and rewards allow abandoning to the main menu. Finished runs also offer a main-menu exit.
+
 ## Tooling on Daniel's PC (Windows)
 
 - Node.js and git are **portable** installs in `D:\claude\tools`, not on the system PATH. `dev.ps1` adds them and runs the Phaser dev server. For other commands, prefix PATH with `D:\claude\tools\node-v26.14.0-win-x64;D:\claude\tools\mingit\cmd`.

@@ -67,7 +67,7 @@ func _focusables() -> Array:
 		var n: Node = stack.pop_front()
 		if n is Control and n.focus_mode == Control.FOCUS_ALL and n != panel:
 			out.append(n)
-		stack.append_array(n.get_children())
+		stack = n.get_children() + stack
 	return out
 
 
@@ -135,6 +135,25 @@ func _build(focus_index: int) -> void:
 	panel.size = Vector2(pw, 0)
 	panel.modulate.a = 0.0
 	root.add_child(panel)
+	var buttons := panel
+	if key.begins_with("title:"):
+		var columns := HBoxContainer.new()
+		columns.add_theme_constant_override("separation", 28)
+		panel.add_child(columns)
+		var cover := VBoxContainer.new()
+		cover.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cover.alignment = BoxContainer.ALIGNMENT_CENTER
+		columns.add_child(cover)
+		cover.add_child(_label("L U C I D", 42, Palette.INK, 700))
+		var scene := TitleArt.new()
+		scene.custom_minimum_size.y = 108
+		cover.add_child(scene)
+		cover.add_child(_label("The Pursuit", 20, Palette.INK, 700))
+		cover.add_child(_label("Five rooms to Phobetor", 15, Palette.MUTE, 500))
+		buttons = VBoxContainer.new()
+		buttons.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		buttons.add_theme_constant_override("separation", 7)
+		columns.add_child(buttons)
 	for b in _blocks:
 		match b.kind:
 			"h1":
@@ -159,7 +178,15 @@ func _build(focus_index: int) -> void:
 					box.add_child(row)
 				panel.add_child(box)
 			"button":
-				panel.add_child(_button(b.text, b.action))
+				var btn := _button(b.text, b.action)
+				if buttons != panel and b.action != "start":
+					btn.custom_minimum_size.y = 40
+					var secondary: StyleBoxFlat = btn.get_theme_stylebox("normal").duplicate()
+					secondary.bg_color = Palette.CARD
+					btn.add_theme_stylebox_override("normal", secondary)
+					btn.add_theme_color_override("font_color", Palette.INK)
+					btn.add_theme_color_override("font_focus_color", Palette.INK)
+				buttons.add_child(btn)
 			"picks":
 				var n: int = b.picks.size()
 				var gap := 8.0
@@ -179,6 +206,16 @@ func _build(focus_index: int) -> void:
 					grid.add_child(c)
 				panel.add_child(grid)
 	_fit_later(focus_index)
+
+
+class TitleArt extends Control:
+	var art := Art.new()
+
+	func _draw() -> void:
+		var feet := Vector2(size.x * 0.5, size.y - 5)
+		draw_line(feet - Vector2(90, 0), feet + Vector2(90, 0), Palette.LINE, 2)
+		art.draw(self, {"kind": "sleeper", "feet": feet - Vector2(52, 0), "dir": Vector2.RIGHT, "anim": "idle", "t": 0.0, "s": 1.2, "hs": 1.0})
+		art.draw(self, {"kind": "phobetor", "feet": feet + Vector2(45, 0), "dir": Vector2.LEFT, "anim": "idle", "t": 0.0, "s": 1.2, "hs": 1.0})
 
 
 ## Labels only know their wrapped height after a layout pass, so fit the panel next frame.

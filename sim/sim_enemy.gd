@@ -34,6 +34,7 @@ var atk := "lunge"
 ## Where the attack started (the lunge wedge's base, the pounce take-off).
 var ox := 0.0
 var oy := 0.0
+var target_at_tell := Vector2.ZERO
 ## Attacks left to chain after this one (phase 2).
 var chain := 0
 var phase2 := false

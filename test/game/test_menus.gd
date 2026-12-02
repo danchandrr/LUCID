@@ -164,19 +164,46 @@ func _title_button(text: String) -> Button:
 
 func test_camera_toggle_from_title_and_in_play() -> void:
 	main.view.set_mode("top")
-	await press_key(KEY_DOWN)
-	assert_eq(focused(), _title_button("Camera"), "Camera button is next")
+	_title_button("Display").grab_focus()
+	await press_key(KEY_ENTER)
+	assert_eq(focused(), _title_button("Camera"))
 	await press_key(KEY_ENTER)
 	assert_eq(main.view.mode, "iso")
 	assert_eq(focused(), _title_button("Camera"), "focus stays on the button")
 	assert_string_contains(focused().text, "¾ iso")
-	await press_key(KEY_UP)
+	await press_key(KEY_ESCAPE)
 	await start_with(func(): await press_key(KEY_ENTER))
 	await press_key(KEY_V)
 	assert_eq(main.view.mode, "three_quarter", "V cycles in play")
 	await press_pad(JOY_BUTTON_Y)
 	assert_eq(main.view.mode, "top", "pad Y cycles in play")
 	assert_eq(Settings.get_value("view", "mode"), "top", "the choice is saved")
+
+
+func test_pause_resume_and_abandon_from_play_and_reward() -> void:
+	await start_with(func(): await press_key(KEY_ENTER))
+	await press_pad(JOY_BUTTON_START)
+	var elapsed: float = main.world.run_time
+	await wait_process_frames(4)
+	assert_eq(main.world.run_time, elapsed)
+	assert_eq(focused().text, "Resume")
+	await press_key(KEY_P)
+	assert_false(main.overlay.is_open())
+	var touch_pos: Vector2 = main.layout.menu_btn.get_center()
+	_finger(0, true, touch_pos)
+	_finger(0, false, touch_pos)
+	await wait_process_frames(3)
+	assert_eq(main.overlay.key, "pause")
+	_title_button("Abandon run").pressed.emit()
+	await wait_process_frames(3)
+	await start_with(func(): await press_key(KEY_ENTER))
+	main.world.show_reward()
+	await wait_process_frames(4)
+	_title_button("Run menu").pressed.emit()
+	await wait_process_frames(3)
+	_title_button("Abandon run").pressed.emit()
+	assert_eq(main.world.phase, "title")
+	assert_false(FileAccess.file_exists(RunLog.path))
 
 
 func test_visual_bible_with_keyboard_and_controller() -> void:

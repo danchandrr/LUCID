@@ -69,6 +69,42 @@ func test_every_attack_can_be_avoided_by_moving_during_the_tell() -> void:
 
 
 # ---------------- recovery ----------------
+func test_ice_under_an_intercept_cannot_displace_or_suspend_the_leap() -> void:
+	var w := arena()
+	w.use_arena(w.realms.arena("pursuit_square"))
+	w.P.x = 640
+	w.P.y = 50
+	var e := boss_at(w, Vector2(-140, 30))
+	Phobetor.begin(w, e, "pounce", 920, -60)
+	var mark := Vector2(e.ax, e.ay)
+	assert_gte(mark.y, e.r)
+	assert_lte(mark.x, w.W - e.r)
+	assert_false(w.arena.blocks(mark, e.r))
+	step(w, Phobetor.tell_time(e, "pounce") + DT)
+	assert_true(e.leap)
+	w.zones.append({"type": "ice", "x": e.x, "y": e.y, "r": 500.0, "t": 2.0, "max": 2.0})
+	step(w, Phobetor.ATK.pounce.air + DT)
+	assert_false(e.leap)
+	assert_eq(e.st, "rest")
+	assert_eq(e.pos(), mark)
+
+
+func test_second_attack_reads_inward_and_outward_dodges() -> void:
+	for outward in [false, true]:
+		var w := arena()
+		var e := boss_at(w, Vector2(-90, 0))
+		e.st = "gap"
+		e.atk = "pounce"
+		e.phase2 = true
+		e.ox = e.x
+		e.oy = e.y
+		e.target_at_tell = w.P.pos() + Vector2(-40 if outward else 40, 0)
+		step(w, DT)
+		assert_eq(e.atk, "lunge" if outward else "sweep")
+		assert_eq(e.st, "tell")
+		assert_false(Phobetor.marker(e).is_empty())
+
+
 func test_hunt_leads_a_runner_and_locks_the_mark_on_commitment() -> void:
 	var found_pounce := false
 	for seed_in in range(1, 25):

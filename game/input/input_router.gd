@@ -8,6 +8,7 @@ extends RefCounted
 signal device_changed(device: String)
 ## The player asked for the next camera view (pill, V key or pad Y).
 signal view_toggled
+signal menu_requested
 
 const MOUSE_ID := 1 << 32 # Outside the signed 32-bit ScreenTouch.index range.
 const EMULATED := -1 # InputEvent device id for mouse events Godot emulates from touch
@@ -161,6 +162,9 @@ func focus_card() -> String:
 
 
 func _pointer_down(id: int, p: Vector2, touch: bool) -> void:
+	if layout.menu_btn.has_point(p):
+		menu_requested.emit()
+		return
 	if layout.on_view_btn(p):
 		view_toggled.emit()
 		return

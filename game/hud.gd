@@ -73,6 +73,9 @@ func _draw() -> void:
 		_text(Vector2(W / 2.0, (H - World.TUNING.floor_bar) * 0.22), "LUCID", 24, ArtPalette.c("lucid_text"), 0.5, 0.8)
 
 	# ---- HUD ----
+	if w.phase == "play":
+		_rrect(layout.menu_btn, Palette.BAR, 12, 1, Palette.LINE)
+		_text(layout.menu_btn.get_center(), "Menu", 13, Palette.INK, 0.5, 0.5)
 	for k in 5:
 		_heart(Vector2(22 + k * 19, 17), 15.0, ArtPalette.c("ui_health"), k < P.hp)
 	# Frame rate, for checking Safari performance on the phone.

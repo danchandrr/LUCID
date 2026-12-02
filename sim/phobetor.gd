@@ -134,7 +134,28 @@ static func choose(w: World, e: SimEnemy, d: float) -> String:
 	return opts[w.rng.int_n(opts.size())]
 
 
+## Work back along the approach until the full footprint fits inside the walls and clears cover.
+static func landing(w: World, e: SimEnemy, aim: Vector2) -> Vector2:
+	var offset := (aim - e.pos()).limit_length(ATK.pounce.range)
+	var steps := maxi(1, ceili(offset.length() / 4.0))
+	for i in range(steps, -1, -1):
+		var p := e.pos() + offset * (float(i) / steps)
+		p = p.clamp(Vector2(e.r, e.r), Vector2(w.W - e.r, w.FL - e.r))
+		if p.distance_to(e.pos()) <= ATK.pounce.range + 0.001:
+			if w.arena == null or not w.arena.blocks(p, e.r):
+				return p
+	return Vector2.INF
+
+
 static func begin(w: World, e: SimEnemy, atk: String, tx: float, ty: float) -> void:
+	if atk == "pounce":
+		var land := landing(w, e, Vector2(tx, ty))
+		if not land.is_finite():
+			e.st = "move"
+			e.cd = CD.x
+			return
+		e.ax = land.x
+		e.ay = land.y
 	e.atk = atk
 	e.recent.append(atk)
 	if e.recent.size() > 4:
@@ -150,20 +171,28 @@ static func begin(w: World, e: SimEnemy, atk: String, tx: float, ty: float) -> v
 		dir = Vector2.DOWN
 	e.lx = dir.x
 	e.ly = dir.y
-	if atk == "pounce":
-		# The landing point locks when the circle appears.
-		var land := Vector2(e.x, e.y) + dir * minf(v.length(), ATK.pounce.range)
-		land = Vector2(w.clamp_x(land.x), w.clamp_y(land.y))
-		if w.arena != null:
-			land = w.arena.push_out(land, e.r)
-		e.ax = land.x
-		e.ay = land.y
 
 
 static func hunt(w: World, e: SimEnemy, tg, d: float) -> void:
 	var atk := choose(w, e, d)
 	var aim := Vector2(tg.x, tg.y)
-	if tg == w.P and atk != "sweep":
+	if tg is SimPlayer and e.st == "gap":
+		var travel := aim - e.target_at_tell
+		var outward := (e.target_at_tell - Vector2(e.ox, e.oy)).normalized()
+		var radial := travel.dot(outward)
+		if radial < -12.0 and d < ATK.sweep.reach and e.atk != "sweep":
+			atk = "sweep"
+		elif radial > 12.0 and d <= ATK.lunge.len and e.atk != "lunge":
+			var clear := true
+			if w.arena != null:
+				for i in range(1, ceili(d / 8.0) + 1):
+					if w.arena.blocks(e.pos().move_toward(aim, i * 8.0), e.r):
+						clear = false
+						break
+			if clear:
+				atk = "lunge"
+	e.target_at_tell = aim
+	if tg is SimPlayer and atk != "sweep":
 		# Sometimes cut off the escape route. A dodge or reversal after the tell still works.
 		var lead := w.rnd(0.0, LEAD_SECONDS)
 		if atk == "pounce" and w.P.steady_time >= 0.30:

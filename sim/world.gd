@@ -871,11 +871,14 @@ func _update_enemies(dt: float) -> void:
 			d = 1.0
 		var ux := (tx - e.x) / d
 		var uy := (ty - e.y) / d
-		if in_ice and e.slide <= 0.0:
+		# A committed boss attack owns its motion and clock. Ice must not carry a leap
+		# away from its landing circle or suspend it in midair.
+		var can_slide := not e.boss or e.st == "move"
+		if in_ice and can_slide and e.slide <= 0.0:
 			e.slide = 1.2
 			e.svx = ux * maxf(60.0, e.sp) * 1.6
 			e.svy = uy * maxf(60.0, e.sp) * 1.6
-		if e.slide > 0.0:
+		if e.slide > 0.0 and can_slide:
 			e.x += e.svx * dt; e.y += e.svy * dt
 			if e.x < 12.0 or e.x > W - 12.0: e.svx *= -1.0
 			if e.y < 12.0 or e.y > FL - 12.0: e.svy *= -1.0

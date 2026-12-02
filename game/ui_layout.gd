@@ -14,6 +14,7 @@ var pocket := Rect2()
 var dash_c := Vector2()
 ## The camera-view pill (top right, under the Dreamforms counter).
 var view_btn := Rect2()
+var menu_btn := Rect2(64, 29, 56, 32)
 var loop_slots: Array[Rect2] = []
 var pocket_slots: Array[Rect2] = []
 

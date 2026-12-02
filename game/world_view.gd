@@ -505,8 +505,9 @@ static func draw_boss_marker(ci: CanvasItem, m: Dictionary, t: float, edge: Stri
 		"wedge":
 			var pts: PackedVector2Array = m.pts
 			ci.draw_colored_polygon(pts, ArtPalette.c(fill, 0.14))
-			var grow := PackedVector2Array([pts[0], pts[0].lerp(pts[1], k), pts[3].lerp(pts[2], k), pts[3]])
-			ci.draw_colored_polygon(grow, ArtPalette.c(fill, 0.3))
+			if k > 0.001:
+				var grow := PackedVector2Array([pts[0], pts[0].lerp(pts[1], k), pts[3].lerp(pts[2], k), pts[3]])
+				ci.draw_colored_polygon(grow, ArtPalette.c(fill, 0.3))
 			var ring := pts.duplicate()
 			ring.append(ring[0])
 			ci.draw_polyline(ring, ArtPalette.c(edge, 0.8 * blink), 2.5, true)
