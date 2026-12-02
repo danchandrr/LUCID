@@ -641,17 +641,19 @@ func open_exits() -> void:
 				break
 		kinds.append(chosen)
 		pool.erase(chosen)
-	var spots: Array = arena.exits if arena != null and arena.exits.size() >= 2 else [W * 0.3, W * 0.7]
+	var spots: Array = arena.exits if arena != null and arena.exits.size() >= 2 else [Vector2(W * 0.3, 72.0), Vector2(W * 0.7, 72.0)]
 	exits = []
 	for i in kinds.size():
-		var x: float = spots[i] if kinds.size() > 1 else W / 2.0
-		exits.append({"kind": kinds[i], "x": x, "y": 0.0, "label": EXIT_LABELS[kinds[i]]})
+		var at: Vector2 = spots[i] if kinds.size() > 1 else Vector2(W / 2.0, spots[0].y)
+		exits.append({"kind": kinds[i], "x": at.x, "y": at.y, "label": EXIT_LABELS[kinds[i]]})
+	pop(W / 2.0, FL * 0.3, "Choose a door", ArtPalette.c("fx_text"), true)
 
 
 ## The door the Sleeper is standing in, or null.
 func exit_at(pt: Vector2):
 	for ex in exits:
-		if absf(pt.x - ex.x) <= EXIT_REACH.x and pt.y - ex.y <= EXIT_REACH.y:
+		var dy: float = pt.y - ex.y
+		if absf(pt.x - ex.x) <= EXIT_REACH.x and dy >= -14.0 and dy <= EXIT_REACH.y:
 			return ex
 	return null
 

@@ -41,7 +41,7 @@ func test_two_doors_are_different_kinds_at_the_arena_spots() -> void:
 		w.room_cleared()
 		assert_eq(w.exits.size(), 2)
 		assert_ne(w.exits[0].kind, w.exits[1].kind)
-		assert_eq([w.exits[0].x, w.exits[1].x], w.arena.exits)
+		assert_eq([Vector2(w.exits[0].x, w.exits[0].y), Vector2(w.exits[1].x, w.exits[1].y)], w.arena.exits)
 
 
 func test_rest_is_not_offered_at_full_health() -> void:
@@ -71,6 +71,16 @@ func test_only_a_card_door_when_nothing_else_helps() -> void:
 	assert_eq(w.exits[0].x, w.W / 2.0, "a single door sits mid-wall")
 
 
+func test_every_door_can_be_walked_into_straight_from_the_south() -> void:
+	for spot: Vector2 in World.new(1).realms.arena("pursuit_square").exits:
+		var w := cleared()
+		w.exits = [{"kind": "card", "x": spot.x, "y": spot.y, "label": "Card"}]
+		w.P.x = spot.x
+		w.P.y = w.FL - 20.0
+		step(w, 3.0, Vector2.UP)
+		assert_eq(w.phase, "reward", "no prop blocks the lane to the door at %s" % spot)
+
+
 func test_same_seed_offers_the_same_doors() -> void:
 	var a := cleared(42)
 	var b := cleared(42)
@@ -81,8 +91,10 @@ func test_walking_into_a_door_takes_it() -> void:
 	var w := cleared()
 	var ex: Dictionary = w.exits[0]
 	w.P.x = ex.x
-	w.P.y = 60.0
-	step(w, 0.5, Vector2.UP)
+	w.P.y = ex.y + 80.0
+	step(w, 0.2, Vector2.UP)
+	assert_false(w.exits.is_empty(), "not there yet")
+	step(w, 0.6, Vector2.UP)
 	assert_true(w.exits.is_empty(), "the doors close behind you")
 	if ex.kind == "rest":
 		assert_eq(w.room, 2)

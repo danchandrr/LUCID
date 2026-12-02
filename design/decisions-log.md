@@ -175,6 +175,14 @@ Lucid ships on iPhone, Android and Steam (Windows and Linux, including Steam Dec
 - Playtest-011: allied ice cannot displace a committed boss attack. The pounce marker uses a landing point that fits his footprint and clears props. On the second attack of a chain, an inward dodge into reach favors sweep and an outward dodge into an open lane favors lunge. The fresh tell and safe gap still apply.
 - The main menu offers normal runs, practice, the visual bible, controls and display settings. During combat, Menu (P or controller Start) pauses the run. Combat and rewards allow abandoning to the main menu. Finished runs also offer a main-menu exit.
 
+### Room doors (decided Dec 2, Daniel; built playtest-012)
+
+- **Walk-in doors.** A cleared room opens two freestanding doors near the north wall (arena `exits` in `realms.json`, currently at x 100 and 620, depth 150). The player walks onto a door's lit threshold to take it. There is no menu, so touch, keyboard and pad all work. Each door has a diamond glyph in the doorway and a label on the floor. Off-screen doors show their diamond at the screen edge.
+- **Phase 2 door kinds: Card, Slot and Rest.** Card offers a pick of 1 of 3 into the Pocket. Slot is rarer: its pick becomes a new Loop slot. Rest heals. These **replace the old rule** (odd rooms gave a Pocket card, even rooms a slot). Ally and Secret doors wait for allies and story. Rewrite (remove or upgrade a card) is deferred.
+- Two doors of **different** kinds are drawn by weight (seeded) among the kinds that would do something. Slot needs a free slot and Rest needs a lost heart. If only Card applies, a single door sits mid-wall.
+- Tuning to confirm: weights Card 5, Slot 2, Rest 3. Rest heals 2 hearts.
+- While the doors are open, the run clock and room time stop, and the Loop rests without firing.
+
 
 ## Earlier development handover
 

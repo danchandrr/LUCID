@@ -152,6 +152,12 @@ func _draw() -> void:
 					pts.append(q if j == 0 else q + Vector2(rng.randf_range(-2, 2), rng.randf_range(-2, 2)))
 				if pts.size() > 1:
 					draw_polyline(pts, ArtPalette.c("fx_ice", clampf(h.t / 2.0, 0.0, 1.0)), 2.0)
+	for ex in w.exits:
+		# the threshold you walk onto: a lit patch with a dashed edge (readable in grayscale)
+		var pulse := 0.5 + 0.5 * sin(t * 4.0)
+		var th := Rect2(ex.x - World.EXIT_REACH.x, ex.y, World.EXIT_REACH.x * 2.0, World.EXIT_REACH.y)
+		draw_rect(th, ArtPalette.c("lucid", 0.10 + 0.08 * pulse))
+		draw_rect(th, ArtPalette.c("lucid", 0.55 + 0.35 * pulse), false, 2.0)
 	if w.refl != null:
 		_dashed_circle(w.refl, 14.0, 4.0, ArtPalette.c("fx_door"))
 	for l in w.lines:
@@ -201,6 +207,8 @@ func _draw() -> void:
 		items.append([v.ground(Vector2(o.x, o.y)).y, _draw_orb.bind(o, t)])
 	for d in w.doors:
 		items.append([v.ground(Vector2(d.x, d.y)).y, _draw_door.bind(d)])
+	for ex in w.exits:
+		items.append([v.ground(Vector2(ex.x, ex.y)).y, _draw_exit.bind(ex, t)])
 	for p in w.pianos:
 		items.append([v.ground(Vector2(p.x, p.y)).y, _draw_piano.bind(p)])
 	for q in w.eproj:
@@ -395,6 +403,48 @@ func _draw_door(d: Dictionary) -> void:
 	var f := view.ground(Vector2(d.x, d.y))
 	var hh := 30.0 * view.hs
 	draw_rect(Rect2(f.x - 10, f.y - hh, 20, hh), ArtPalette.c("fx_door", clampf(d.t / 0.6, 0.0, 1.0)), false, 3.0)
+
+
+## A room door on the north wall: a brass frame around a dark opening, and above it the
+## interactable marker every interactable gets: a diamond with the reward's glyph, plus a label.
+func _draw_exit(ex: Dictionary, t: float) -> void:
+	var z := view.zoom
+	var hw := 18.0 * z
+	var base := view.point(Vector2(ex.x, ex.y), 0.0)
+	var top := view.point(Vector2(ex.x, ex.y), 50.0)
+	var pulse := 0.5 + 0.5 * sin(t * 4.0)
+	draw_rect(Rect2(base.x - hw, top.y, hw * 2.0, base.y - top.y), ArtPalette.c("shadow", 0.85))
+	draw_rect(Rect2(base.x - hw + 3.0 * z, top.y + 3.0 * z, hw * 2.0 - 6.0 * z, base.y - top.y - 3.0 * z), ArtPalette.c("lucid", 0.12 + 0.12 * pulse))
+	var frame := PackedVector2Array([Vector2(base.x - hw, base.y), Vector2(base.x - hw, top.y), Vector2(base.x + hw, top.y), Vector2(base.x + hw, base.y)])
+	draw_polyline(frame, ArtPalette.c("fx_door"), 3.0 * z)
+	# diamond inside the doorway, label on the floor below the threshold: both stay clear of the HUD
+	var below := view.point(Vector2(ex.x, ex.y + World.EXIT_REACH.y), 0.0) + Vector2(0.0, 16.0 * z)
+	draw_exit_marker(self, (base + top) / 2.0, ex.kind, ex.label, z, pulse, below)
+
+
+## The diamond-plus-label marker for an interactable (static, so other screens can reuse it).
+## The label sits above the diamond unless label_at gives its baseline center.
+static func draw_exit_marker(ci: CanvasItem, c: Vector2, kind: String, label: String, z := 1.0, pulse := 1.0, label_at := Vector2.INF) -> void:
+	var r := 11.0 * z
+	var dia := PackedVector2Array([c + Vector2(0, -r), c + Vector2(r, 0), c + Vector2(0, r), c + Vector2(-r, 0)])
+	ci.draw_colored_polygon(dia, ArtPalette.c("ui_panel"))
+	dia.append(dia[0])
+	ci.draw_polyline(dia, ArtPalette.c("lucid", 0.7 + 0.3 * pulse), 2.0 * z)
+	var ink := ArtPalette.c("fx_text")
+	var g := 4.5 * z
+	match kind:
+		"card":
+			ci.draw_rect(Rect2(c.x - g * 0.7, c.y - g, g * 1.4, g * 2.0), ink, false, 1.5 * z)
+		"slot":
+			ci.draw_line(c - Vector2(g, 0), c + Vector2(g, 0), ink, 2.0 * z)
+			ci.draw_line(c - Vector2(0, g), c + Vector2(0, g), ink, 2.0 * z)
+		"rest":
+			ci.draw_arc(c, g, PI * 0.35, PI * 1.65, 12, ink, 2.0 * z) # a crescent moon
+	var font := Palette.font(700)
+	var size := int(round(13.0 * maxf(z, 0.8)))
+	var tw := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var at := label_at if label_at != Vector2.INF else Vector2(c.x, c.y - r - 5.0 * z)
+	ci.draw_string(font, Vector2(at.x - tw / 2.0, at.y), label, HORIZONTAL_ALIGNMENT_LEFT, -1, size, ink)
 
 
 func _draw_piano(p: Dictionary) -> void:
@@ -622,3 +672,11 @@ func _draw_offscreen(vr: Rect2, t: float) -> void:
 		var n := d.orthogonal()
 		var tip := c + d * 7.0
 		draw_colored_polygon(PackedVector2Array([tip, c - d * 4.0 + n * 6.0, c - d * 4.0 - n * 6.0]), ArtPalette.c("threat", 0.75 + 0.25 * sin(t * 6.0)))
+	# open doors out of frame: their diamond marker waits at the screen edge
+	for ex in world.exits:
+		var p := view.ground(Vector2(ex.x, ex.y)) + position
+		if vr.grow(-4).has_point(p):
+			continue
+		# below the HUD's top row (hearts, room bar) so the marker never sits on it
+		var c := Vector2(clampf(p.x, 60.0, vr.size.x - 60.0), clampf(p.y, 120.0, vr.size.y - 20.0)) - position
+		draw_exit_marker(self, c, ex.kind, ex.label, 1.0, 0.5 + 0.5 * sin(t * 4.0))

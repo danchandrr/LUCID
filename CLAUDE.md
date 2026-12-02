@@ -52,7 +52,7 @@ Ask Daniel before changing card designs or combat rules. Tuning numbers is allow
 
 ## Current phase and next task
 
-Phase 2 builds only the Pursuit. Five combat rooms offer card picks, followed by Phobetor in room 6. Finish doors and room rewards, small Baku and the Falling Memory, Unstable Floor and Chasing Shadow hazards. Then play a full run on iPhone Safari. Daniel's gate is whether losing to Phobetor makes him want one more run.
+Phase 2 builds only the Pursuit. Five combat rooms offer card picks, followed by Phobetor in room 6. Walk-in room doors (Card, Slot, Rest) are built. Next build small Baku and the Falling Memory, Unstable Floor and Chasing Shadow hazards. Then play a full run on iPhone Safari. Daniel's gate is whether losing to Phobetor makes him want one more run.
 
 ## Open questions for Daniel
 
