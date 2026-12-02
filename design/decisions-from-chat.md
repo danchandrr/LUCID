@@ -58,3 +58,14 @@ Claude (in claude.ai) appends decisions here. **Claude Code: at the start of eac
   - Never changes the Loop.
   - Recovery windows are the player's chance to land Casts.
   - The run ends with "Realm cleared," and logs run time and deaths per room.
+
+## Dec 2, 2026: two coding agents (Claude Code + Codex)
+
+- Daniel now switches between **Claude Code and Codex** as coding agents, swapping when one hits its usage limit, often mid-task. Only one works at a time.
+- The handoff rules are in **`AGENT_PROTOCOL.md`** (repo root). Both agents follow it. CLAUDE.md stays the single source for game rules and state.
+- **When merging this entry:**
+  1. Add this as the first line under the title in **CLAUDE.md** and **AGENTS.md**:
+     `Read [AGENT_PROTOCOL.md](AGENT_PROTOCOL.md) first: Claude Code and Codex share this repo and hand off mid-task.`
+  2. In CLAUDE.md, "Working with Daniel": change "Claude writes the code" to say that Claude Code or Codex writes the code, one at a time, per AGENT_PROTOCOL.md.
+  3. Add the **NOW block** (template in AGENT_PROTOCOL.md) at the top of **HANDOVER.md**, above "Latest handover", filled in with the current state.
+  4. Commit as `[<agent>] adopt AGENT_PROTOCOL for Claude Code + Codex handoffs`, run `.\godot.ps1 test`, then push.
