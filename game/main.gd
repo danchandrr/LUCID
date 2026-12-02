@@ -121,13 +121,13 @@ func _process(_delta: float) -> void:
 	_resize()
 	layout.update(_size.x, _size.y, world.loop.slots.size())
 	var portrait := _size.y > _size.x
-	if not portrait and menu_page != "pause":
+	if not portrait and menu_page not in ["pause", "dodge_menu"]:
 		# The stick / keys point on screen; turn that into a ground direction for this camera.
 		world.update(rdt, view.screen_dir_to_ground(router.move_vector()))
 	if world.phase != _last_phase:
 		if (world.phase == "over" or world.phase == "cleared") and _last_phase == "play":
 			last_run = world.run_summary()
-			if world.practice_boss.is_empty() and not world.mare_practice:
+			if world.practice_boss.is_empty() and world.practice_enemy.is_empty():
 				run_book = RunLog.record(last_run)
 		_last_phase = world.phase
 	if world.phase == "play" and world.room != _cam_room:
@@ -181,23 +181,24 @@ func _on_device_changed(d: String) -> void:
 
 
 func _run_action(a: String) -> void:
-	if a in ["help", "options", "pause", "resume"]:
+	if a in ["help", "options", "pause", "resume", "dodge_menu"]:
 		menu_page = "" if a == "resume" else a
 		_sync_overlay(_size.y > _size.x)
-	elif a == "start" or a.begins_with("practice:"):
+	elif a == "start" or a.begins_with("practice:") or a.begins_with("dodge:"):
 		if _starting:
 			return
 		if world.phase == "title" and OS.has_feature("web") and not OS.has_feature("web_ios"):
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 		_starting = true
+		menu_page = ""
 		overlay.hide_overlay()
 		# Give fullscreen / rotation a moment to settle, like the reference.
 		get_tree().create_timer(0.12).timeout.connect(func():
 			_resize()
 			if a == "start":
 				world.start()
-			elif a == "practice:mare":
-				world.start_mare_practice()
+			elif a.begins_with("dodge:"):
+				world.start_dodge_practice(a.trim_prefix("dodge:"))
 			else:
 				world.start_boss_practice(a.trim_prefix("practice:"))
 			_cam_room = -1
@@ -238,11 +239,24 @@ func _blocks(k: String) -> Array:
 	var found_text := ", ".join(found)
 	var gray := "Grayscale check: %s" % ("on" if gray_layer != null and gray_layer.visible else "off")
 	if k == "pause":
+		if w.practice_enemy != "":
+			return [
+				{"kind": "button", "text": "Resume", "action": "resume"},
+				{"kind": "button", "text": "Retry " + World.DODGE_ENEMIES[w.practice_enemy], "action": "dodge:" + w.practice_enemy},
+				{"kind": "button", "text": "Choose enemy", "action": "dodge_menu"},
+				{"kind": "button", "text": "Title screen", "action": "title"},
+			]
 		return [
 			{"kind": "h2", "text": "Run paused"},
 			{"kind": "button", "text": "Resume", "action": "resume"},
 			{"kind": "button", "text": "Abandon run · Main menu", "action": "title"},
 		]
+	if k == "dodge_menu":
+		var choices := []
+		for id: String in World.DODGE_ENEMIES:
+			choices.append({"kind": "button", "text": World.DODGE_ENEMIES[id], "action": "dodge:" + id})
+		choices.append({"kind": "button", "text": "Title screen", "action": "title"})
+		return choices
 	if k == "help":
 		return [{"kind": "h2", "text": "How to play"}, {"kind": "list", "items": _title_lines()}, {"kind": "button", "text": "Main menu", "action": "resume"}]
 	if k == "options":
@@ -260,7 +274,7 @@ func _blocks(k: String) -> Array:
 			out.append({"kind": "button", "text": "Boss practice · " + boss_id.capitalize(), "action": "practice:" + boss_id})
 		out.append_array([
 			{"kind": "button", "text": "Visual bible", "action": "bible"},
-			{"kind": "button", "text": "Dodge practice · Mare", "action": "practice:mare"},
+			{"kind": "button", "text": "Dodge practice", "action": "dodge_menu"},
 			{"kind": "button", "text": "How to play", "action": "help"},
 			{"kind": "button", "text": "Display", "action": "options"},
 		])
@@ -299,11 +313,13 @@ func _end_blocks(gray: String) -> Array:
 	for r in s.rooms:
 		hits += r.hits
 	var out: Array = []
-	if w.mare_practice:
+	if w.practice_enemy != "":
+		var label: String = World.DODGE_ENEMIES[w.practice_enemy]
 		return [
-			{"kind": "h2", "text": "Mare dodge practice"},
+			{"kind": "h2", "text": label + " dodge practice"},
 			{"kind": "p", "text": "%s survived · %d hits taken" % [RunLog.fmt_time(s.time), hits]},
-			{"kind": "button", "text": "Retry Mare", "action": "practice:mare"},
+			{"kind": "button", "text": "Retry " + label, "action": "dodge:" + w.practice_enemy},
+			{"kind": "button", "text": "Choose enemy", "action": "dodge_menu"},
 			{"kind": "button", "text": "Title screen", "action": "title"},
 		]
 	if not w.practice_boss.is_empty():

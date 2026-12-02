@@ -115,7 +115,11 @@ var between := -1.0
 ## title, play, reward, over (fell asleep for good), cleared (realm cleared)
 var phase := "title"
 var practice_boss := ""
-var mare_practice := false
+const DODGE_ENEMIES := {
+	"mare": "Mare", "alp": "Alp", "oneiroi": "Oneiroi",
+	"old_hag": "Old Hag", "makura_gaeshi": "Makura-gaeshi",
+}
+var practice_enemy := ""
 var forms := {}
 var shake := 0.0
 var flash := 0.0
@@ -170,7 +174,7 @@ func use_arena(a: Arena) -> void:
 
 
 func reset() -> void:
-	mare_practice = false
+	practice_enemy = ""
 	practice_boss = ""
 	P = SimPlayer.new()
 	P.x = W / 2.0
@@ -202,11 +206,16 @@ func start() -> void:
 	start_room()
 
 
-func start_mare_practice() -> void:
+func start_dodge_practice(enemy_id: String) -> void:
+	if not DODGE_ENEMIES.has(enemy_id):
+		return
 	reset()
-	mare_practice = true
+	practice_enemy = enemy_id
+	if enemy_id == "makura_gaeshi":
+		# Practice flips can fire and clear without damaging the thrower.
+		loop = LoopEngine.new(db, ["mirror_step", "mirror_step", "mirror_step", "mirror_step"])
 	var courtyard: Dictionary = realms.run_rooms()[0].duplicate()
-	courtyard.kind = "mare_practice"
+	courtyard.kind = "dodge_practice"
 	courtyard.hazards = []
 	rooms = [courtyard]
 	phase = "play"
@@ -257,12 +266,14 @@ func start_room() -> void:
 	peril_max = int(spec.get("hazard_max", DreamHazards.HAZ.max_active))
 	peril_cd = DreamHazards.HAZ.first
 	peril_time = 0.0
-	baku.hungry = true # one bite per encounter
+	baku.hungry = practice_enemy != "makura_gaeshi" # let the first practice pillow demonstrate the flip
 	baku.eat_t = 0.0
 	baku.place_near(P)
 	stats.append({"room": room, "realm": spec.realm, "kind": spec.kind, "time": 0.0, "hits": 0, "died": false})
-	if mare_practice:
-		spawn("mare", P.pos() + Vector2(-145, -45))
+	if practice_enemy != "":
+		spawn(practice_enemy, P.pos() + Vector2(-145, -45))
+		if practice_enemy == "oneiroi":
+			do_card({"kind": "cast", "card": "lamp", "inverted": false, "strength": 1.0, "echo": false})
 	elif spec.kind == "boss":
 		spawn_q = [{"t": 1.0, "type": spec.boss}]
 		between = -1.0
@@ -799,7 +810,7 @@ func update(rdt: float, mv: Vector2) -> void:
 			spawn_entry(spawn_q.pop_front().type)
 
 	# the Loop rests while the doors are open (nothing left to fire at)
-	if exits.is_empty() and not mare_practice:
+	if exits.is_empty() and practice_enemy in ["", "makura_gaeshi"]:
 		for ev in loop.tick(dt):
 			handle(ev)
 			if phase != "play":

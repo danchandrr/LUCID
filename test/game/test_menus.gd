@@ -120,37 +120,64 @@ func test_boss_practice_entry_retry_and_return_to_normal_run() -> void:
 	assert_false(main.world.is_boss_room())
 
 
-func test_mare_dodge_practice_is_isolated_and_retryable() -> void:
-	var entry := _title_button("Dodge practice")
-	assert_not_null(entry)
-	entry.grab_focus()
-	await press_key(KEY_ENTER)
-	await wait_seconds(0.25)
+func test_dodge_practice_picker_entry_and_retry() -> void:
 	var w: World = main.world
-	assert_true(w.mare_practice)
-	assert_eq(w.enemies.size(), 1)
-	var mare: SimEnemy = w.enemies[0]
-	assert_eq(mare.type, "mare")
-	assert_true(w.spawn_q.is_empty())
-	assert_true(w.peril_kinds.is_empty())
-	for frame in 6000:
-		w.update(1.0 / 60.0, Vector2.ZERO)
-		if w.phase != "play":
-			break
-	assert_eq(w.phase, "over", "the same Mare keeps charging until the attempt ends")
-	assert_eq(mare.hp, mare.max_hp, "automatic Casts stay quiet during dodge practice")
-	await wait_process_frames(4)
+	_title_button("Dodge practice").pressed.emit()
+	for id: String in World.DODGE_ENEMIES:
+		var label: String = World.DODGE_ENEMIES[id]
+		_title_button(label).grab_focus()
+		await press_key(KEY_ENTER)
+		await wait_seconds(0.25)
+		assert_eq(w.practice_enemy, id)
+		assert_eq(w.enemies.size(), 1)
+		assert_eq(w.enemies[0].type, id)
+		assert_true(w.spawn_q.is_empty() and w.peril_kinds.is_empty())
+		w.game_over()
+		await wait_process_frames(4)
+		assert_eq(focused().text, "Retry " + label)
+		await press_key(KEY_ENTER)
+		await wait_seconds(0.25)
+		assert_eq(w.practice_enemy, id)
+		assert_eq(w.P.hp, World.TUNING.hearts)
+		main._run_action("pause")
+		_title_button("Choose enemy").pressed.emit()
 	assert_false(FileAccess.file_exists(RunLog.path))
-	assert_eq(focused().text, "Retry Mare")
-	await press_key(KEY_ENTER)
-	await wait_seconds(0.25)
-	assert_true(w.mare_practice)
-	assert_eq(w.P.hp, World.TUNING.hearts)
-	main._run_action("pause")
-	main._run_action("title")
+	_title_button("Title screen").pressed.emit()
 	await wait_process_frames(4)
 	await start_with(func(): await press_key(KEY_ENTER))
-	assert_false(w.mare_practice)
+	assert_eq(w.practice_enemy, "")
+	assert_eq(w.loop.order("loop"), World.START_LOOP)
+
+
+func test_dodge_practice_signature_attacks() -> void:
+	var w: World = main.world
+	for id: String in World.DODGE_ENEMIES:
+		w.start_dodge_practice(id)
+		var foe: SimEnemy = w.enemies[0]
+		var saw_tell := false
+		var fired := false
+		var target := Vector2.ZERO
+		var slot := -1
+		for frame in 3600:
+			w.update(1.0 / 60.0, Vector2.ZERO)
+			if foe.st == "tell":
+				saw_tell = true
+				target = Vector2(foe.ax, foe.ay)
+				slot = foe.slot
+			match id:
+				"mare", "alp":
+					fired = foe.st == "act" and w.P.hp < World.TUNING.hearts
+				"oneiroi":
+					fired = foe.copy == "lamp" and w.eproj.any(func(q): return q.kind == "mimic" and q.card == "lamp")
+				"old_hag":
+					fired = w.zones.any(func(z): return z.type == "hag_circle" and z.knot.pos() == target)
+				"makura_gaeshi":
+					fired = w.loop.flips.has(slot)
+			if fired or w.phase != "play":
+				break
+		assert_true(saw_tell, id + " winds up")
+		assert_true(fired, id + " resolves its signature attack")
+		assert_eq(foe.hp, foe.max_hp)
 
 
 func _finger(index: int, down: bool, at: Vector2) -> void:

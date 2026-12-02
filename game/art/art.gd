@@ -278,6 +278,9 @@ func _paint_oneiroi(ci: CanvasItem, a: Dictionary) -> void:
 	var b := a.duplicate()
 	b.lift = a.get("lift", 0.0) + sin(t * 3.0 + float(a.get("seed", 0))) * 1.5 * a.get("s", 1.0) * a.get("hs", 1.0)
 	var spread := 0.35 if tell else 1.0 + sin(t * 14.0) * 0.18
+	if a.has("windup"):
+		spread = lerpf(1.35, 0.25, smoothstep(0.0, 0.7, a.windup))
+		b.lift += 5.0 * a.windup
 	# moth wings
 	_poly(ci, b, [Vector2(-2, 10), Vector2(-11 * spread, 16), Vector2(-9 * spread, 6)], "enemy_cloth")
 	_poly(ci, b, [Vector2(2, 10), Vector2(11 * spread, 16), Vector2(9 * spread, 6)], "enemy_cloth")
@@ -313,6 +316,11 @@ func _paint_alp(ci: CanvasItem, a: Dictionary) -> void:
 	match anim:
 		"tell":
 			hand = [Vector2(-2, 28), Vector2(24, 33), Vector2(26, 29), Vector2(0, 24)]
+			if a.has("windup"):
+				var lift := smoothstep(0.0, 0.65, a.windup)
+				var aim: Vector2 = a.dir.normalized()
+				for i in hand.size():
+					hand[i] += Vector2(4.0 * absf(aim.x), -16.0 * (1.0 - lift) - aim.y * (6.0 if i in [1, 2] else 0.0))
 		"press", "recover":
 			hand = [Vector2(14, 0), Vector2(38, 0), Vector2(38, 3.5), Vector2(14, 4)]
 		_:
@@ -343,6 +351,10 @@ func _paint_old_hag(ci: CanvasItem, a: Dictionary) -> void:
 	# the spindle: a long diagonal shaft with a whorl
 	var top := Vector2(18, 38) if not planted else Vector2(16, 30)
 	var bottom := Vector2(-9, 3) if not planted else Vector2(14, -1)
+	if a.has("windup"):
+		var plant := smoothstep(0.0, 0.55, a.windup)
+		top = Vector2(18, 42).lerp(top, plant)
+		bottom = Vector2(-9, 7).lerp(bottom, plant)
 	_line(ci, a, [bottom, top], "enemy_glint", 2.2)
 	var whorl: Vector2 = bottom.lerp(top, 0.25)
 	var spin := absf(sin(t * 12.0)) if planted else 0.8
@@ -374,10 +386,13 @@ func _paint_makura(ci: CanvasItem, a: Dictionary) -> void:
 	_line(ci, a, [Vector2(5, h * 0.6), Vector2(6.5, h * 0.55), Vector2(8, h * 0.6)], "shadow", 0.9)
 	# arms and the pillow it throws
 	if tell:
-		_line(ci, a, [Vector2(-8, h * 0.6), Vector2(-5, h + 5)], "enemy_glint", 1.6)
-		_line(ci, a, [Vector2(8, h * 0.6), Vector2(5, h + 5)], "enemy_glint", 1.6)
 		var rot := t * 6.0
 		var c := Vector2(0, h + 8)
+		if a.has("windup"):
+			c.y += 8.0 * smoothstep(0.0, 0.8, a.windup)
+			rot = TAU * float(a.windup)
+		_line(ci, a, [Vector2(-8, h * 0.6), c + Vector2(-5, -3)], "enemy_glint", 1.6)
+		_line(ci, a, [Vector2(8, h * 0.6), c + Vector2(5, -3)], "enemy_glint", 1.6)
 		var pil := []
 		for k in 4:
 			pil.append(c + Vector2(6.5, 0).rotated(rot + k * TAU / 4.0) * Vector2(1.0, 0.75))

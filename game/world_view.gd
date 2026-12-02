@@ -371,10 +371,16 @@ func _draw_enemy(e: SimEnemy, P: SimPlayer, t: float) -> void:
 	var pose := _pose(e.type, Vector2(e.x, e.y), lift, to_p, anim_of(e), t)
 	pose.hit = e.flash > 0.0
 	pose.frozen = e.fr > 0.0
-	if world.mare_practice and e.type == "mare" and e.st == "tell":
-		pose.aim_reins = true
-		# A brief pulse around the rider, with a pale rim visible in grayscale.
-		var progress: float = clampf(1.0 - e.wt / World.FOE.mare_tell, 0.0, 1.0)
+	if e.type == "oneiroi":
+		pose.card = e.copy
+		pose.k = 1.0 - e.wt / World.FOE.oneiroi_tell if e.st == "tell" else 0.0
+	if world.practice_enemy == e.type and e.st == "tell":
+		pose.aim_reins = e.type == "mare"
+		var durations := {"mare": World.FOE.mare_tell, "alp": World.FOE.alp_tell, "oneiroi": World.FOE.oneiroi_tell,
+			"old_hag": World.FOE.hag_tell, "makura_gaeshi": World.FOE.makura_tell}
+		# A brief pulse around the attacker, with a pale rim visible in grayscale.
+		var progress: float = clampf(1.0 - e.wt / float(durations[e.type]), 0.0, 1.0)
+		pose.windup = progress
 		var pulse := sin(PI * minf(progress / 0.55, 1.0))
 		var rim := pose.duplicate()
 		for role in [TELL_EDGE, TELL_FILL]:
@@ -383,9 +389,6 @@ func _draw_enemy(e: SimEnemy, P: SimPlayer, t: float) -> void:
 			for side in 8:
 				rim.feet = pose.feet + Vector2.RIGHT.rotated(side * TAU / 8.0) * radius
 				art.draw(self, rim)
-	if e.type == "oneiroi":
-		pose.card = e.copy
-		pose.k = 1.0 - e.wt / World.FOE.oneiroi_tell if e.st == "tell" else 0.0
 	art.draw(self, pose)
 	var head := (pose.feet as Vector2) - Vector2(0, Art.top(e.type, pose))
 	var st := Glyphs.of_enemy(e)
@@ -537,7 +540,7 @@ func _draw_telegraph(e: SimEnemy, t: float) -> void:
 	var blink := 0.65 + 0.35 * sin(t * 18.0)
 	match e.type:
 		"mare":
-			if e.st == "tell" and not world.mare_practice:
+			if e.st == "tell" and world.practice_enemy.is_empty():
 				# the lane of the straight charge: chevrons march along it as the reins pull taut
 				var k: float = 1.0 - e.wt / World.FOE.mare_tell
 				var length: float = World.FOE.mare_speed * World.FOE.mare_charge
@@ -554,7 +557,7 @@ func _draw_telegraph(e: SimEnemy, t: float) -> void:
 					var h := dir.orthogonal() * e.r * 0.7
 					draw_polyline(PackedVector2Array([c - dir * 7.0 + h, c, c - dir * 7.0 - h]), ArtPalette.c(TELL_EDGE, 0.9), 2.5, true)
 		"alp":
-			if e.st == "tell" or e.st == "act":
+			if e.st == "act" or (e.st == "tell" and world.practice_enemy.is_empty()):
 				# the narrow cone, filling from the Alp toward its tip as the hand rises
 				var k: float = 1.0 if e.st == "act" else 1.0 - e.wt / World.FOE.alp_tell
 				var pts := _cone(o, dir, World.FOE.alp_cone_len, World.FOE.alp_cone_half)
