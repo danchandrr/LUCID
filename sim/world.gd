@@ -115,6 +115,7 @@ var between := -1.0
 ## title, play, reward, over (fell asleep for good), cleared (realm cleared)
 var phase := "title"
 var practice_boss := ""
+var mare_practice := false
 var forms := {}
 var shake := 0.0
 var flash := 0.0
@@ -169,6 +170,7 @@ func use_arena(a: Arena) -> void:
 
 
 func reset() -> void:
+	mare_practice = false
 	practice_boss = ""
 	P = SimPlayer.new()
 	P.x = W / 2.0
@@ -196,6 +198,17 @@ func reset() -> void:
 func start() -> void:
 	reset()
 	rooms = realms.run_rooms()
+	phase = "play"
+	start_room()
+
+
+func start_mare_practice() -> void:
+	reset()
+	mare_practice = true
+	var courtyard: Dictionary = realms.run_rooms()[0].duplicate()
+	courtyard.kind = "mare_practice"
+	courtyard.hazards = []
+	rooms = [courtyard]
 	phase = "play"
 	start_room()
 
@@ -248,7 +261,9 @@ func start_room() -> void:
 	baku.eat_t = 0.0
 	baku.place_near(P)
 	stats.append({"room": room, "realm": spec.realm, "kind": spec.kind, "time": 0.0, "hits": 0, "died": false})
-	if spec.kind == "boss":
+	if mare_practice:
+		spawn("mare", P.pos() + Vector2(-145, -45))
+	elif spec.kind == "boss":
 		spawn_q = [{"t": 1.0, "type": spec.boss}]
 		between = -1.0
 		pop(W / 2.0, FL * 0.3, "Phobetor, the Pursuer", ArtPalette.c("fx_text"), true)
@@ -784,7 +799,7 @@ func update(rdt: float, mv: Vector2) -> void:
 			spawn_entry(spawn_q.pop_front().type)
 
 	# the Loop rests while the doors are open (nothing left to fire at)
-	if exits.is_empty():
+	if exits.is_empty() and not mare_practice:
 		for ev in loop.tick(dt):
 			handle(ev)
 			if phase != "play":

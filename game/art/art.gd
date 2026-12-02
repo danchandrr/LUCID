@@ -257,7 +257,11 @@ func _paint_mare(ci: CanvasItem, a0: Dictionary) -> void:
 	var hand := Vector2(22, 21 + bob)
 	_line(ci, a, [Vector2(11, 31 + bob), Vector2(17, 26 + bob), hand], "enemy_body", 2.0)
 	if tell or charge:
-		_line(ci, a, [Vector2(15, 36 + bob), hand, Vector2(38, 3)], "threat" if tell else "enemy_body", 1.5)
+		var rein_tip := Vector2(38, 3)
+		if a.get("aim_reins", false):
+			var facing: Vector2 = a.dir.normalized()
+			rein_tip = Vector2(absf(facing.x) * 38.0, 3.0 - facing.y * 16.0 / a.hs)
+		_line(ci, a, [Vector2(15, 36 + bob), hand, rein_tip], "threat" if tell else "enemy_body", 1.5)
 	else:
 		_line(ci, a, [Vector2(15, 36 + bob), hand, Vector2(28, 11 + sw * 0.5), Vector2(36, 4)], "enemy_body", 1.2)
 	# the bird-skull mask: a pale skull with a long beak, dark socket

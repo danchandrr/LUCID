@@ -81,7 +81,9 @@ func _draw() -> void:
 	# Frame rate, for checking Safari performance on the phone.
 	_text(Vector2(14, 30), "%d fps" % Engine.get_frames_per_second(), 11, Color(Palette.MUTE, 0.6), 0.0, 0.0, 500)
 	var room_label := "Wave %d" % maxi(1, w.wave)
-	if not w.rooms.is_empty():
+	if w.mare_practice:
+		room_label = "Dodge practice · Mare"
+	elif not w.rooms.is_empty():
 		room_label = "Phobetor" if w.is_boss_room() else "Room %d / %d" % [w.room, w.rooms.size()]
 	_text(Vector2(W / 2.0, 16), room_label, 15, Palette.INK, 0.5, 0.5)
 	_text(Vector2(14, 44), RunLog.fmt_time(w.run_time), 11, Color(Palette.MUTE, 0.6), 0.0, 0.0, 500)
@@ -91,7 +93,7 @@ func _draw() -> void:
 	_rrect(Rect2(lx, 28, lw, 8), Palette.CARD, 4)
 	if w.luc > 0.5:
 		_rrect(Rect2(lx, 28, maxf(8.0, lw * w.luc / 100.0), 8), Palette.LUC, 4)
-	var status := ""
+	var status := "Watch the rider · Cards paused" if w.mare_practice else ""
 	if L.silenced:
 		status = "Shushed: your next card will be silenced"
 	elif not L.flips.is_empty():

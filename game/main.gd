@@ -127,7 +127,7 @@ func _process(_delta: float) -> void:
 	if world.phase != _last_phase:
 		if (world.phase == "over" or world.phase == "cleared") and _last_phase == "play":
 			last_run = world.run_summary()
-			if world.practice_boss.is_empty():
+			if world.practice_boss.is_empty() and not world.mare_practice:
 				run_book = RunLog.record(last_run)
 		_last_phase = world.phase
 	if world.phase == "play" and world.room != _cam_room:
@@ -196,6 +196,8 @@ func _run_action(a: String) -> void:
 			_resize()
 			if a == "start":
 				world.start()
+			elif a == "practice:mare":
+				world.start_mare_practice()
 			else:
 				world.start_boss_practice(a.trim_prefix("practice:"))
 			_cam_room = -1
@@ -258,6 +260,7 @@ func _blocks(k: String) -> Array:
 			out.append({"kind": "button", "text": "Boss practice · " + boss_id.capitalize(), "action": "practice:" + boss_id})
 		out.append_array([
 			{"kind": "button", "text": "Visual bible", "action": "bible"},
+			{"kind": "button", "text": "Dodge practice · Mare", "action": "practice:mare"},
 			{"kind": "button", "text": "How to play", "action": "help"},
 			{"kind": "button", "text": "Display", "action": "options"},
 		])
@@ -296,6 +299,13 @@ func _end_blocks(gray: String) -> Array:
 	for r in s.rooms:
 		hits += r.hits
 	var out: Array = []
+	if w.mare_practice:
+		return [
+			{"kind": "h2", "text": "Mare dodge practice"},
+			{"kind": "p", "text": "%s survived · %d hits taken" % [RunLog.fmt_time(s.time), hits]},
+			{"kind": "button", "text": "Retry Mare", "action": "practice:mare"},
+			{"kind": "button", "text": "Title screen", "action": "title"},
+		]
 	if not w.practice_boss.is_empty():
 		var name_label := w.practice_boss.capitalize()
 		var boss := w.boss()

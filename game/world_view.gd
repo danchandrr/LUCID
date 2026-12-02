@@ -371,6 +371,18 @@ func _draw_enemy(e: SimEnemy, P: SimPlayer, t: float) -> void:
 	var pose := _pose(e.type, Vector2(e.x, e.y), lift, to_p, anim_of(e), t)
 	pose.hit = e.flash > 0.0
 	pose.frozen = e.fr > 0.0
+	if world.mare_practice and e.type == "mare" and e.st == "tell":
+		pose.aim_reins = true
+		# A brief pulse around the rider, with a pale rim visible in grayscale.
+		var progress: float = clampf(1.0 - e.wt / World.FOE.mare_tell, 0.0, 1.0)
+		var pulse := sin(PI * minf(progress / 0.55, 1.0))
+		var rim := pose.duplicate()
+		for role in [TELL_EDGE, TELL_FILL]:
+			var radius := (3.0 if role == TELL_EDGE else 1.9) + pulse
+			rim.mono = ArtPalette.c(role, 0.6 + 0.4 * pulse)
+			for side in 8:
+				rim.feet = pose.feet + Vector2.RIGHT.rotated(side * TAU / 8.0) * radius
+				art.draw(self, rim)
 	if e.type == "oneiroi":
 		pose.card = e.copy
 		pose.k = 1.0 - e.wt / World.FOE.oneiroi_tell if e.st == "tell" else 0.0
@@ -525,7 +537,7 @@ func _draw_telegraph(e: SimEnemy, t: float) -> void:
 	var blink := 0.65 + 0.35 * sin(t * 18.0)
 	match e.type:
 		"mare":
-			if e.st == "tell":
+			if e.st == "tell" and not world.mare_practice:
 				# the lane of the straight charge: chevrons march along it as the reins pull taut
 				var k: float = 1.0 - e.wt / World.FOE.mare_tell
 				var length: float = World.FOE.mare_speed * World.FOE.mare_charge

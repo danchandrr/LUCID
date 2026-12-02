@@ -1,15 +1,18 @@
 ## NOW
 Holder: none
-Since: 2026-12-02
-Task: Phase 2 rooms session (CLAUDE.md, "Current phase"): done. Doors, rewards, small Baku and the three Pursuit hazards are built; Daniel's playtest-014 notes are applied
-Done: playtest-014 hazards and small Baku; playtest-015 speeds hazards up the longer a room goes uncleared, adds hazards to Phobetor's fight, and makes the Slot door give no new card
-Next step: Daniel plays a full run on iPhone Safari (the gate: losing to Phobetor makes him want one more run). Then fix whatever that playtest turns up
-Pushed: yes
-Unverified or broken: checked by windowed captures at 1280x720; iPhone touch, phone screen sizes and grayscale unchecked. Boss fight plus hazards isn't balance-tested by a human yet
-Files touched: sim/dream_hazards.gd, sim/world.gd, design/realms.json, game/main.gd (Slot reward text), test/sim/test_hazards.gd, test/sim/test_doors.gd, CLAUDE.md, design/decisions-log.md
-Suggestions for Daniel: confirm the door tuning (Card 5 / Slot 2 / Rest 3 weights; Rest heals 2 hearts) and the hazard ramp and boss hazard pace (log, "Pursuit hazards and small Baku")
+Since: 2026-12-03
+Task: Mare dodge practice for the iPhone telegraph playtest
+Done: title entry, single-Mare encounter, pulsing outline, directional reins, retry and run-log isolation
+Next step: Daniel tries Dodge practice · Mare on iPhone Safari and reports whether the rider's wind-up gives enough warning to dodge. The full Pursuit run and Phobetor replay gate are still pending.
+Pushed: see the playtest-016 tag
+Unverified or broken: iPhone readability, touch feel and grayscale still need Daniel's check
+Files touched: sim/world.gd, game/main.gd, game/hud.gd, game/world_view.gd, game/art/art.gd, test/game/test_menus.gd, HANDOVER.md
 
-# Latest handover · playtest-015
+# Latest handover · playtest-016
+
+Choose **Dodge practice · Mare** on the title screen. One Mare charges repeatedly while automatic Casts are paused. Its outline pulses crimson with a pale rim and its reins point toward the committed charge. The standard Pursuit still uses the lane marker. Retry after losing all hearts, or leave through Menu. Practice attempts stay out of the run log.
+
+## Previous build · playtest-015
 
 Build playtest-014 added the Pursuit's three hazards and small Baku. Build playtest-015 applies Daniel's notes on it.
 

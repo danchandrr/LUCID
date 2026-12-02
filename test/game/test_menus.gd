@@ -120,6 +120,39 @@ func test_boss_practice_entry_retry_and_return_to_normal_run() -> void:
 	assert_false(main.world.is_boss_room())
 
 
+func test_mare_dodge_practice_is_isolated_and_retryable() -> void:
+	var entry := _title_button("Dodge practice")
+	assert_not_null(entry)
+	entry.grab_focus()
+	await press_key(KEY_ENTER)
+	await wait_seconds(0.25)
+	var w: World = main.world
+	assert_true(w.mare_practice)
+	assert_eq(w.enemies.size(), 1)
+	var mare: SimEnemy = w.enemies[0]
+	assert_eq(mare.type, "mare")
+	assert_true(w.spawn_q.is_empty())
+	assert_true(w.peril_kinds.is_empty())
+	for frame in 6000:
+		w.update(1.0 / 60.0, Vector2.ZERO)
+		if w.phase != "play":
+			break
+	assert_eq(w.phase, "over", "the same Mare keeps charging until the attempt ends")
+	assert_eq(mare.hp, mare.max_hp, "automatic Casts stay quiet during dodge practice")
+	await wait_process_frames(4)
+	assert_false(FileAccess.file_exists(RunLog.path))
+	assert_eq(focused().text, "Retry Mare")
+	await press_key(KEY_ENTER)
+	await wait_seconds(0.25)
+	assert_true(w.mare_practice)
+	assert_eq(w.P.hp, World.TUNING.hearts)
+	main._run_action("pause")
+	main._run_action("title")
+	await wait_process_frames(4)
+	await start_with(func(): await press_key(KEY_ENTER))
+	assert_false(w.mare_practice)
+
+
 func _finger(index: int, down: bool, at: Vector2) -> void:
 	var event := InputEventScreenTouch.new()
 	event.index = index
