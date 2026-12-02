@@ -1,13 +1,13 @@
 ## NOW
-Holder: codex
+Holder: none
 Since: 2026-12-03 06:45
 Task: Apply the five dodge-practice attack cues to live Pursuit rooms.
 Done: Shared all five body cues with normal combat and covered simultaneous wind-ups under incoming Casts in the renderer test.
 Next step: Check readability and frame rate during a crowded Pursuit room on iPhone.
 Unverified: physical iPhone playtest.
-Pushed: no. All 214 tests passed. Awaiting explicit approval to publish playtest-019 to origin/main.
+Pushed: playtest-019 on main. Gameplay commit 8201bc3. All 214 tests passed.
 
-# Latest handover · playtest-019 candidate
+# Latest handover · playtest-019
 
 Choose **Fall asleep** for the full Pursuit with the five practice wind-ups. The reins and raised palm signal direction, the Hag marks her distant circle, and the pillow marks its Loop slot. Oneiroi shows the Cast it actually copied. Incoming hits flash the attacker while its wind-up pose continues.
 
