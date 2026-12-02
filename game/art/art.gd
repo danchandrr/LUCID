@@ -9,6 +9,8 @@
 ##   dir    facing on screen; painters mirror on dir.x
 ##   s      pixels per unit (1 in play; the visual-bible page draws at 1x and 2x)
 ##   hs     screen pixels per unit of height (the camera's pitch; 1 in top-down)
+##   card, k  Oneiroi: the copied Cast and its wind-up progress (0..1)
+##   shadow   Mare: also draw its stretched ground shadow (the world view draws it in play)
 ##   mono   optional Color: draw the whole figure in it (the silhouette check)
 ## Heights are in units: the Sleeper is HEIGHT.sleeper tall, everything else is relative to it.
 class_name Art
@@ -18,26 +20,22 @@ extends RefCounted
 const ANIMS := {
 	"sleeper": ["idle", "run", "dash", "hit", "death", "cast"],
 	"baku": ["idle", "walk", "eat"],
-	"wisp": ["idle", "run", "hit", "death"],
-	"charger": ["idle", "run", "windup", "dash", "hit", "death"],
-	"shusher": ["idle", "run", "shush", "hit", "death"],
-	"snorer": ["idle", "run", "hit", "death"],
-	"starer": ["idle", "run", "cast", "hit", "death"],
-	# proposals for the Phase 2 roster (not in combat until Daniel approves)
+	# the Phase 2 roster (approved looks, CLAUDE.md)
 	"mare": ["idle", "run", "tell", "charge", "hit", "death"],
-	"oneiroi": ["idle", "tell", "shoot", "hit", "death"],
+	"oneiroi": ["idle", "tell", "hit", "death"],
 	"alp": ["idle", "tell", "press", "recover", "hit", "death"],
 	"old_hag": ["idle", "tell", "hold", "hit", "death"],
 	"makura_gaeshi": ["idle", "tell", "throw", "hit", "death"],
+	"knot": ["idle", "hit", "death"],
 }
 
 ## Standing height in units. Sleeper = 1.0x (character sheet: ~6.5 heads);
-## Baku = 0.65x at the shoulder (character sheet).
+## Baku = 0.65x at the shoulder (character sheet). Roster scales are from CLAUDE.md.
 const SLEEPER_H := 40.0
 const HEIGHT := {
 	"sleeper": SLEEPER_H, "baku": SLEEPER_H * 0.65,
-	"wisp": 30.0, "charger": 30.0, "shusher": 38.0, "snorer": 24.0, "starer": 34.0,
-	"mare": 30.0, "oneiroi": 14.0, "alp": 22.0, "old_hag": 36.0, "makura_gaeshi": 20.0,
+	"mare": SLEEPER_H * 1.1, "oneiroi": SLEEPER_H * 0.4, "alp": SLEEPER_H * 0.8,
+	"old_hag": SLEEPER_H * 1.0, "makura_gaeshi": SLEEPER_H * 0.5, "knot": 10.0,
 }
 
 ## kind -> Callable(ci: CanvasItem, pose: Dictionary)
@@ -47,16 +45,12 @@ var painters := {}
 func _init() -> void:
 	register("sleeper", _paint_sleeper)
 	register("baku", _paint_baku)
-	register("wisp", _paint_wisp)
-	register("charger", _paint_charger)
-	register("shusher", _paint_shusher)
-	register("snorer", _paint_snorer)
-	register("starer", _paint_starer)
 	register("mare", _paint_mare)
 	register("oneiroi", _paint_oneiroi)
 	register("alp", _paint_alp)
 	register("old_hag", _paint_old_hag)
 	register("makura_gaeshi", _paint_makura)
+	register("knot", _paint_knot)
 
 
 func register(kind: String, painter: Callable) -> void:
@@ -218,138 +212,177 @@ func _paint_baku(ci: CanvasItem, a: Dictionary) -> void:
 	_line(ci, a, _ell(9, 12, 2.2, 2.2, 8, PI * 0.35, PI * 1.65), "baku_cream", 1.3)
 
 
-# ---------------- placeholder enemies (to be replaced by the Phase 2 roster) ----------------
-func _paint_wisp(ci: CanvasItem, a: Dictionary) -> void:
-	var b := a.duplicate()
-	b.lift = a.get("lift", 0.0) + (6.0 + sin(a.get("t", 0.0) * 3.0) * 2.0) * a.get("s", 1.0) * a.get("hs", 1.0)
-	_poly(ci, b, [Vector2(0, 24), Vector2(7, 14), Vector2(6, 6), Vector2(0, 2), Vector2(-6, 6), Vector2(-7, 14)], "enemy_smoke")
-	_eyes(ci, b, 1, 12, 2.4, 1.3)
+# ---------------- the Phase 2 roster (approved looks) ----------------
+# Readability shapes to keep at game scale: wide trailing rider (Mare), cluster (Oneiroi),
+# dome with a hand (Alp), triangle with a diagonal spindle (Old Hag), square (Makura-gaeshi).
 
-
-func _paint_charger(ci: CanvasItem, a0: Dictionary) -> void:
-	var a := a0.duplicate()
-	var wind: bool = a.get("anim", "") == "windup"
-	a.lean = 0.35 if a.get("anim", "") == "dash" else (-0.1 if wind else 0.15)
-	var crouch := 0.8 if wind else 1.0
-	_poly(ci, a, [Vector2(-3, 0), Vector2(-1, 0), Vector2(-1, 9), Vector2(-3, 9)], "enemy_body")
-	_poly(ci, a, [Vector2(2, 0), Vector2(4, 0), Vector2(4, 9), Vector2(2, 9)], "enemy_body")
-	_poly(ci, a, [Vector2(-8, 9), Vector2(9, 9), Vector2(13, 26 * crouch), Vector2(-4, 22 * crouch)], "enemy_body")
-	_poly(ci, a, [Vector2(9, 24 * crouch), Vector2(17, 30 * crouch), Vector2(12, 21 * crouch)], "threat" if wind else "enemy_accent")
-	_eyes(ci, a, 8, 20 * crouch, 1.8, 1.2)
-
-
-func _paint_shusher(ci: CanvasItem, a: Dictionary) -> void:
-	_poly(ci, a, [Vector2(-7, 0), Vector2(7, 0), Vector2(4, 30), Vector2(0, 38), Vector2(-4, 30)], "enemy_cloth")
-	_poly(ci, a, _ell(0.5, 28, 3.2, 3.6, 10), "enemy_body", false)
-	_eyes(ci, a, 0.5, 28.5, 1.4, 0.8)
-	_line(ci, a, [Vector2(5, 22), Vector2(3, 27)], "enemy_glint", 1.6)
-
-
-func _paint_snorer(ci: CanvasItem, a: Dictionary) -> void:
-	var t: float = a.get("t", 0.0)
-	var breath := 1.0 + sin(t * 2.5) * 0.06
-	_poly(ci, a, _ell(0, 10 * breath, 11, 10 * breath, 18), "enemy_smoke")
-	_line(ci, a, [Vector2(-5, 13), Vector2(-2, 12)], "enemy_body", 1.4)
-	_line(ci, a, [Vector2(2, 12), Vector2(5, 13)], "enemy_body", 1.4)
-	var z := 22.0 + fmod(t * 8.0, 6.0)
-	_line(ci, a, [Vector2(7, z), Vector2(11, z), Vector2(7, z - 4), Vector2(11, z - 4)], "enemy_glint", 1.4)
-
-
-func _paint_starer(ci: CanvasItem, a: Dictionary) -> void:
-	_poly(ci, a, [Vector2(-6, 0), Vector2(6, 0), Vector2(5, 26), Vector2(0, 34), Vector2(-5, 26)], "enemy_body")
-	_circ(ci, a, 0, 23, 5.0, "enemy_glint")
-	var d: Vector2 = a.get("dir", Vector2.RIGHT)
-	_circ(ci, a, absf(d.x) * 2.0, 23 - d.y * 1.5, 2.2, "threat" if a.get("anim", "") == "cast" else "enemy_body", false)
-
-
-# ---------------- Phase 2 proposals (sheet only until approved) ----------------
-## Mare: a lean, forward-hunched rider whose one exaggerated feature is a huge streaming
-## mane, so the silhouette reads as a comet. Tell: countdown ticks over the head.
+## Mare, the Shadow Rider (~1.1x): a gaunt hunched rider with no horse, straddling its own
+## stretched shadow, steering with long braided hair-reins. Bird-skull mask (Phobetor's brood).
+## In play the world view draws the long ground shadow; pose.shadow draws it here (bible page).
+## Tell: the reins snap taut. Charge: leans into a straight line.
 func _paint_mare(ci: CanvasItem, a0: Dictionary) -> void:
 	var a := a0.duplicate()
 	var t: float = a.get("t", 0.0)
-	var tell: bool = a.get("anim", "") == "tell"
-	a.lean = 0.3
-	var flow := sin(t * 4.0) * 1.5
-	_poly(ci, a, [Vector2(-2, 14), Vector2(-26, 24 + flow), Vector2(-34, 14 - flow), Vector2(-24, 10), Vector2(-30, 3 + flow), Vector2(-6, 8)], "enemy_cloth")
-	_poly(ci, a, [Vector2(-1, 0), Vector2(1, 0), Vector2(1, 10), Vector2(-1, 10)], "enemy_body")
-	_poly(ci, a, [Vector2(-6, 10), Vector2(6, 10), Vector2(9, 20), Vector2(0, 23)], "enemy_body")
-	_poly(ci, a, _ell(9, 22, 3.4, 3.0, 10), "enemy_body")
-	_eyes(ci, a, 10, 22.5, 1.3, 0.8)
-	if tell:
-		var k := fmod(t, 1.5) / 1.5
-		for i in 3:
-			_line(ci, a, [Vector2(-4 + i * 5, 30), Vector2(-4 + i * 5, 34)], "threat" if float(i) / 3.0 < k else "enemy_smoke", 1.6)
+	var anim: String = a.get("anim", "idle")
+	var tell := anim == "tell"
+	var charge := anim == "charge"
+	a.lean = 0.35 if charge else (0.05 if tell else 0.15)
+	var bob := sin(t * 10.0) * 1.2 if anim == "run" or charge else sin(t * 2.0) * 0.5
+	if a.get("shadow", false):
+		var g := a.duplicate()
+		g.lean = 0.0
+		_poly(ci, g, _ell(-10, 0.8, 30, 1.6, 18), "shadow", false)
+	var sw := sin(t * 3.0) * 2.0
+	# braids trailing far back from the skull: half of the wide, trailing shape
+	_line(ci, a, [Vector2(13, 39 + bob), Vector2(1, 42 + sw), Vector2(-13, 37 - sw), Vector2(-27, 39 + sw), Vector2(-36, 34)], "enemy_body", 1.8)
+	# ragged cloak tail streaming behind
+	_poly(ci, a, [Vector2(-5, 25 + bob), Vector2(-22, 19 + sw), Vector2(-31, 11 - sw * 0.5), Vector2(-17, 13), Vector2(-6, 14 + bob)], "enemy_cloth")
+	# straddling legs: a riding crouch, knees wide, astride something that isn't there
+	_line(ci, a, [Vector2(-4, 15 + bob), Vector2(-14, 9), Vector2(-10, 0)], "enemy_body", 2.8)
+	_line(ci, a, [Vector2(3, 15 + bob), Vector2(12, 9), Vector2(10, 0)], "enemy_body", 2.8)
+	# gaunt torso hunched far forward
+	_poly(ci, a, [Vector2(-8, 14 + bob), Vector2(4, 14 + bob), Vector2(15, 28 + bob), Vector2(13, 34 + bob),
+		Vector2(3, 33 + bob), Vector2(-7, 24 + bob)], "enemy_cloth")
+	# arm and the hair-reins: slack, or snapped taut on the tell
+	var hand := Vector2(22, 21 + bob)
+	_line(ci, a, [Vector2(11, 31 + bob), Vector2(17, 26 + bob), hand], "enemy_body", 2.0)
+	if tell or charge:
+		_line(ci, a, [Vector2(15, 36 + bob), hand, Vector2(38, 3)], "threat" if tell else "enemy_body", 1.5)
+	else:
+		_line(ci, a, [Vector2(15, 36 + bob), hand, Vector2(28, 11 + sw * 0.5), Vector2(36, 4)], "enemy_body", 1.2)
+	# the bird-skull mask: a pale skull with a long beak, dark socket
+	_poly(ci, a, _ell(15, 36 + bob, 4.2, 3.6, 12), "enemy_glint")
+	_poly(ci, a, [Vector2(17.5, 37.5 + bob), Vector2(29, 32.5 + bob), Vector2(17.5, 33.5 + bob)], "enemy_glint")
+	_circ(ci, a, 16, 36.5 + bob, 1.3, "shadow", false)
 
 
-## Oneiroi: tiny teardrop bodies; the exaggerated feature is oversized moth wings.
-## Tell: wings fold shut and the copied Cast shows on the chest.
+## Oneiroi (~0.4x each): a small pale winged mask. They come in swarms (the bible draws three).
+## Tell: the wings fold up and a small copy of your last Cast forms in front (pose.card, pose.k).
 func _paint_oneiroi(ci: CanvasItem, a: Dictionary) -> void:
 	var t: float = a.get("t", 0.0)
 	var tell: bool = a.get("anim", "") == "tell"
-	var spread := 0.25 if tell else 1.0 + sin(t * 14.0) * 0.15
-	for k in 3:
-		var b := a.duplicate()
-		var off := [Vector2(0, 0), Vector2(-16, -6), Vector2(14, -10)][k] as Vector2
-		b.feet = (a.feet as Vector2) + Vector2(off.x, 0) * a.get("s", 1.0)
-		b.lift = a.get("lift", 0.0) + (10.0 + sin(t * 3.0 + k) * 2.0 - off.y) * a.get("s", 1.0) * a.get("hs", 1.0)
-		_poly(ci, b, [Vector2(0, 0), Vector2(-11 * spread, 9), Vector2(-9 * spread, -3)], "enemy_cloth")
-		_poly(ci, b, [Vector2(0, 0), Vector2(11 * spread, 9), Vector2(9 * spread, -3)], "enemy_cloth")
-		_poly(ci, b, [Vector2(0, 6), Vector2(2.2, 1), Vector2(0, -2.5), Vector2(-2.2, 1)], "enemy_body")
-		_circ(ci, b, 0, 4, 0.8, "enemy_glint", false)
-		if tell and k == 0:
-			CardIcons.draw(ci, "rain", false, _p(b, 0, -7), 8.0 * a.get("s", 1.0), _col(b, "threat"), 1.0)
+	var b := a.duplicate()
+	b.lift = a.get("lift", 0.0) + sin(t * 3.0 + float(a.get("seed", 0))) * 1.5 * a.get("s", 1.0) * a.get("hs", 1.0)
+	var spread := 0.35 if tell else 1.0 + sin(t * 14.0) * 0.18
+	# moth wings
+	_poly(ci, b, [Vector2(-2, 10), Vector2(-11 * spread, 16), Vector2(-9 * spread, 6)], "enemy_cloth")
+	_poly(ci, b, [Vector2(2, 10), Vector2(11 * spread, 16), Vector2(9 * spread, 6)], "enemy_cloth")
+	# the mask: pale oval, slit eyes
+	_poly(ci, b, _ell(0, 9.5, 4.2, 5.5, 12), "enemy_glint")
+	_line(ci, b, [Vector2(-2.6, 11), Vector2(-0.8, 10.4)], "shadow", 0.9)
+	_line(ci, b, [Vector2(0.8, 10.4), Vector2(2.6, 11)], "shadow", 0.9)
+	if tell:
+		var k: float = clampf(a.get("k", 0.6), 0.0, 1.0)
+		var c := _p(b, 0, 21)
+		var sz: float = (4.0 + 6.0 * k) * a.get("s", 1.0)
+		var card: String = a.get("card", "")
+		if card != "":
+			CardIcons.draw(ci, card, false, c, sz, _col(b, "threat"), 1.0)
+		else:
+			_poly(ci, b, [Vector2(0, 21 + 3 * k), Vector2(2 * k, 21), Vector2(0, 21 - 3 * k), Vector2(-2 * k, 21)], "threat", false)
 
 
-## Alp: low, wide crouch; the exaggerated feature is a huge flat disc hat.
-## Tell: the hat tips up and the pressure cone's outline fills. Recovery: the hat falls askew.
+## Alp, the Crouching Weight (~0.8x): low and wide, one enormous flat hand.
+## Tell: the hand rises overhead (the cone is marked on the ground). Press: slammed flat in front.
+## Recover: slumped, hand still flat on the ground: the window to punish it.
 func _paint_alp(ci: CanvasItem, a: Dictionary) -> void:
 	var anim: String = a.get("anim", "idle")
-	var tip := 10.0 if anim == "tell" else (-6.0 if anim == "recover" else 0.0)
-	_poly(ci, a, [Vector2(-10, 0), Vector2(-6, 0), Vector2(-4, 7), Vector2(4, 7), Vector2(6, 0), Vector2(10, 0), Vector2(8, 12), Vector2(-8, 12)], "enemy_body")
-	_eyes(ci, a, 3, 10, 1.6, 0.8)
-	var hat := []
-	for k in 16:
-		var th := TAU * k / 16.0
-		hat.append(Vector2(cos(th) * 17.0, 15.5 + sin(th) * 3.0 + cos(th) * tip * 0.6))
-	_poly(ci, a, hat, "enemy_cloth")
-	_poly(ci, a, _ell(0, 17.5 + tip * 0.1, 5, 4, 10, PI, TAU), "enemy_cloth")
+	var slump := 0.85 if anim == "recover" else 1.0
+	# the dome
+	_poly(ci, a, _ell(0, 0, 15, 20 * slump, 18, PI, TAU).map(func(v): return Vector2(v.x, -v.y)), "enemy_cloth")
+	# small head bump at the front, glinting eyes
+	_poly(ci, a, _ell(6, 19 * slump, 4.5, 3.5, 10), "enemy_cloth")
+	_eyes(ci, a, 7, 19.5 * slump, 1.6, 0.8)
+	# the enormous flat hand
+	var hand: Array
+	var shoulder := Vector2(9, 13 * slump)
+	match anim:
+		"tell":
+			hand = [Vector2(-2, 28), Vector2(24, 33), Vector2(26, 29), Vector2(0, 24)]
+		"press", "recover":
+			hand = [Vector2(14, 0), Vector2(38, 0), Vector2(38, 3.5), Vector2(14, 4)]
+		_:
+			hand = [Vector2(13, 0), Vector2(30, 0), Vector2(29, 5), Vector2(14, 6)]
+	var wrist: Vector2 = (hand[0] + hand[3]) / 2.0
+	_line(ci, a, [shoulder, wrist], "enemy_body", 3.2)
+	_poly(ci, a, hand, "enemy_smoke")
+	# fingers
+	var tip_a: Vector2 = hand[1]
+	var tip_b: Vector2 = hand[2]
+	for k in 3:
+		var f: Vector2 = tip_a.lerp(tip_b, (k + 0.5) / 3.0)
+		_line(ci, a, [f.lerp(wrist, 0.35), f], "enemy_body", 0.8)
 
 
-## Old Hag: a shrouded, faceless, hunched shape; the exaggerated feature is very long arms
-## that drag along the ground. Tell: the arms plant and a ring stitches outward from her.
-func _paint_old_hag(ci: CanvasItem, a0: Dictionary) -> void:
-	var a := a0.duplicate()
-	var tell: bool = a.get("anim", "") == "tell"
-	a.lean = 0.12
-	var reach := 22.0 if tell else 16.0
-	_poly(ci, a, [Vector2(-8, 0), Vector2(8, 0), Vector2(7, 22), Vector2(2, 34), Vector2(-5, 33), Vector2(-9, 20)], "enemy_body")
-	_poly(ci, a, _ell(1, 30, 6, 6, 12), "enemy_cloth")
-	_line(ci, a, [Vector2(5, 26), Vector2(reach * 0.6, 14), Vector2(reach, 1)], "enemy_body", 3.0)
-	_line(ci, a, [Vector2(-5, 26), Vector2(-reach * 0.6, 14), Vector2(-reach, 1)], "enemy_body", 3.0)
-	_line(ci, a, [Vector2(reach - 2, 0), Vector2(reach + 3, 0)], "enemy_glint", 1.4)
-	_line(ci, a, [Vector2(-reach + 2, 0), Vector2(-reach - 3, 0)], "enemy_glint", 1.4)
+## Old Hag, the Spinner (~1.0x): faceless and draped, an oversized spindle held diagonally.
+## Folklore figure, no age signifiers or caricature. Tell: the spindle plants and spins.
+## Hold: it stays planted, a thread running from it to the ground.
+func _paint_old_hag(ci: CanvasItem, a: Dictionary) -> void:
+	var t: float = a.get("t", 0.0)
+	var anim: String = a.get("anim", "idle")
+	var planted := anim == "tell" or anim == "hold"
+	# the drape: a tall triangle with a ragged hem
+	_poly(ci, a, [Vector2(-12, 0), Vector2(-7, 1.5), Vector2(-3, 0), Vector2(2, 1.5), Vector2(7, 0), Vector2(12, 0),
+		Vector2(4, 33), Vector2(0, 40), Vector2(-4, 33)], "enemy_smoke")
+	# the hood opening: dark, no face
+	_poly(ci, a, _ell(1.0, 33, 2.4, 3.2, 10), "shadow", false)
+	# the spindle: a long diagonal shaft with a whorl
+	var top := Vector2(18, 38) if not planted else Vector2(16, 30)
+	var bottom := Vector2(-9, 3) if not planted else Vector2(14, -1)
+	_line(ci, a, [bottom, top], "enemy_glint", 2.2)
+	var whorl: Vector2 = bottom.lerp(top, 0.25)
+	var spin := absf(sin(t * 12.0)) if planted else 0.8
+	_poly(ci, a, _ell(whorl.x, whorl.y, 5.0 * spin + 1.0, 1.8, 12), "enemy_glint")
+	_line(ci, a, [Vector2(5, 22), whorl.lerp(top, 0.5)], "enemy_smoke", 2.0)
+	if planted:
+		_line(ci, a, [top, Vector2(top.x + 8, top.y - 10), Vector2(top.x + 12, 0)], "enemy_glint", 0.8)
 
 
-## Makura-gaeshi: a small figure; the exaggerated feature is an oversized pillow carried
-## overhead. Tell: the pillow lifts and turns, showing a flip arrow (the target slot is marked).
+## Makura-gaeshi (~0.5x): a living pillow, square and plump with corner tufts and a sleepy face.
+## Tell: it hoists a small spinning pillow showing flip arrows (the target slot is marked on the
+## Loop strip at the same time). Throw: arms forward. It never reverses movement controls.
 func _paint_makura(ci: CanvasItem, a: Dictionary) -> void:
 	var t: float = a.get("t", 0.0)
-	var tell: bool = a.get("anim", "") == "tell"
-	var lift := 5.0 if tell else 0.0
-	var rot := sin(t * 6.0) * 0.35 if tell else 0.0
-	_poly(ci, a, [Vector2(-4, 0), Vector2(4, 0), Vector2(3, 10), Vector2(-3, 10)], "enemy_body")
-	_poly(ci, a, _ell(0, 12, 3.6, 3.6, 10), "enemy_body")
-	_eyes(ci, a, 1, 12.5, 1.3, 0.7)
-	_line(ci, a, [Vector2(-3, 9), Vector2(-6, 15 + lift)], "enemy_body", 1.6)
-	_line(ci, a, [Vector2(3, 9), Vector2(6, 15 + lift)], "enemy_body", 1.6)
-	var pil := []
-	for k in 12:
-		var th := TAU * k / 12.0
-		var v := Vector2(cos(th) * 13.0, sin(th) * 4.5).rotated(rot)
-		pil.append(Vector2(v.x, 19.5 + lift + v.y))
-	_poly(ci, a, pil, "enemy_glint")
+	var anim: String = a.get("anim", "idle")
+	var tell := anim == "tell"
+	var squash := 1.0 + sin(t * 3.0) * 0.03
+	# stubby feet
+	_poly(ci, a, _ell(-5, 1, 2.6, 1.4, 8), "enemy_cloth")
+	_poly(ci, a, _ell(5, 1, 2.6, 1.4, 8), "enemy_cloth")
+	# the pillow body: a plump square
+	var h := 18.0 * squash
+	_poly(ci, a, [Vector2(-9, 1.5), Vector2(0, 1), Vector2(9, 1.5), Vector2(10.5, h / 2.0), Vector2(9, h),
+		Vector2(0, h + 1), Vector2(-9, h), Vector2(-10.5, h / 2.0)], "enemy_glint")
+	for c in [Vector2(-9, 1.5), Vector2(9, 1.5), Vector2(9, h), Vector2(-9, h)]:
+		_poly(ci, a, [c, c + Vector2(signf(c.x) * 2.5, 2.0 * signf(c.y - h / 2.0)), c + Vector2(signf(c.x) * 0.5, 3.0 * signf(c.y - h / 2.0))], "enemy_cloth", false)
+	# sleepy face
+	_line(ci, a, [Vector2(0.5, h * 0.6), Vector2(2, h * 0.55), Vector2(3.5, h * 0.6)], "shadow", 0.9)
+	_line(ci, a, [Vector2(5, h * 0.6), Vector2(6.5, h * 0.55), Vector2(8, h * 0.6)], "shadow", 0.9)
+	# arms and the pillow it throws
 	if tell:
-		var c := 19.5 + lift
-		_line(ci, a, [Vector2(-6, c - 1.5), Vector2(6, c - 1.5), Vector2(3.5, c + 0.5)], "threat", 1.4)
-		_line(ci, a, [Vector2(6, c + 1.8), Vector2(-6, c + 1.8), Vector2(-3.5, c - 0.2)], "threat", 1.4)
+		_line(ci, a, [Vector2(-8, h * 0.6), Vector2(-5, h + 5)], "enemy_glint", 1.6)
+		_line(ci, a, [Vector2(8, h * 0.6), Vector2(5, h + 5)], "enemy_glint", 1.6)
+		var rot := t * 6.0
+		var c := Vector2(0, h + 8)
+		var pil := []
+		for k in 4:
+			pil.append(c + Vector2(6.5, 0).rotated(rot + k * TAU / 4.0) * Vector2(1.0, 0.75))
+		_poly(ci, a, pil, "enemy_glint")
+		_line(ci, a, [c + Vector2(-4, 3), c + Vector2(4, 3), c + Vector2(2, 4.5)], "threat", 1.2)
+		_line(ci, a, [c + Vector2(4, -3), c + Vector2(-4, -3), c + Vector2(-2, -4.5)], "threat", 1.2)
+	elif anim == "throw":
+		_line(ci, a, [Vector2(8, h * 0.6), Vector2(15, h * 0.75)], "enemy_glint", 1.6)
+	else:
+		_line(ci, a, [Vector2(-9, h * 0.55), Vector2(-12, h * 0.3)], "enemy_glint", 1.6)
+		_line(ci, a, [Vector2(9, h * 0.55), Vector2(12, h * 0.3)], "enemy_glint", 1.6)
+
+
+## The knot at the center of the Old Hag's circle: a tangled ball of thread. Strike it once.
+func _paint_knot(ci: CanvasItem, a: Dictionary) -> void:
+	var t: float = a.get("t", 0.0)
+	var r := 4.5 + sin(t * 4.0) * 0.4
+	_circ(ci, a, 0, 5, r, "enemy_glint")
+	for k in 3:
+		var th := t * 0.6 + k * PI / 3.0
+		var d := Vector2(cos(th), sin(th)) * r
+		_line(ci, a, [Vector2(-d.x, 5 - d.y), Vector2(d.x * 0.3, 5 + d.y * 0.4), Vector2(d.x, 5 + d.y)], "enemy_smoke", 0.9)

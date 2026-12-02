@@ -3,7 +3,8 @@
 ## a dud collapses quietly and ticks back; a flipped slot shows its inverted preview before it fires.
 ##
 ## st keys (all optional): on, pulse (0..1), prime, held, src, ghost, key, inverted,
-##   dud (0..1 progress), flip (bool: this slot's next firing is inverted)
+##   dud (0..1 progress), flip (bool: this slot's next firing is inverted),
+##   flip_pending (0..1 pulse: a Makura-gaeshi is aiming its pillow at this slot)
 class_name CardTile
 extends RefCounted
 
@@ -90,6 +91,10 @@ static func draw(ci: CanvasItem, r: Rect2, card: Dictionary, st: Dictionary) -> 
 		rrect(ci, outer, Color.TRANSPARENT, 12, 2, ArtPalette.c("loop_active", al), -1, Color(kc, 0.5 * al), false)
 	if st.get("flip", false):
 		rrect(ci, r.grow(4), Color.TRANSPARENT, 13, 2, ArtPalette.c("loop_flip", al), -1, Color.TRANSPARENT, false)
+	elif st.has("flip_pending"):
+		# targeted, not yet marked: a pulsing dashed frame
+		var k: float = st.flip_pending
+		dashed_rect(ci, r.grow(5), ArtPalette.c("loop_flip", (0.45 + 0.55 * k) * al))
 	# body with the kind color as the top band and outline
 	rrect(ci, r, Color(Palette.CARD, al), 10, 2, Color(kc, al), 7)
 	var pulse: float = st.get("pulse", 0.0)
@@ -102,6 +107,8 @@ static func draw(ci: CanvasItem, r: Rect2, card: Dictionary, st: Dictionary) -> 
 	CardIcons.draw(ci, card.id, inverted, ic, isz, Color(kc.lightened(0.25), al), 1.5)
 	if st.get("flip", false):
 		Glyphs.draw(ci, "slot_flipped", r.position + Vector2(10, 17), 11.0, ArtPalette.c("loop_flip", al), ArtPalette.c("shadow", al))
+	elif st.has("flip_pending"):
+		Glyphs.draw(ci, "slot_flipped", r.position + Vector2(10, 17), 11.0, ArtPalette.c("loop_flip", (0.35 + 0.65 * float(st.flip_pending)) * al), ArtPalette.c("shadow", al))
 	var size := 14 if st.get("ghost", false) else 13
 	var f := Palette.font(700)
 	var max_w := maxf(10.0, r.size.x - 12.0 - isz - 2.0)

@@ -87,6 +87,11 @@ func _draw() -> void:
 	var status := ""
 	if L.silenced:
 		status = "Shushed: your next card will be silenced"
+	elif not L.flips.is_empty():
+		var ns := PackedStringArray()
+		for i in L.flips:
+			ns.append(str(i + 1))
+		status = "Flipped: slot %s fires inverted once" % ", ".join(ns)
 	elif L.primed != null:
 		status = w.db.card(L.primed.card).name + " is primed…"
 	elif L.pending_echo:
@@ -181,6 +186,17 @@ func _slot_fx() -> Dictionary:
 			"dud":
 				s.dud = 1.0 - ev.t / 0.9
 		out[ev.slot] = s
+	# Slot flips (Makura-gaeshi): previewed while the pillow is aimed and flying, then marked
+	# with the flip symbol and the inverted icon until the slot fires.
+	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 110.0)
+	for i in world.flip_targets():
+		var s: Dictionary = out.get(i, {})
+		s.flip_pending = pulse
+		out[i] = s
+	for i in world.loop.flips:
+		var s: Dictionary = out.get(i, {})
+		s.flip = true
+		out[i] = s
 	return out
 
 

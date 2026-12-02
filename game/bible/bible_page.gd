@@ -20,8 +20,8 @@ void fragment() {
 """
 const CAST := [
 	["sleeper", "Sleeper", "1.0×"], ["baku", "Baku", "0.65×"],
-	["wisp", "Wisp", "now"], ["charger", "Charger", "now"], ["shusher", "Shusher", "now"],
-	["snorer", "Snorer", "now"], ["starer", "Starer", "now"],
+	["mare", "Mare", "1.1×"], ["oneiroi", "Oneiroi", "0.4× ×3"], ["alp", "Alp", "0.8×"],
+	["old_hag", "Old Hag", "1.0×"], ["makura_gaeshi", "Makura", "0.5×"],
 ]
 ## The readability gate wants true black, which isn't a palette color.
 const SILHOUETTE_INK := Color.BLACK # palette-exempt
@@ -126,8 +126,8 @@ func _ready() -> void:
 	scroll.add_child(content)
 
 	_add("Palette", "Every hex value in the visual bible and character sheets. Cyan is reserved for the Sleeper's thread and lucid feedback.", _measure_palette, _draw_palette)
-	_add("Cast at gameplay scale", "1× is in-game size; 2× below. The dashed line is the Sleeper's height. Wisp to Starer are today's placeholder enemies.", _measure_cast, _draw_cast)
-	_add("Phase 2 roster: proposals", "Waiting for Daniel's OK. Not in combat yet. Left: idle. Right: attack tell. Shown at 2×.", _measure_proposals, _draw_proposals)
+	_add("Cast at gameplay scale", "1× is in-game size; 2× below. The dashed line is the Sleeper's height. Shapes to keep: pillar, wide rider, cluster, dome with a hand, triangle with a spindle, square.", _measure_cast, _draw_cast)
+	_add("Phase 2 roster", "Approved looks, code-drawn, in combat now. Left: idle. Right: attack tell. Shown at 2×.", _measure_roster, _draw_roster)
 	_add("Card icons", "Casts are solid, Shapers frame or point, Payoffs carry a position marker (pips and a caret). Each card: normal, then inverted.", _measure_icons, _draw_icons)
 	_add("Loop grammar", "Firing pulse, the link between a primed pair, a dud's quiet collapse and return tick, and a slot flip previewed before it fires.", _measure_grammar, _draw_grammar)
 	_add("Status markers", "Shape only, one ink color: they read in grayscale and as silhouettes. Shown at gameplay size and 2×.", _measure_status, _draw_status)
@@ -298,10 +298,26 @@ func _header(ci: Control) -> void:
 
 
 func _pose(kind: String, feet: Vector2, s: float, anim: String, t: float) -> Dictionary:
-	var p := {"kind": kind, "feet": feet, "lift": 0.0, "dir": Vector2.RIGHT, "anim": anim, "t": t, "s": s, "hs": 1.0}
+	var p := {"kind": kind, "feet": feet, "lift": 0.0, "dir": Vector2.RIGHT, "anim": anim, "t": t, "s": s, "hs": 1.0, "shadow": true}
+	if kind == "oneiroi":
+		p.card = "rain"
+		p.k = fmod(t, 1.5) / 1.5
 	if silhouette:
 		p.mono = _mono()
 	return p
+
+
+## Draw one cast member. The Oneiroi come as a swarm of three.
+func _draw_member(ci: CanvasItem, kind: String, feet: Vector2, s: float, anim: String, t: float) -> void:
+	if kind != "oneiroi":
+		art.draw(ci, _pose(kind, feet, s, anim, t))
+		return
+	for k in 3:
+		var off: Vector2 = [Vector2(0, 0), Vector2(-9, -5), Vector2(8, -9)][k]
+		var p := _pose(kind, feet + Vector2(off.x * s, 0), s, anim if k == 0 else "idle", t)
+		p.lift = -off.y * s
+		p.seed = k
+		art.draw(ci, p)
 
 
 func _shadow(ci: CanvasItem, feet: Vector2, r: float) -> void:
@@ -380,48 +396,49 @@ func _draw_cast(ci: Control) -> void:
 			var c: Array = CAST[i]
 			var feet := Vector2(PAD + step * (i + 0.5) - (6.0 * s if c[0] == "baku" else 0.0), base)
 			_shadow(ci, feet, 12.0 * s if c[0] != "baku" else 16.0 * s)
-			art.draw(ci, _pose(c[0], feet, s, "run" if fmod(t, 4.0) > 2.0 else "idle", t))
+			var anims: Array = Art.ANIMS[c[0]]
+			_draw_member(ci, c[0], feet, s, ("run" if anims.has("run") else "walk" if anims.has("walk") else "idle") if fmod(t, 4.0) > 2.0 else "idle", t)
 			if row == 0:
 				_txt(ci, Vector2(feet.x, base + 10), c[1], 11, _ink(), 0.5)
 				_txt(ci, Vector2(feet.x, base + 24), c[2], 10, _mute(), 0.5, 500)
 
 
-func _measure_proposals(w: float) -> float:
+func _measure_roster(w: float) -> float:
 	var h := 0.0
-	for p in Proposals.LIST:
-		h += maxf(118.0, _proposal_text_h(p, w - 220.0)) + 12.0
+	for p in Roster.LIST:
+		h += maxf(118.0, _roster_text_h(p, w - 220.0)) + 12.0
 	return h
 
 
-func _proposal_lines(p: Dictionary) -> Array:
-	return [["Exaggerated feature", p.feature], ["Silhouette", p.silhouette], ["Attack tell", p.tell], ["Bestiary behavior", p.behavior]]
+func _roster_lines(p: Dictionary) -> Array:
+	return [["Silhouette", p.silhouette], ["Attack tell", p.tell], ["Behavior", p.behavior]]
 
 
-func _proposal_text_h(p: Dictionary, tw: float) -> float:
+func _roster_text_h(p: Dictionary, tw: float) -> float:
 	var h := 22.0
-	for l in _proposal_lines(p):
+	for l in _roster_lines(p):
 		h += _wrap_h("%s: %s" % l, 12, tw) + 4.0
 	return h
 
 
-func _draw_proposals(ci: Control) -> void:
+func _draw_roster(ci: Control) -> void:
 	var w := ci.size.x - 2.0 * PAD
 	var t := _now()
 	var y := TOP
-	for p in Proposals.LIST:
+	for p in Roster.LIST:
 		var tw := w - 220.0
-		var h := maxf(118.0, _proposal_text_h(p, tw))
+		var h := maxf(118.0, _roster_text_h(p, tw))
 		_floor(ci, Rect2(PAD, y + 82, 200, 16))
 		for k in 2:
 			var feet := Vector2(PAD + 50 + k * 100, y + 92)
 			_shadow(ci, feet, 22.0 if p.kind == "old_hag" else 14.0)
-			art.draw(ci, _pose(p.kind, feet, 2.0, "tell" if k == 1 else "idle", t))
+			_draw_member(ci, p.kind, feet, 2.0, "tell" if k == 1 else "idle", t)
 		_txt(ci, Vector2(PAD + 50, y + 104), "idle", 10, _mute(), 0.5, 500)
 		_txt(ci, Vector2(PAD + 150, y + 104), "tell", 10, _mute(), 0.5, 500)
 		var tx := PAD + 220.0
-		_txt(ci, Vector2(tx, y), "%s  (replaces %s)" % [p.name, p.replaces], 14, _ink())
+		_txt(ci, Vector2(tx, y), "%s  ·  %s  (replaced the %s)" % [p.name, p.scale, p.replaces], 14, _ink())
 		var ty := y + 22.0
-		for l in _proposal_lines(p):
+		for l in _roster_lines(p):
 			ty += _wrap(ci, Vector2(tx, ty), "%s: %s" % l, 12, tw, _ink() if l[0] == "Attack tell" else _mute()) + 4.0
 		y += h + 12.0
 
@@ -471,7 +488,8 @@ func _draw_grammar(ci: Control) -> void:
 		rects.append(Rect2(PAD + i * (tw + 6.0), TOP + 16.0, tw, 56.0))
 	var active := floori(fmod(t * 1.25, n))
 	var phase := fmod(t * 1.25, 1.0)
-	var labels := ["primed (gold)", "its partner (linked)", "dud: collapse + tick", "slot flipped: preview", "firing pulse moves along"]
+	var flip_marked := fmod(t, 3.0) > 1.5
+	var labels := ["primed (gold)", "its partner (linked)", "dud: collapse + tick", "flip: marked, fires inverted" if flip_marked else "flip: targeted (pillow in flight)", "firing pulse moves along"]
 	for i in n:
 		var st := {"on": i == active, "pulse": (1.0 - phase) if i == active else 0.0}
 		if i == 0:
@@ -479,10 +497,13 @@ func _draw_grammar(ci: Control) -> void:
 		if i == 2:
 			st.dud = clampf(fmod(t, 2.2) / 0.9, 0.0, 1.0) if fmod(t, 2.2) < 0.9 else 0.0
 		if i == 3:
-			st.flip = true
+			if flip_marked:
+				st.flip = true
+			else:
+				st.flip_pending = 0.5 + 0.5 * sin(t * 9.0)
 		if silhouette:
 			ci.draw_rect(rects[i], _mono(), false, 2.0)
-			CardIcons.draw(ci, GRAMMAR[i], i == 3, rects[i].get_center(), 26.0, _mono(), 2.0)
+			CardIcons.draw(ci, GRAMMAR[i], i == 3 and flip_marked, rects[i].get_center(), 26.0, _mono(), 2.0)
 			if i == 3:
 				Glyphs.draw(ci, "slot_flipped", rects[i].position + Vector2(10, 12), 11.0, _mono(), _bg())
 		else:
@@ -515,9 +536,9 @@ func _draw_status(ci: Control) -> void:
 	_floor(ci, Rect2(PAD, y + 56, 220, 12))
 	var feet := Vector2(PAD + 60, y + 62)
 	_shadow(ci, feet, 13.0)
-	var pose := _pose("charger", feet, 1.0, "run", t)
+	var pose := _pose("mare", feet, 1.0, "run", t)
 	art.draw(ci, pose)
-	var head := feet - Vector2(0, Art.top("charger", pose))
+	var head := feet - Vector2(0, Art.top("mare", pose))
 	var st := ["soaked", "lit", "chilled"]
 	for i in st.size():
 		Glyphs.draw(ci, st[i], head + Vector2((i - 1) * 14.0, -9.5), 11.0, ink, back)

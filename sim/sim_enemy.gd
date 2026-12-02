@@ -2,7 +2,7 @@
 class_name SimEnemy
 extends RefCounted
 
-var type := "wisp"
+var type := "mare"
 var x := 0.0
 var y := 0.0
 var r := 12.0
@@ -11,18 +11,23 @@ var col: Color = ArtPalette.c("enemy_body")
 var hp := 18.0
 var max_hp := 18.0
 var flash := 0.0
-## Charger state machine: chase, wind, dash, rest
-var st := "chase"
+## Every attack is: move -> tell (anticipation, marked) -> act -> rest (recovery).
+var st := "move"
+## Seconds left in the current tell / act / rest.
 var wt := 0.0
+## Attack direction, fixed when the tell starts (Mare's charge, Alp's cone).
 var lx := 0.0
 var ly := 0.0
-## Shusher silence charge
-var sh := 0.0
-## Snorer fuse
-var life := 7.0
+## Attack point, fixed when the tell starts (Old Hag's circle).
+var ax := 0.0
+var ay := 0.0
+## Oneiroi: the Cast it copied when its wind-up began ("" = none yet: a plain shard).
+var copy := ""
+## Makura-gaeshi: the Loop slot its pillow will flip (-1 = none). Shown on the strip.
+var slot := -1
 ## Wander angle
 var wa := 0.0
-## Starer shot cooldown
+## Attack cooldown
 var cd := 2.0
 # statuses (seconds left)
 var wet := 0.0

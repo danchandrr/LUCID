@@ -20,7 +20,7 @@ func arena(seed_in := 1, statuses := true) -> World:
 	# A cluster of enemies in front of the Sleeper, some already soaked/frozen/airborne,
 	# so every card has something to work on.
 	for i in 6:
-		var e := w.spawn("wisp", Vector2(w.P.x + 60 + i * 20, w.P.y + (20 if i % 2 else -20)))
+		var e := w.spawn("mare", Vector2(w.P.x + 60 + i * 20, w.P.y + (20 if i % 2 else -20)))
 		if statuses:
 			if i == 1: e.wet = 2.0
 			if i == 2: e.fr = 1.0
@@ -193,13 +193,13 @@ func test_heavyfoot_lasts_until_the_loop_ends() -> void:
 # ---------------- Dec 2: fallback effects ----------------
 func test_freefall_with_nothing_airborne_slams_around_the_sleeper() -> void:
 	var w := arena(1, false)
-	var near := w.spawn("wisp", Vector2(w.P.x + 30, w.P.y))
+	var near := w.spawn("mare", Vector2(w.P.x + 30, w.P.y))
 	var hp := near.hp
 	w.do_card(card_event("freefall", false))
 	assert_almost_eq(hp - near.hp, 8.0, 0.001)
 	# Weaker than the real slam (25 to each airborne enemy).
 	var w2 := arena(1, false)
-	var e2 := w2.spawn("wisp", Vector2(w2.P.x + 30, w2.P.y))
+	var e2 := w2.spawn("mare", Vector2(w2.P.x + 30, w2.P.y))
 	e2.air = 1.0
 	var hp2 := e2.hp
 	w2.do_card(card_event("freefall", false))
@@ -208,7 +208,7 @@ func test_freefall_with_nothing_airborne_slams_around_the_sleeper() -> void:
 
 func test_inverted_rain_with_nothing_soaked_makes_a_steam_puff() -> void:
 	var w := arena(1, false)
-	var near := w.spawn("wisp", Vector2(w.P.x + 40, w.P.y))
+	var near := w.spawn("mare", Vector2(w.P.x + 40, w.P.y))
 	var hp := near.hp
 	w.do_card(card_event("rain", true))
 	assert_almost_eq(hp - near.hp, 5.0, 0.001)
@@ -217,7 +217,7 @@ func test_inverted_rain_with_nothing_soaked_makes_a_steam_puff() -> void:
 
 func test_inverted_frost_with_nothing_frozen_makes_a_cold_burst() -> void:
 	var w := arena(1, false)
-	var near := w.spawn("wisp", Vector2(w.P.x + 50, w.P.y))
+	var near := w.spawn("mare", Vector2(w.P.x + 50, w.P.y))
 	var hp := near.hp
 	w.do_card(card_event("frost", true))
 	assert_almost_eq(hp - near.hp, 6.0, 0.001)

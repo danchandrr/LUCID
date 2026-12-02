@@ -69,7 +69,10 @@ func _draw() -> void:
 	draw_rect(Rect2(0, 0, W, FL), ArtPalette.c("floor_line", 0.35), false, 2.0)
 
 	for z in w.zones:
-		draw_circle(Vector2(z.x, z.y), z.r, ArtPalette.c(ZONE_ROLE[z.type], minf(1.0, z.t / z.max + 0.3) * 0.3))
+		if z.type == "hag_circle":
+			_draw_hag_circle(z, t)
+		else:
+			draw_circle(Vector2(z.x, z.y), z.r, ArtPalette.c(ZONE_ROLE[z.type], minf(1.0, z.t / z.max + 0.3) * 0.3))
 	for h in w.haz:
 		match h.type:
 			"tooth":
@@ -94,23 +97,28 @@ func _draw() -> void:
 	for l in w.lines:
 		draw_line(Vector2(l.x1, l.y1), Vector2(l.x2, l.y2), _a(l.col, l.t / 0.4), 3.0)
 	for p in w.pianos:
-		_dashed_circle(Vector2(p.x, p.y), p.r, 5.0, ArtPalette.c("threat", 0.8))
+		draw_circle(Vector2(p.x, p.y), p.r, ArtPalette.c(TELL_FILL, 0.12))
+		_dashed_circle(Vector2(p.x, p.y), p.r, 5.0, ArtPalette.c(TELL_EDGE, 0.8)) # not red alone
 	# telegraphs live on the ground, where they'll hit
 	for e: SimEnemy in w.enemies:
-		if e.ban > 0.0:
-			continue
-		if e.type == "charger" and e.st == "wind":
-			draw_line(Vector2(e.x, e.y), Vector2(e.x, e.y) + Vector2(e.lx, e.ly) * 150.0, ArtPalette.c("threat", 0.35), e.r * 1.6)
+		if e.ban <= 0.0:
+			_draw_telegraph(e, t)
 	# contact shadows = the collision circle on the ground
 	var sh := ArtPalette.c("shadow", 0.5)
 	for e: SimEnemy in w.enemies:
-		if e.ban <= 0.0:
+		if e.ban > 0.0:
+			continue
+		if e.type == "mare":
+			_draw_mare_shadow(e, P)
+		if e.type != "oneiroi":
 			draw_circle(Vector2(e.x, e.y), e.r, ArtPalette.c("shadow", 0.3) if e.air > 0.0 else sh)
+		else:
+			draw_circle(Vector2(e.x, e.y), e.r * 0.7, ArtPalette.c("shadow", 0.25)) # they hover
 	for a in w.allies:
 		draw_circle(Vector2(a.x, a.y), 6.0 if a.type == "fairy" else (24.0 if a.type == "giant" else 11.0), ArtPalette.c("shadow", 0.35))
 	draw_circle(Vector2(P.x, P.y), P.r, ArtPalette.c("shadow", 0.5 * (0.4 if P.hidden > 0.0 else 1.0)))
 	for q in w.eproj:
-		draw_circle(Vector2(q.x, q.y), 4.0, ArtPalette.c("shadow", 0.3))
+		draw_circle(Vector2(q.x, q.y), q.get("r", 4.0), ArtPalette.c("shadow", 0.3))
 	for q in w.proj:
 		draw_circle(Vector2(q.x, q.y), maxf(2.5, q.r * 0.8), ArtPalette.c("shadow", 0.25))
 	if P.shield > 0:
@@ -185,20 +193,35 @@ func _draw_sleeper(P: SimPlayer, t: float) -> void:
 	art.draw(self, pose)
 
 
+## Which animation an enemy's state plays (Art.ANIMS lists each kind's set).
+static func anim_of(e: SimEnemy) -> String:
+	if e.flash > 0.0:
+		return "hit"
+	match e.st:
+		"tell":
+			return "tell"
+		"act":
+			return {"mare": "charge", "alp": "press"}.get(e.type, "idle")
+		"rest":
+			return {"alp": "recover", "old_hag": "hold", "makura_gaeshi": "throw"}.get(e.type, "idle")
+	if e.type == "mare":
+		return "run"
+	return "idle"
+
+
 func _draw_enemy(e: SimEnemy, P: SimPlayer, t: float) -> void:
 	var lift := 14.0 if e.air > 0.0 else 0.0
 	var to_p := Vector2(P.x - e.x, P.y - e.y).normalized()
-	var anim := "hit" if e.flash > 0.0 else ("windup" if e.st == "wind" else ("dash" if e.st == "dash" else "run"))
-	if e.type == "starer" and e.cd < 0.5:
-		anim = "cast"
-	var pose := _pose(e.type, Vector2(e.x, e.y), lift, to_p, anim, t)
-	var blink := (e.type == "snorer" and e.life < 2.0 and sin(t * 20.0) > 0.0)
-	pose.hit = e.flash > 0.0 or blink
+	if e.st != "move" and Vector2(e.lx, e.ly) != Vector2.ZERO and (e.type == "mare" or e.type == "alp"):
+		to_p = Vector2(e.lx, e.ly) # face the committed lane / cone
+	var pose := _pose(e.type, Vector2(e.x, e.y), lift, to_p, anim_of(e), t)
+	pose.hit = e.flash > 0.0
 	pose.frozen = e.fr > 0.0
+	if e.type == "oneiroi":
+		pose.card = e.copy
+		pose.k = 1.0 - e.wt / World.FOE.oneiroi_tell if e.st == "tell" else 0.0
 	art.draw(self, pose)
 	var head := (pose.feet as Vector2) - Vector2(0, Art.top(e.type, pose))
-	if e.type == "shusher" and e.sh > 0.0:
-		draw_arc(head + Vector2(0, -4), 7.0, -PI / 2.0, -PI / 2.0 + TAU * minf(1.0, e.sh), 20, ArtPalette.c("fx_shush"), 3.0)
 	var st := Glyphs.of_enemy(e)
 	for i in st.size():
 		var c := head + Vector2((i - (st.size() - 1) / 2.0) * (MARKER + 3.0), -MARKER / 2.0 - 4.0)
@@ -261,8 +284,117 @@ func _draw_piano(p: Dictionary) -> void:
 
 func _draw_eproj(q: Dictionary) -> void:
 	var c := view.point(Vector2(q.x, q.y), 10.0)
-	draw_circle(c, 6.0, ArtPalette.c("threat"))
-	draw_circle(c, 2.5, ArtPalette.c("enemy_glint"))
+	match q.get("kind", ""):
+		"pillow":
+			# a spinning square pillow carrying the flip mark
+			var a := Time.get_ticks_msec() / 1000.0 * 9.0
+			var pts := PackedVector2Array()
+			for k in 4:
+				pts.append(c + Vector2(8.0, 0).rotated(a + k * TAU / 4.0))
+			draw_colored_polygon(pts, ArtPalette.c("enemy_glint"))
+			pts.append(pts[0])
+			draw_polyline(pts, ArtPalette.c("loop_flip"), 2.0, true)
+			Glyphs.draw(self, "slot_flipped", c + Vector2(0, -15), 10.0, ArtPalette.c("loop_flip"), ArtPalette.c("shadow"))
+		"mimic":
+			# a small copy of the player's last Cast, in threat color
+			draw_circle(c, 7.0, ArtPalette.c("threat", 0.85))
+			draw_arc(c, 7.5, 0, TAU, 16, ArtPalette.c(TELL_EDGE, 0.9), 1.5) # bright edge, not red alone
+			if q.card != "":
+				CardIcons.draw(self, q.card, false, c, 9.0, ArtPalette.c("shadow"), 1.2)
+			else:
+				draw_circle(c, 2.5, ArtPalette.c("enemy_glint"))
+		_:
+			draw_circle(c, 6.0, ArtPalette.c("threat"))
+			draw_circle(c, 2.5, ArtPalette.c("enemy_glint"))
+
+
+# ---------------- enemy telegraphs (ground pass) ----------------
+## Attack markers never rely on red alone (Dec 2 value check): every marker has a bright edge
+## (TELL_EDGE) plus a shape cue (chevrons, a fill that grows toward impact, a stitching ring),
+## so it survives grayscale and red-blindness. Red (threat) is the fill.
+const TELL_EDGE := "fx_text"
+const TELL_FILL := "threat"
+
+
+## Every attack marks where it will land before it lands.
+func _draw_telegraph(e: SimEnemy, t: float) -> void:
+	var o := Vector2(e.x, e.y)
+	var dir := Vector2(e.lx, e.ly)
+	var blink := 0.65 + 0.35 * sin(t * 18.0)
+	match e.type:
+		"mare":
+			if e.st == "tell":
+				# the lane of the straight charge: chevrons march along it as the reins pull taut
+				var k: float = 1.0 - e.wt / World.FOE.mare_tell
+				var length: float = World.FOE.mare_speed * World.FOE.mare_charge
+				var n := dir.orthogonal() * e.r
+				var lane := PackedVector2Array([o + n, o + n + dir * length, o - n + dir * length, o - n])
+				draw_colored_polygon(lane, ArtPalette.c(TELL_FILL, 0.15 + 0.3 * k))
+				lane.append(lane[0])
+				draw_polyline(lane, ArtPalette.c(TELL_EDGE, 0.75 * blink), 2.0, true)
+				var steps := 5
+				for i in steps:
+					if float(i) / steps > k:
+						break
+					var c := o + dir * (length * (i + 0.6) / steps)
+					var h := dir.orthogonal() * e.r * 0.7
+					draw_polyline(PackedVector2Array([c - dir * 7.0 + h, c, c - dir * 7.0 - h]), ArtPalette.c(TELL_EDGE, 0.9), 2.5, true)
+		"alp":
+			if e.st == "tell" or e.st == "act":
+				# the narrow cone, filling from the Alp toward its tip as the hand rises
+				var k: float = 1.0 if e.st == "act" else 1.0 - e.wt / World.FOE.alp_tell
+				var pts := _cone(o, dir, World.FOE.alp_cone_len, World.FOE.alp_cone_half)
+				draw_colored_polygon(pts, ArtPalette.c(TELL_FILL, 0.55 if e.st == "act" else 0.12))
+				var fill := _cone(o, dir, World.FOE.alp_cone_len * k, World.FOE.alp_cone_half)
+				draw_colored_polygon(fill, ArtPalette.c(TELL_FILL, 0.3))
+				pts.append(pts[0])
+				draw_polyline(pts, ArtPalette.c(TELL_EDGE, 0.8 * blink), 2.0, true)
+				# the fill's leading edge: a bright arc that reaches the tip at impact
+				var r: float = World.FOE.alp_cone_len * k
+				var a0 := dir.angle()
+				draw_arc(o, maxf(1.0, r), a0 - World.FOE.alp_cone_half, a0 + World.FOE.alp_cone_half, 8, ArtPalette.c(TELL_EDGE, 0.9), 3.0)
+		"old_hag":
+			if e.st == "tell":
+				# the circle stitches itself around where you stood: a bright, pulsing ring
+				var k: float = 1.0 - e.wt / World.FOE.hag_tell
+				var c := Vector2(e.ax, e.ay)
+				draw_circle(c, World.FOE.hag_r, ArtPalette.c(TELL_FILL, 0.1 + 0.15 * k))
+				draw_arc(c, World.FOE.hag_r, -PI / 2.0, -PI / 2.0 + TAU * k, 48, ArtPalette.c(TELL_EDGE, 0.9 * blink), 3.0)
+				draw_line(o, c, ArtPalette.c("enemy_smoke", 0.6), 1.5)
+
+
+func _cone(o: Vector2, dir: Vector2, length: float, half: float) -> PackedVector2Array:
+	var pts := PackedVector2Array([o])
+	for k in 9:
+		pts.append(o + dir.rotated(lerpf(-half, half, k / 8.0)) * maxf(1.0, length))
+	return pts
+
+
+## The Old Hag's shadow circle: slows walking until its center knot is struck.
+func _draw_hag_circle(z: Dictionary, t: float) -> void:
+	var c := Vector2(z.x, z.y)
+	var fade := minf(1.0, z.t / 1.0)
+	draw_circle(c, z.r, ArtPalette.c("fx_shadow", 0.42 * fade))
+	_dashed_circle(c, z.r, 6.0, ArtPalette.c(TELL_EDGE, 0.55 * fade)) # not red alone
+	# spun threads running into the knot
+	for k in 6:
+		var a := t * 0.8 + k * TAU / 6.0
+		draw_line(c + Vector2(z.r, 0).rotated(a), c + Vector2(z.r * 0.25, 0).rotated(a + 0.9), ArtPalette.c("enemy_smoke", 0.55 * fade), 1.5)
+
+
+## The Mare straddles its own stretched shadow: part of its silhouette, drawn on the ground.
+func _draw_mare_shadow(e: SimEnemy, P: SimPlayer) -> void:
+	var d := Vector2(e.lx, e.ly) if e.st != "move" else Vector2(P.x - e.x, P.y - e.y).normalized()
+	if d == Vector2.ZERO:
+		d = Vector2.RIGHT
+	var c := Vector2(e.x, e.y) - d * 14.0
+	var n := d.orthogonal()
+	var pts := PackedVector2Array()
+	for k in 16:
+		var a := TAU * k / 16.0
+		var along := cos(a) * (30.0 if cos(a) < 0.0 else 22.0)
+		pts.append(c + d * along + n * sin(a) * 8.0)
+	draw_colored_polygon(pts, ArtPalette.c("shadow", 0.55))
 
 
 func _draw_proj(p: Dictionary, t: float) -> void:

@@ -93,18 +93,78 @@ func test_enemy_statuses_map_to_markers() -> void:
 
 func test_relative_scale() -> void:
 	assert_almost_eq(Art.HEIGHT.baku / Art.HEIGHT.sleeper, 0.65, 0.001)
+	# CLAUDE.md roster scales, relative to the Sleeper
+	var want := {"mare": 1.1, "oneiroi": 0.4, "alp": 0.8, "old_hag": 1.0, "makura_gaeshi": 0.5}
+	for kind in want:
+		assert_almost_eq(Art.HEIGHT[kind] / Art.SLEEPER_H, want[kind], 0.001, kind)
 	var art := Art.new()
 	for kind in Art.ANIMS:
 		assert_true(art.painters.has(kind), "%s has a painter" % kind)
 		assert_true(Art.HEIGHT.has(kind), "%s has a height" % kind)
 
 
-func test_proposals_cover_the_mapped_roster() -> void:
+func test_every_enemy_in_the_sim_has_art_and_the_placeholders_are_gone() -> void:
+	for type in World.TYPES:
+		assert_true(Art.ANIMS.has(type), "%s is drawn" % type)
+	for old in ["wisp", "charger", "shusher", "snorer", "starer"]:
+		assert_false(World.TYPES.has(old), old)
+		assert_false(Art.ANIMS.has(old), old)
+
+
+func test_every_enemy_state_plays_a_listed_animation() -> void:
+	for type in World.TYPES:
+		if type == "knot":
+			continue # it never attacks
+		for st in ["move", "tell", "act", "rest"]:
+			var e := SimEnemy.new()
+			e.type = type
+			e.st = st
+			assert_has(Art.ANIMS[type], WorldView.anim_of(e), "%s %s" % [type, st])
+
+
+static func _lum(c: Color) -> float:
+	return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b
+
+
+func test_attack_markers_do_not_rely_on_red_alone() -> void:
+	# Dec 2 value check: in grayscale a red marker almost vanishes on the mid-value floor.
+	var floor_l := _lum(ArtPalette.c("floor"))
+	var edge := ArtPalette.c(WorldView.TELL_EDGE)
+	assert_lt(absf(_lum(ArtPalette.c(WorldView.TELL_FILL)) - floor_l), 0.15, "red alone really is too close to the floor")
+	assert_gt(absf(_lum(edge) - floor_l), 0.35, "the marker edge stands out in grayscale")
+	assert_lt(edge.s, 0.3, "and isn't another red")
+	# every enemy telegraph draws that edge
+	var src := FileAccess.get_file_as_string("res://game/world_view.gd")
+	var body := src.get_slice("func _draw_telegraph", 1).get_slice("\nfunc ", 0)
+	for kind in ["\"mare\":", "\"alp\":", "\"old_hag\":"]:
+		var branch := body.get_slice(kind, 1).get_slice("\n\t\t\"", 0)
+		assert_string_contains(branch, "TELL_EDGE", kind)
+
+
+func test_no_decorative_red_on_the_roster() -> void:
+	# Crimson is reserved for attacks and hazards. Roster painters use "threat" only on a tell.
+	var src := FileAccess.get_file_as_string("res://game/art/art.gd").get_slice("the Phase 2 roster (approved looks)", 1)
+	assert_false(src.contains("enemy_accent"), "no bruised-red accents on enemy bodies")
+	var tell_indent := -1 # indent of the enclosing "if tell" block, -1 when outside one
+	for line: String in src.split("\n"):
+		if line.strip_edges() == "":
+			continue
+		var indent := line.length() - line.lstrip("\t").length()
+		if tell_indent >= 0 and indent <= tell_indent:
+			tell_indent = -1
+		if line.strip_edges().begins_with("if tell"):
+			tell_indent = indent
+		if line.contains("\"threat\""):
+			assert_true(tell_indent >= 0 or line.contains("if tell"), "threat color only on a tell: " + line.strip_edges())
+
+
+func test_roster_page_covers_the_mapped_roster() -> void:
 	var map := {"Charger": "mare", "Wisp": "oneiroi", "Starer": "alp", "Snorer": "old_hag", "Shusher": "makura_gaeshi"}
-	assert_eq(Proposals.LIST.size(), 5)
-	for p in Proposals.LIST:
+	assert_eq(Roster.LIST.size(), 5)
+	for p in Roster.LIST:
 		assert_eq(map[p.replaces], p.kind)
-		for k in ["feature", "silhouette", "tell", "behavior"]:
+		assert_true(World.TYPES.has(p.kind), "%s is in combat" % p.name)
+		for k in ["silhouette", "tell", "behavior", "scale"]:
 			assert_ne(str(p.get(k, "")), "", "%s has %s" % [p.name, k])
 
 

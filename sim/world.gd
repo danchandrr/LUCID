@@ -23,13 +23,27 @@ const TUNING := {
 const START_LOOP := ["rain", "frost", "moth_swarm", "avalanche"]
 const START_POCKET := ["lamp", "updraft", "falling_piano"]
 
+## The Phase 2 roster (CLAUDE.md, "Cast and Phase 2 roster"). "knot" is the Old Hag's circle center.
 const TYPES := {
-	"wisp": {"hp": 18.0, "sp": 72.0, "r": 12.0, "role": "enemy_smoke"},
-	"charger": {"hp": 26.0, "sp": 55.0, "r": 13.0, "role": "enemy_accent"},
-	"shusher": {"hp": 30.0, "sp": 48.0, "r": 13.0, "role": "enemy_cloth"},
-	"snorer": {"hp": 14.0, "sp": 34.0, "r": 12.0, "role": "enemy_glint"},
-	"starer": {"hp": 22.0, "sp": 50.0, "r": 13.0, "role": "enemy_body"},
+	"mare": {"hp": 26.0, "sp": 55.0, "r": 14.0, "role": "enemy_body"},
+	"oneiroi": {"hp": 7.0, "sp": 70.0, "r": 7.0, "role": "enemy_glint"},
+	"alp": {"hp": 34.0, "sp": 40.0, "r": 15.0, "role": "enemy_cloth"},
+	"old_hag": {"hp": 30.0, "sp": 45.0, "r": 13.0, "role": "enemy_smoke"},
+	"makura_gaeshi": {"hp": 20.0, "sp": 50.0, "r": 10.0, "role": "enemy_glint"},
+	"knot": {"hp": 1.0, "sp": 0.0, "r": 9.0, "role": "enemy_glint"},
 }
+
+## Enemy timings. Every attack has a tell (anticipation, marked on the ground or the Loop strip)
+## long enough to step or dash out of: no unavoidable damage.
+const FOE := {
+	"mare_range": 175.0, "mare_tell": 0.7, "mare_charge": 0.35, "mare_speed": 430.0, "mare_rest": 0.8,
+	"oneiroi_hover": 150.0, "oneiroi_tell": 0.9, "oneiroi_cd": 4.0, "oneiroi_shot": 120.0, "oneiroi_group": 3,
+	"alp_range": 140.0, "alp_tell": 1.0, "alp_cone_len": 170.0, "alp_cone_half": 0.25, "alp_rest": 1.2, "alp_recover_dmg": 1.5,
+	"hag_range": 130.0, "hag_tell": 0.9, "hag_r": 85.0, "hag_slow": 0.55, "hag_circle_t": 10.0, "hag_rest": 1.0,
+	"makura_tell": 1.0, "makura_cd": 4.5, "makura_pillow": 190.0,
+}
+## These never deal contact damage.
+const NO_CONTACT := ["oneiroi", "knot"]
 
 var W := 844.0
 var H := 390.0
@@ -62,6 +76,8 @@ var last_trail: Array = []
 
 ## { target: SimEnemy or null, point: Vector2, affected: Array }
 var prev_cast = null
+## Id of the last Cast card the player fired (the Oneiroi copy it). "" = none yet.
+var last_cast := ""
 var origin = null      # Vector2 or null
 var origin_t := false
 var refl = null        # Vector2 or null
@@ -114,7 +130,7 @@ func reset() -> void:
 	zones = []; pianos = []; rings = []; parts = []; pops = []; ui_events = []
 	doors = []; lines = []; allies = []; queue = []; spawn_q = []
 	trail = []; last_trail = []
-	prev_cast = null; origin = null; origin_t = false; refl = null
+	prev_cast = null; last_cast = ""; origin = null; origin_t = false; refl = null
 	luc = TUNING.lucidity_start; slow = false; wave = 0; between = -1.0
 	forms = {}; shake = 0.0; flash = 0.0; time = 0.0; reward = null
 
@@ -204,6 +220,10 @@ func hurt(e: SimEnemy, d: float, area := false) -> void:
 	if area and e.wet > 0.0:
 		d *= 1.5
 		e.wet = 0.0
+	if area and e.type == "oneiroi":
+		d = maxf(d, e.hp) # area damage clears the swarm
+	if e.type == "alp" and e.st == "rest":
+		d *= FOE.alp_recover_dmg # punish its recovery
 	e.hp -= d
 	e.flash = 0.1
 	pop(e.x + rnd(-6, 6), e.y - e.r - 6.0 - (14.0 if e.air > 0.0 else 0.0), str(roundi(d)), ArtPalette.c("fx_text"))
@@ -217,15 +237,10 @@ func kill(e: SimEnemy) -> void:
 	e.dead = true
 	luc = minf(100.0, luc + TUNING.lucidity_per_kill)
 	part(e.x, e.y, e.col, 120.0, 10)
-	if e.type == "snorer":
-		explode(e)
-
-
-func explode(e: SimEnemy) -> void:
-	ring(e.x, e.y, 85.0, 25.0, ArtPalette.c("threat"))
-	if dist(e, P) < 85.0 + P.r:
-		hit_player()
-	shake = 0.25
+	if e.type == "knot":
+		# Striking the knot unravels the Old Hag's circle.
+		zones = zones.filter(func(z): return z.get("knot") != e)
+		rings.append({"x": e.x, "y": e.y, "r": FOE.hag_r, "t": 0.35, "col": ArtPalette.c("enemy_smoke")})
 
 
 func ring(x: float, y: float, r: float, dmg: float, col: Color) -> Array:
@@ -342,6 +357,8 @@ func handle(ev: Dictionary) -> void:
 			pop(P.x, P.y - 26, db.card(ev.card).name + "…", ArtPalette.c("fx_dreamform"))
 		"silenced":
 			pop(P.x, P.y - 28, db.card(ev.card).name + " silenced", ArtPalette.c("fx_shush"))
+		"flipped":
+			pop(P.x, P.y - 28, db.card(ev.card).name + " flipped", ArtPalette.c("loop_flip"))
 		"dud":
 			ui_events.append({"type": "dud", "slot": ev.slot, "primed_slot": ev.primed_slot, "t": 0.9})
 			if ev.refund > 0.0:
@@ -384,6 +401,8 @@ func do_card(ev: Dictionary) -> void:
 	if ev.kind == "cast":
 		assert(fx.casts.has(id), "No Cast behavior registered for %s" % id)
 		var o := take_origin(id)
+		if not ev.echo:
+			last_cast = id
 		var res = fx.casts[id].call(self, inv, k, o)
 		if res != null:
 			prev_cast = res
@@ -401,18 +420,30 @@ func start_wave() -> void:
 	var cnt := 4 + n * 2
 	spawn_q = []
 	for k in cnt:
-		var t := "wisp"
+		var t := "mare"
 		var r := rng.next()
-		if n == 2:
-			t = "charger" if k < 2 else ("starer" if k < 3 else "wisp")
-		elif n >= 3:
-			if r < 0.3: t = "wisp"
-			elif r < 0.5: t = "charger"
-			elif r < 0.65: t = "shusher"
-			elif r < 0.82: t = "snorer"
-			else: t = "starer"
+		if n == 1:
+			# Wave 1 teaches the two ground tells: the Mare's lane and the Alp's cone.
+			t = "alp" if k == 3 or k == 5 else "mare"
+		elif n == 2:
+			# Wave 2 introduces the rest, one at a time.
+			t = ["mare", "oneiroi", "mare", "makura_gaeshi", "alp", "old_hag", "mare", "oneiroi"][k % 8]
+		else:
+			if r < 0.3: t = "mare"
+			elif r < 0.48: t = "oneiroi"
+			elif r < 0.66: t = "alp"
+			elif r < 0.82: t = "old_hag"
+			else: t = "makura_gaeshi"
 		spawn_q.append({"t": k * 0.45, "type": t})
 	between = -1.0
+
+
+## One wave entry. The Oneiroi arrive as a small swarm from one side.
+func spawn_entry(type: String) -> void:
+	var lead := spawn(type)
+	if type == "oneiroi":
+		for k in FOE.oneiroi_group - 1:
+			spawn(type, Vector2(lead.x + rnd(-18, 18), lead.y + rnd(-18, 18)))
 
 
 func spawn(type: String, at_pos = null) -> SimEnemy:
@@ -431,11 +462,11 @@ func spawn(type: String, at_pos = null) -> SimEnemy:
 	if at_pos != null:
 		x = at_pos.x
 		y = at_pos.y
-	var hp: float = roundf(T.hp * (1.0 + 0.12 * (maxi(1, wave) - 1)))
+	var hp: float = T.hp if type == "knot" else roundf(T.hp * (1.0 + 0.12 * (maxi(1, wave) - 1)))
 	var e := SimEnemy.new()
 	e.type = type; e.x = x; e.y = y; e.r = T.r; e.sp = T.sp; e.col = ArtPalette.c(T.role)
 	e.hp = hp; e.max_hp = hp
-	e.life = rnd(6, 9); e.wa = rnd(0, 6.28); e.cd = rnd(1.5, 2.5)
+	e.wa = rnd(0, 6.28); e.cd = rnd(1.5, 2.5)
 	enemies.append(e)
 	return e
 
@@ -502,7 +533,7 @@ func update(rdt: float, mv: Vector2) -> void:
 		for s in spawn_q:
 			s.t -= dt
 		while not spawn_q.is_empty() and spawn_q[0].t <= 0.0:
-			spawn(spawn_q.pop_front().type)
+			spawn_entry(spawn_q.pop_front().type)
 
 	for ev in loop.tick(dt):
 		handle(ev)
@@ -521,6 +552,8 @@ func update(rdt: float, mv: Vector2) -> void:
 		sp = TUNING.dash_speed; dx = P.fx; dy = P.fy
 	elif P.lurch > 0.0:
 		sp = TUNING.lurch_speed; dx = P.lx; dy = P.ly
+	elif in_hag_circle(P):
+		sp *= FOE.hag_slow # walking only: a dash still carries you out
 	P.x = clamp_x(P.x + dx * sp * dt)
 	P.y = clamp_y(P.y + dy * sp * dt)
 	if P.dt > 0.0:
@@ -583,6 +616,37 @@ func update(rdt: float, mv: Vector2) -> void:
 			show_reward()
 
 
+## Is this point inside an Old Hag's shadow circle?
+func in_hag_circle(pt) -> bool:
+	for z in zones:
+		if z.type == "hag_circle" and Vector2(pt.x - z.x, pt.y - z.y).length() < z.r:
+			return true
+	return false
+
+
+## Loop slots a Makura-gaeshi is about to flip: its target during the tell and while the pillow
+## flies. The HUD previews these on the strip before anything happens.
+func flip_targets() -> Array:
+	var out: Array = []
+	for e in enemies:
+		if e.type == "makura_gaeshi" and live(e) and e.st == "tell" and e.slot >= 0 and not out.has(e.slot):
+			out.append(e.slot)
+	for q in eproj:
+		if q.get("kind", "") == "pillow" and q.t > 0.0 and not out.has(q.slot):
+			out.append(q.slot)
+	return out
+
+
+## Is pt inside a cone from o along unit dir? pad widens it (the target's radius).
+static func in_cone(o: Vector2, dir: Vector2, length: float, half: float, pt: Vector2, pad := 0.0) -> bool:
+	var v := pt - o
+	var along := v.dot(dir)
+	if along < -pad or along > length + pad:
+		return false
+	var perp := absf(v.cross(dir))
+	return perp <= maxf(0.0, along) * tan(half) + pad
+
+
 ## Pops float in real time, even while the game is paused on a menu.
 func update_pops(rdt: float) -> void:
 	var keep: Array = []
@@ -630,9 +694,16 @@ func _update_enemies(dt: float) -> void:
 			s *= 0.5
 		if e.heavy:
 			s *= 0.3
+		if e.type == "knot":
+			# The knot doesn't move or bite. It unravels with its circle.
+			if not zones.any(func(z): return z.get("knot") == e):
+				e.dead = true
+			continue
 		if immob(e):
-			if e.type == "charger" and e.st != "chase":
-				e.st = "chase"
+			# Freezing, lifting, pinning or stunning an enemy cancels its attack.
+			if e.st != "move":
+				e.st = "move"
+				e.slot = -1
 			continue
 		var in_ice := false
 		for z in zones:
@@ -660,58 +731,23 @@ func _update_enemies(dt: float) -> void:
 			for o in enemies:
 				if o != e and live(o) and dist(o, e) < o.r + e.r and e.oc <= time:
 					hurt(o, 8.0); hurt(e, 8.0); e.oc = time + 0.5
-		elif e.type == "charger":
-			if e.st == "chase":
-				e.x += ux * s * dt; e.y += uy * s * dt
-				if tg != null and d < 175.0:
-					e.st = "wind"; e.wt = 0.7; e.lx = ux; e.ly = uy
-			elif e.st == "wind":
-				e.wt -= dt
-				if e.wt <= 0.0:
-					e.st = "dash"; e.wt = 0.35
-			elif e.st == "dash":
-				e.wt -= dt
-				e.x += e.lx * 430.0 * (s / e.sp) * dt; e.y += e.ly * 430.0 * (s / e.sp) * dt
-				if e.wt <= 0.0:
-					e.st = "rest"; e.wt = 0.8
-			else:
-				e.wt -= dt
-				if e.wt <= 0.0:
-					e.st = "chase"
-		elif e.type == "shusher":
-			if d > 62.0:
-				e.x += ux * s * dt; e.y += uy * s * dt
-			if tg == P and d < 80.0:
-				e.sh += dt
-				if e.sh > 1.0 and not loop.silenced:
-					loop.silence_next()
-					e.sh = -2.0
-					pop(e.x, e.y - 20, "shh!", ArtPalette.c("fx_shush"))
-			else:
-				e.sh = maxf(0.0, e.sh - dt)
-		elif e.type == "snorer":
-			e.wa += rnd(-1.5, 1.5) * dt
-			e.x += cos(e.wa) * s * dt; e.y += sin(e.wa) * s * dt
-			e.life -= dt
-			if dist(e, P) < e.r + P.r + 2.0 or e.life <= 0.0:
-				kill(e)
-				if phase != "play":
-					return
-				continue
-		elif e.type == "starer":
-			if d < 170.0:
-				e.x -= ux * s * dt; e.y -= uy * s * dt
-			elif d > 230.0:
-				e.x += ux * s * dt; e.y += uy * s * dt
-			e.cd -= dt
-			if e.cd <= 0.0:
-				e.cd = 2.4
-				if tg != null:
-					eproj.append({"x": e.x, "y": e.y, "vx": ux * 150.0, "vy": uy * 150.0, "t": 4.0})
+		elif e.type == "mare":
+			_mare(e, s, ux, uy, d, tg != null, dt)
+		elif e.type == "oneiroi":
+			_oneiroi(e, s, ux, uy, d, tg == P, dt)
+		elif e.type == "alp":
+			_alp(e, s, ux, uy, d, tg != null, dt)
+		elif e.type == "old_hag":
+			_old_hag(e, s, ux, uy, d, tg == P, dt)
+		elif e.type == "makura_gaeshi":
+			_makura(e, s, ux, uy, d, tg == P, dt)
 		else:
 			e.x += ux * s * dt; e.y += uy * s * dt
+		if phase != "play":
+			return
 		var dp := dist(e, P)
-		if e.type != "snorer" and dp < e.r + P.r:
+		var biting := not (e.type in NO_CONTACT) and not (e.type == "alp" and e.st == "rest")
+		if biting and dp < e.r + P.r:
 			hit_player()
 			if phase != "play":
 				return
@@ -725,7 +761,7 @@ func _update_enemies(dt: float) -> void:
 		for b in range(a + 1, es.size()):
 			var A: SimEnemy = es[a]
 			var B: SimEnemy = es[b]
-			if not live(A) or not live(B):
+			if not live(A) or not live(B) or A.type == "knot" or B.type == "knot":
 				continue
 			var d := dist(A, B)
 			var m := A.r + B.r
@@ -735,6 +771,148 @@ func _update_enemies(dt: float) -> void:
 				var ddy := (B.y - A.y) * k
 				A.x -= ddx; A.y -= ddy
 				B.x += (B.x - A.x) * k; B.y += (B.y - A.y) * k
+
+
+# ---------------- the Phase 2 roster ----------------
+# Each takes the enemy, its speed this frame, the unit vector to its target, the distance,
+# whether it has a target, and dt.
+
+## Mare, the Shadow Rider: the reins snap taut (tell, lane marked), then a straight-line charge.
+func _mare(e: SimEnemy, s: float, ux: float, uy: float, d: float, has_target: bool, dt: float) -> void:
+	match e.st:
+		"move":
+			e.x += ux * s * dt; e.y += uy * s * dt
+			if has_target and d < FOE.mare_range:
+				e.st = "tell"; e.wt = FOE.mare_tell; e.lx = ux; e.ly = uy
+		"tell":
+			e.wt -= dt
+			if e.wt <= 0.0:
+				e.st = "act"; e.wt = FOE.mare_charge
+		"act":
+			# The lane was fixed at the tell: the charge never turns.
+			e.wt -= dt
+			var k: float = FOE.mare_speed * (s / e.sp) * dt
+			e.x += e.lx * k; e.y += e.ly * k
+			if e.wt <= 0.0:
+				e.st = "rest"; e.wt = FOE.mare_rest
+		_:
+			e.wt -= dt
+			if e.wt <= 0.0:
+				e.st = "move"
+
+
+## Oneiroi: hover at range; after a visible wind-up, mimic a small version of the last Cast.
+func _oneiroi(e: SimEnemy, s: float, ux: float, uy: float, d: float, sees_player: bool, dt: float) -> void:
+	if e.st == "tell":
+		e.wt -= dt
+		if e.wt <= 0.0:
+			e.st = "move"
+			e.cd = FOE.oneiroi_cd + rnd(0.0, 1.5)
+			eproj.append({"x": e.x, "y": e.y, "vx": ux * FOE.oneiroi_shot, "vy": uy * FOE.oneiroi_shot,
+				"t": 3.0, "kind": "mimic", "card": e.copy, "r": 5.0})
+		return
+	var hover: float = FOE.oneiroi_hover
+	var toward := 1.0 if d > hover + 20.0 else (-1.0 if d < hover - 20.0 else 0.0)
+	var side := 0.5 if sin(e.wa) > 0.0 else -0.5
+	e.x += (ux * toward - uy * side) * s * dt
+	e.y += (uy * toward + ux * side) * s * dt
+	e.cd -= dt
+	if e.cd <= 0.0 and sees_player and d < 260.0:
+		e.st = "tell"; e.wt = FOE.oneiroi_tell; e.copy = last_cast
+
+
+## Alp, the Crouching Weight: the hand rises (tell, narrow cone marked), presses, then a
+## long recovery where it can't move and takes extra damage.
+func _alp(e: SimEnemy, s: float, ux: float, uy: float, d: float, has_target: bool, dt: float) -> void:
+	match e.st:
+		"move":
+			e.x += ux * s * dt; e.y += uy * s * dt
+			if has_target and d < FOE.alp_range:
+				e.st = "tell"; e.wt = FOE.alp_tell; e.lx = ux; e.ly = uy
+		"tell":
+			e.wt -= dt
+			if e.wt <= 0.0:
+				e.st = "act"; e.wt = 0.2
+				shake = maxf(shake, 0.12)
+				if alp_cone_hits(e, P.pos()):
+					hit_player()
+		"act":
+			e.wt -= dt
+			if e.wt <= 0.0:
+				e.st = "rest"; e.wt = FOE.alp_rest
+		_:
+			e.wt -= dt
+			if e.wt <= 0.0:
+				e.st = "move"
+
+
+func alp_cone_hits(e: SimEnemy, pt: Vector2) -> bool:
+	return in_cone(e.pos(), Vector2(e.lx, e.ly), FOE.alp_cone_len, FOE.alp_cone_half, pt, P.r)
+
+
+## Old Hag, the Spinner: plants the spindle (tell, circle marked where you stood), then spins a
+## shadow circle that slows walking until its center knot is struck. One circle at a time.
+func _old_hag(e: SimEnemy, s: float, ux: float, uy: float, d: float, sees_player: bool, dt: float) -> void:
+	var has_circle := zones.any(func(z): return z.get("owner") == e)
+	match e.st:
+		"move":
+			if d > 60.0:
+				e.x += ux * s * dt; e.y += uy * s * dt
+			e.cd -= dt
+			if sees_player and not has_circle and e.cd <= 0.0 and d < FOE.hag_range:
+				e.st = "tell"; e.wt = FOE.hag_tell; e.ax = P.x; e.ay = P.y
+		"tell":
+			e.wt -= dt
+			if e.wt <= 0.0:
+				var knot := spawn("knot", Vector2(e.ax, e.ay))
+				zones.append({"type": "hag_circle", "x": e.ax, "y": e.ay, "r": FOE.hag_r,
+					"t": FOE.hag_circle_t, "max": FOE.hag_circle_t, "owner": e, "knot": knot})
+				e.st = "rest"; e.wt = FOE.hag_rest; e.cd = 2.0
+		_:
+			e.wt -= dt
+			if e.wt <= 0.0:
+				e.st = "move"
+
+
+## Makura-gaeshi: keeps its distance; lifts and spins its pillow (tell: the target slot is
+## previewed on the Loop strip), then throws it. On a hit, that slot fires inverted once.
+func _makura(e: SimEnemy, s: float, ux: float, uy: float, d: float, sees_player: bool, dt: float) -> void:
+	match e.st:
+		"move":
+			if d < 170.0:
+				e.x -= ux * s * dt; e.y -= uy * s * dt
+			elif d > 230.0:
+				e.x += ux * s * dt; e.y += uy * s * dt
+			e.cd -= dt
+			if e.cd <= 0.0 and sees_player:
+				var taken := flip_targets()
+				var open: Array = []
+				for i in loop.slots.size():
+					if loop.can_flip(i) and not taken.has(i):
+						open.append(i)
+				if open.is_empty():
+					e.cd = 1.0
+				else:
+					e.st = "tell"; e.wt = FOE.makura_tell; e.slot = open[rng.int_n(open.size())]
+		"tell":
+			e.wt -= dt
+			if e.wt <= 0.0:
+				eproj.append({"x": e.x, "y": e.y, "vx": ux * FOE.makura_pillow, "vy": uy * FOE.makura_pillow,
+					"t": 2.0, "kind": "pillow", "slot": e.slot, "r": 7.0})
+				e.slot = -1
+				e.st = "rest"; e.wt = 0.5; e.cd = FOE.makura_cd
+		_:
+			e.wt -= dt
+			if e.wt <= 0.0:
+				e.st = "move"
+
+
+## A pillow reached the Sleeper: mark its slot. Refused (the slot fires next, or a Shaper sits
+## there now) means it simply bursts. It never deals damage and never touches movement.
+func _pillow_hits(q: Dictionary) -> void:
+	part(P.x, P.y - 10.0, ArtPalette.c("loop_flip"), 70.0, 8)
+	if loop.flip_slot(q.slot):
+		pop(P.x, P.y - 30, "Slot %d flipped" % (q.slot + 1), ArtPalette.c("loop_flip"))
 
 
 func _update_projectiles(dt: float) -> void:
@@ -790,7 +968,13 @@ func _update_projectiles(dt: float) -> void:
 	# enemy projectiles
 	for q in eproj:
 		q.t -= dt; q.x += q.vx * dt; q.y += q.vy * dt
-		if Vector2(q.x - P.x, q.y - P.y).length() < P.r + 6.0:
+		if q.t > 0.0 and Vector2(q.x - P.x, q.y - P.y).length() < P.r + 6.0:
+			if q.get("kind", "") == "pillow":
+				if P.inv > 0.0 or P.dt > 0.0:
+					continue # dashed through it
+				q.t = 0.0
+				_pillow_hits(q)
+				continue
 			q.t = 0.0
 			hit_player()
 			if phase != "play":
