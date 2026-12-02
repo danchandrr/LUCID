@@ -331,9 +331,9 @@ func handle(ev: Dictionary) -> void:
 			else:
 				do_card(ev)
 		"prime":
-			pop(P.x, P.y - 26, db.card(ev.card).name + " primesâ€¦", Color("#ffd166"))
+			pop(P.x, P.y - 26, db.card(ev.card).name + " primes…", Color("#ffd166"))
 		"shaper":
-			pop(P.x, P.y - 26, db.card(ev.card).name + "â€¦", Color("#ffd166"))
+			pop(P.x, P.y - 26, db.card(ev.card).name + "…", Color("#ffd166"))
 		"silenced":
 			pop(P.x, P.y - 28, db.card(ev.card).name + " silenced", Color("#c9a3ff"))
 		"dud":

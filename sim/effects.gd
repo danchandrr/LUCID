@@ -370,7 +370,7 @@ func avalanche(w: World, inv: bool, k: float, ev: Dictionary) -> void:
 		var ang: float = atan2(t.y - P.y, t.x - P.x) + w.rnd(-0.25, 0.25) if t != null else w.rnd(0, 6.28)
 		w.proj.append({"kind": "boulder", "x": P.x, "y": P.y, "vx": cos(ang) * 300.0, "vy": sin(ang) * 300.0, "t": 1.6,
 			"hit": {}, "dmg": 12.0 * k, "r": 9.0, "col": Color("#b8a58a"), "pierce": true})
-	w.pop(P.x, P.y - 30, "Avalanche Ã—%d" % c, Color("#ff86b0"))
+	w.pop(P.x, P.y - 30, "Avalanche ×%d" % c, Color("#ff86b0"))
 	w.shake = 0.12
 
 
@@ -406,7 +406,7 @@ func hallways(w: World, inv: bool, k: float, ev: Dictionary) -> void:
 		w.door(t.x, t.y)
 		w.hurt(t, 10.0 * k)
 		from = _at(t)
-	w.pop(P.x, P.y - 30, "Hallways Ã—%d" % hops, Color("#ff86b0"))
+	w.pop(P.x, P.y - 30, "Hallways ×%d" % hops, Color("#ff86b0"))
 
 
 func catchup(w: World, inv: bool, k: float, ev: Dictionary) -> void:
