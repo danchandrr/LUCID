@@ -101,6 +101,24 @@ func test_hidden_sleeper_can_break_targeting_between_chained_attacks() -> void:
 	assert_true(Phobetor.marker(e).is_empty())
 
 
+func test_committed_run_is_intercepted_but_reversing_escapes() -> void:
+	for quickened in [false, true]:
+		for reverse in [false, true]:
+			var w := arena(11)
+			w.P.x = 190.0
+			var e := boss_at(w, Vector2(130, -100))
+			step(w, 0.35, Vector2.RIGHT)
+			e.phase2 = quickened
+			e.recent = ["lunge", "lunge"]
+			Phobetor.hunt(w, e, w.P, 160.0)
+			assert_eq(e.atk, "pounce")
+			var mark := Vector2(e.ax, e.ay)
+			var duration := Phobetor.tell_time(e, "pounce") + float(Phobetor.ATK.pounce.air)
+			assert_almost_eq(mark.x, w.P.x + duration * World.TUNING.move_speed, 0.1)
+			step(w, duration + 0.05, Vector2.LEFT if reverse else Vector2.RIGHT)
+			assert_eq(w.P.hp, World.TUNING.hearts if reverse else World.TUNING.hearts - 1)
+
+
 func test_every_attack_ends_in_a_recovery_window() -> void:
 	for p2 in [false, true]:
 		for atk in Phobetor.ATTACKS:

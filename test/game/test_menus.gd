@@ -94,6 +94,32 @@ func test_keyboard_only() -> void:
 	await game_over_with(func(): await press_key(KEY_SPACE))
 
 
+func test_boss_practice_entry_retry_and_return_to_normal_run() -> void:
+	var entry := _title_button("Boss practice")
+	assert_not_null(entry)
+	entry.grab_focus()
+	await press_key(KEY_ENTER)
+	await wait_seconds(0.25)
+	assert_true(main.world.is_boss_room())
+	assert_eq(main.world.spawn_q[0].type, "phobetor")
+	main.world.game_over()
+	await wait_process_frames(4)
+	assert_eq(focused().text, "Retry Phobetor")
+	await press_key(KEY_ENTER)
+	await wait_seconds(0.25)
+	assert_eq(main.world.practice_boss, "phobetor")
+	assert_eq(main.world.P.hp, World.TUNING.hearts)
+	main.world.room_cleared()
+	await wait_process_frames(4)
+	assert_eq(main.world.phase, "cleared")
+	assert_false(FileAccess.file_exists(RunLog.path))
+	_title_button("Title screen").grab_focus()
+	await press_key(KEY_ENTER)
+	await start_with(func(): await press_key(KEY_ENTER))
+	assert_eq(main.world.practice_boss, "")
+	assert_false(main.world.is_boss_room())
+
+
 func _finger(index: int, down: bool, at: Vector2) -> void:
 	var event := InputEventScreenTouch.new()
 	event.index = index

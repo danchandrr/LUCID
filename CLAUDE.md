@@ -192,6 +192,9 @@ Lucid ships on iPhone, Android and Steam (Windows and Linux, including Steam Dec
 - The courtyard has mid-value stone, a square kawung inlay, low near-side rails, dim lamps and a parallax backdrop. Benches, lampposts, flower boxes and notice boards provide cover from enemy shots. Props fade when they obscure the Sleeper. The player's Casts pass through them.
 - The HUD shows room, elapsed time and boss health. End screens summarize room times, hits and deaths. The log keeps the latest 50 finished runs and lifetime counts in `user://run_log.json`. The G key and title/end-screen control toggle a saved grayscale setting. The visual bible includes the arena and boss poses.
 
+- Playtest-010: after 0.30 s walking on a steady heading, Phobetor aims his pounce at the Sleeper's projected position at landing, within the existing leap range and arena constraints. A fresh turn, stop or dash resets the read. The circle locks on commitment. Lunge retains the earlier short lead.
+- Title-screen Boss practice starts the selected boss room with full health and the standard starting Loop and Pocket. The roster comes from realm room data. Practice offers retry and return to title and is excluded from the normal run log.
+
 ## Tooling on Daniel's PC (Windows)
 
 - Node.js and git are **portable** installs in `D:\claude\tools`, not on the system PATH. `dev.ps1` adds them and runs the Phaser dev server. For other commands, prefix PATH with `D:\claude\tools\node-v26.14.0-win-x64;D:\claude\tools\mingit\cmd`.

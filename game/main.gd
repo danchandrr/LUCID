@@ -119,7 +119,8 @@ func _process(_delta: float) -> void:
 	if world.phase != _last_phase:
 		if (world.phase == "over" or world.phase == "cleared") and _last_phase == "play":
 			last_run = world.run_summary()
-			run_book = RunLog.record(last_run)
+			if world.practice_boss.is_empty():
+				run_book = RunLog.record(last_run)
 		_last_phase = world.phase
 	if world.phase == "play" and world.room != _cam_room:
 		_cam_room = world.room
@@ -169,7 +170,7 @@ func _on_device_changed(d: String) -> void:
 
 
 func _run_action(a: String) -> void:
-	if a == "start":
+	if a == "start" or a.begins_with("practice:"):
 		if _starting:
 			return
 		if world.phase == "title" and OS.has_feature("web") and not OS.has_feature("web_ios"):
@@ -179,9 +180,16 @@ func _run_action(a: String) -> void:
 		# Give fullscreen / rotation a moment to settle, like the reference.
 		get_tree().create_timer(0.12).timeout.connect(func():
 			_resize()
-			world.start()
+			if a == "start":
+				world.start()
+			else:
+				world.start_boss_practice(a.trim_prefix("practice:"))
 			_cam_room = -1
 			_starting = false)
+	elif a == "title":
+		world.reset()
+		world.phase = "title"
+		_sync_overlay(false)
 	elif a == "view":
 		_toggle_view()
 		overlay.show_overlay(overlay.key, _blocks(overlay.key), _size)
@@ -224,6 +232,8 @@ func _blocks(k: String) -> Array:
 		]
 		if int(run_book.get("total", 0)) > 0:
 			out.insert(2, {"kind": "p", "size": 13, "text": "%d runs logged · where they ended: %s" % [run_book.total, RunLog.deaths_line(run_book, w.realms.run_rooms())]})
+		for boss_id: String in w.realms.boss_rooms():
+			out.append({"kind": "button", "text": "Boss practice · " + boss_id.capitalize(), "action": "practice:" + boss_id})
 		return out
 	if w.phase == "over" or w.phase == "cleared":
 		return _end_blocks(gray)
@@ -258,6 +268,18 @@ func _end_blocks(gray: String) -> Array:
 	for r in s.rooms:
 		hits += r.hits
 	var out: Array = []
+	if not w.practice_boss.is_empty():
+		var name_label := w.practice_boss.capitalize()
+		var boss := w.boss()
+		var result := "Defeated" if w.phase == "cleared" else "Attempt ended"
+		if w.phase == "over" and boss != null:
+			result += " · %d%% HP left" % ceili(100.0 * boss.hp / boss.max_hp)
+		return [
+			{"kind": "h2", "text": "Boss practice · " + name_label},
+			{"kind": "p", "text": "%s · %s · %d hits taken" % [result, RunLog.fmt_time(s.time), hits]},
+			{"kind": "button", "text": "Retry " + name_label, "action": "practice:" + w.practice_boss},
+			{"kind": "button", "text": "Title screen", "action": "title"},
+		]
 	if w.phase == "cleared":
 		out.append({"kind": "h1", "text": "Realm cleared"})
 		out.append({"kind": "p", "text": "The Pursuit, in %s. Phobetor lost the trail. %d hit%s taken." % [RunLog.fmt_time(s.time), hits, "" if hits == 1 else "s"]})

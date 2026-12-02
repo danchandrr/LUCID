@@ -49,3 +49,14 @@ func run_rooms() -> Array:
 
 func arena(id: String) -> Arena:
 	return arenas[id]
+
+
+func boss_rooms() -> Dictionary:
+	var out := {}
+	for realm_id in realms:
+		for spec in realms[realm_id].rooms:
+			if spec.kind == "boss":
+				var room: Dictionary = spec.duplicate()
+				room.realm = realm_id
+				out[room.boss] = room
+	return out

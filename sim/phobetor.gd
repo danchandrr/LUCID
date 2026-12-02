@@ -165,7 +165,10 @@ static func hunt(w: World, e: SimEnemy, tg, d: float) -> void:
 	var aim := Vector2(tg.x, tg.y)
 	if tg == w.P and atk != "sweep":
 		# Sometimes cut off the escape route. A dodge or reversal after the tell still works.
-		aim += w.P.velocity.limit_length(World.TUNING.move_speed) * w.rnd(0.0, LEAD_SECONDS)
+		var lead := w.rnd(0.0, LEAD_SECONDS)
+		if atk == "pounce" and w.P.steady_time >= 0.30:
+			lead = tell_time(e, atk) + float(ATK.pounce.air)
+		aim += w.P.velocity.limit_length(World.TUNING.move_speed) * lead
 	begin(w, e, atk, aim.x, aim.y)
 
 

@@ -106,6 +106,7 @@ var wave := 0
 var between := -1.0
 ## title, play, reward, over (fell asleep for good), cleared (realm cleared)
 var phase := "title"
+var practice_boss := ""
 var forms := {}
 var shake := 0.0
 var flash := 0.0
@@ -146,6 +147,7 @@ func use_arena(a: Arena) -> void:
 
 
 func reset() -> void:
+	practice_boss = ""
 	P = SimPlayer.new()
 	P.x = W / 2.0
 	P.y = FL * 0.55
@@ -168,6 +170,17 @@ func reset() -> void:
 func start() -> void:
 	reset()
 	rooms = realms.run_rooms()
+	phase = "play"
+	start_room()
+
+
+func start_boss_practice(boss_id: String) -> void:
+	var choices := realms.boss_rooms()
+	if not choices.has(boss_id):
+		return
+	reset()
+	practice_boss = boss_id
+	rooms = [choices[boss_id]]
 	phase = "play"
 	start_room()
 
@@ -687,7 +700,7 @@ func update(rdt: float, mv: Vector2) -> void:
 		var pushed := arena.push_out(P.pos(), P.r) # props are solid
 		P.x = clamp_x(pushed.x)
 		P.y = clamp_y(pushed.y)
-	P.velocity = (P.pos() - previous_pos) / dt if dt > 0.0 else Vector2.ZERO
+	P.observe_walk((P.pos() - previous_pos) / dt if dt > 0.0 else Vector2.ZERO, dt)
 	if P.dt > 0.0:
 		P.dt -= dt
 		part(P.x, P.y, ArtPalette.c("sleeper_thread", 0.33), 10.0)
