@@ -1,5 +1,6 @@
 {
   "source": "Lucid_Prototype.xlsx (Daniel)",
+  "updated": "Dec 2, 2026: Daniel's decisions applied (Loop-long effects, fallback effects, duds fizzle only the second card). Mirror these back into the spreadsheet.",
   "cards": [
     {
       "id": "moth_swarm",
@@ -17,6 +18,7 @@
       "dream": "Endless rain",
       "effect": "Drench enemies, amplifying the next area attack against them.",
       "inverted": "Evaporate Wet, creating damaging steam.",
+      "fallback": "Inverted with nothing soaked: a steam puff (5 damage, radius 70).",
       "code_id": "rain"
     },
     {
@@ -26,6 +28,7 @@
       "dream": "Being trapped in ice",
       "effect": "Chill enemies; briefly freeze enemies already Wet.",
       "inverted": "Thaw frozen enemies, dealing burst damage.",
+      "fallback": "Inverted with nothing frozen: a cold burst (6 damage, radius 80, brief chill).",
       "code_id": "frost"
     },
     {
@@ -98,6 +101,7 @@
       "dream": "Suddenly floating upward",
       "effect": "Launch enemies, prioritizing those affected by the previous Cast.",
       "inverted": "Ground airborne enemies and briefly pin them.",
+      "fallback": "Inverted with nothing airborne: pins the nearest enemy for 0.5 s.",
       "code_id": "updraft"
     },
     {
@@ -107,6 +111,7 @@
       "dream": "Falling uncontrollably",
       "effect": "Slam airborne enemies into the ground, damaging surrounding enemies.",
       "inverted": "Rebound grounded enemies into the air.",
+      "fallback": "With nothing airborne: a slam around the Sleeper (8 damage, radius 60).",
       "code_id": "freefall"
     },
     {
@@ -150,7 +155,7 @@
       "name": "Heavyfoot",
       "kind": "cast",
       "dream": "Running with heavy legs",
-      "effect": "Slow approaching enemies until the next card fires.",
+      "effect": "Slow approaching enemies until the Loop ends.",
       "inverted": "Accelerate the Sleeper away from approaching enemies.",
       "code_id": "heavyfoot"
     },
@@ -170,6 +175,7 @@
       "dream": "Running without making progress",
       "effect": "Leave explosive footprints along your path since the previous firing.",
       "inverted": "Leave protective footprints that grant brief shields.",
+      "fallback": "Inverted after standing still: a 1 s shield.",
       "code_id": "footfall"
     },
     {
@@ -179,6 +185,7 @@
       "dream": "Struggling to outrun a pursuer",
       "effect": "Recover dash energy, gaining more toward the Loop’s end.",
       "inverted": "Gain more dash energy toward the Loop’s beginning.",
+      "fallback": "Never refills less than 15% (normal in the first slot, inverted in the last slot).",
       "code_id": "catchup"
     }
   ],
@@ -196,7 +203,7 @@
       "then": "rain",
       "type": "dud",
       "name": null,
-      "result": "Dud",
+      "result": "Dud — the first card fires normally; the second card fizzles.",
       "dream_logic": "Rain melts the frost."
     },
     {
@@ -228,7 +235,7 @@
       "then": "mirror_step",
       "type": "dud",
       "name": null,
-      "result": "Dud",
+      "result": "Dud — the first card fires normally; the second card fizzles.",
       "dream_logic": "The mirror reflects only the wreckage."
     },
     {
@@ -244,7 +251,7 @@
       "then": "updraft",
       "type": "dud",
       "name": null,
-      "result": "Dud",
+      "result": "Dud — the first card fires normally; the second card fizzles.",
       "dream_logic": "The wind arrives after the crash."
     },
     {
@@ -260,7 +267,7 @@
       "then": "updraft",
       "type": "dud",
       "name": null,
-      "result": "Dud",
+      "result": "Dud — the first card fires normally; the second card fizzles.",
       "dream_logic": "The impact happens before the wind can catch anything."
     },
     {
@@ -276,7 +283,7 @@
       "then": "milktooth",
       "type": "dud",
       "name": null,
-      "result": "Dud",
+      "result": "Dud — the first card fires normally; the second card fizzles.",
       "dream_logic": "Frozen teeth cannot loosen from their sockets."
     },
     {
@@ -308,7 +315,7 @@
       "then": "wrongway",
       "type": "dud",
       "name": null,
-      "result": "Dud",
+      "result": "Dud — the first card fires normally; the second card fizzles.",
       "dream_logic": "The pursuer passes before the doorway appears."
     },
     {
@@ -324,7 +331,7 @@
       "then": "wrongway",
       "type": "dud",
       "name": null,
-      "result": "Dud",
+      "result": "Dud — the first card fires normally; the second card fizzles.",
       "dream_logic": "The final doorway leads back to the entrance."
     },
     {
@@ -340,7 +347,7 @@
       "then": "heavyfoot",
       "type": "dud",
       "name": null,
-      "result": "Dud",
+      "result": "Dud — the first card fires normally; the second card fizzles.",
       "dream_logic": "The pursuer develops the same impossibly heavy legs."
     },
     {
@@ -356,7 +363,7 @@
       "then": "rain",
       "type": "dud",
       "name": null,
-      "result": "Dud",
+      "result": "Dud — the first card fires normally; the second card fizzles.",
       "dream_logic": "Rain washes away the footprints."
     },
     {
@@ -372,7 +379,7 @@
       "then": "frost",
       "type": "dud",
       "name": null,
-      "result": "Dud",
+      "result": "Dud — the first card fires normally; the second card fizzles.",
       "dream_logic": "The footprints freeze before they can explode."
     }
   ],
@@ -391,7 +398,7 @@
     },
     {
       "mechanic": "Dud",
-      "rule": "Cancels both normal effects; small slow-time refund, capped at one per completed Loop."
+      "rule": "The first card fires normally and the second card fizzles; small slow-time refund, capped at one per completed Loop."
     },
     {
       "mechanic": "Normal",

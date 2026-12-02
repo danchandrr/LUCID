@@ -33,7 +33,7 @@ Exported from the plan doc on Dec 2, 2026 and updated with decisions made since:
   - **Cast:** does something in the world.
   - **Shaper:** changes the next eligible card (Echo, Invert).
   - **Payoff:** cares about its position in the Loop.
-- **Dreamforms:** some neighboring pairs fuse into a named combo when they fire in the right order. The reverse order is often a **dud** that cancels both cards and refunds some Lucidity.
+- **Dreamforms:** some neighboring pairs fuse into a named combo when they fire in the right order. The reverse order is often a **dud**: the first card fires normally, the second fizzles, and you get some Lucidity back.
 - **Slow motion:** hold and drag a card. Time drops to 10% while you reorder. This drains **Lucidity**, which refills over time, from kills and from duds.
 - The full card set, reactions and combat rules are in `design/cards.json` (from Daniel's spreadsheet). The v1 target is about 60 cards and 25 Dreamforms.
 
