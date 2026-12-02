@@ -1,6 +1,6 @@
 # Lucid: Game Plan
 
-Exported from the plan doc on Dec 2, 2026 and updated with decisions made since: a landscape layout, Daniel's 20-card set, and the feel test passing its gate.
+Exported from the plan doc on Dec 2, 2026 and updated with decisions made since: a landscape layout, Daniel's 20-card set, the feel test passing its gate, Godot, Hades-style art, input for every device, and the release order.
 
 ## Vision
 
@@ -37,12 +37,17 @@ Exported from the plan doc on Dec 2, 2026 and updated with decisions made since:
 - **Slow motion:** hold and drag a card. Time drops to 10% while you reorder. This drains **Lucidity**, which refills over time, from kills and from duds.
 - The full card set, reactions and combat rules are in `design/cards.json` (from Daniel's spreadsheet). The v1 target is about 60 cards and 25 Dreamforms.
 
-## Controls (landscape)
+## Controls
 
-- **Left thumb:** a floating joystick anywhere on the left half of the screen.
-- **Right thumb:** tap the right half or the DASH button. Dash gives brief invulnerability and has a 1.5 s cooldown.
-- **Loop strip** at the bottom center; **Pocket column** above DASH.
-- Aiming is automatic. Cards target the nearest enemy unless the card says otherwise.
+Every platform is fully playable with its own input. The full scheme is in CLAUDE.md.
+
+- **Touch (landscape):**
+  - Left thumb: a floating joystick on the left half of the screen.
+  - Right thumb: tap the right half or the DASH button.
+  - Hold and drag a card to slow time and reorder.
+- **Mouse + keyboard:** WASD to move, Space to dash, drag cards with the mouse, number keys to swap slots.
+- **Controller / Steam Deck:** left stick to move, A to dash, hold the left trigger to slow time and use the D-pad to swap cards.
+- Dash gives brief invulnerability and has a 1.5 s cooldown. Aiming is automatic: cards target the nearest enemy unless the card says otherwise.
 
 ## Enemies (built so far)
 
@@ -105,17 +110,29 @@ Each ally has about 10 fragments, and their trust widens your card pool. The ful
 - **Restless Nights:** optional difficulty rules you can stack after a first win.
 - **None of these:** daily rewards, stamina timers or paid upgrades.
 
+## Tech and art (decided)
+
+- **Engine:** Godot 4, GDScript. It builds natively for Steam, iPhone and Android. Daily playtests use a web build on GitHub Pages, opened in iPhone Safari. Native iPhone builds come later, through GitHub's cloud Macs and TestFlight. Session 1 was built in Phaser; it stays as a reference until the Godot port matches it.
+- **Art:** Hades-style. Hand-painted 2D environments with 3D characters, pre-rendered to sprites for now; real-time 3D stays possible. The plan is to hire an artist after Phase 2, starting with a style test (the Sleeper plus one room).
+
+## Release plan
+
+1. **Web builds** for playtesting (now).
+2. **Public demo** on itch.io, and a **Steam "Coming Soon" page** to collect wishlists (needs the artist's store image).
+3. **Steam Next Fest** with a free demo.
+4. **Steam launch:** Windows plus Linux/Steam Deck. The Steam Direct fee is $100 per game, returned after $1,000 in sales.
+5. **iPhone and Android** after Steam.
+
 ## Roadmap
 
 1. **Feel test:** done. One room, movement, dash, the Loop, 20 cards. **Gate passed:** "reordering the Loop is fun."
-2. **First layer (current):** port to Phaser and TypeScript with a tested Loop engine, 5 rooms, doors, about 20 cards and 1 Nightmare boss. Gate: you want one more run.
+2. **First layer (current):** port to Godot 4 (GDScript) with a tested Loop engine and web builds for iPhone playtesting, then 5 rooms, doors, about 20 cards and 1 Nightmare boss. Gate: you want one more run.
 3. **Bedroom hub:** 3 allies, story fragments, saving. Gate: allies pull you back in.
 4. **Full dream:** 3 layers, real art, 60 cards, Restless Nights. Gate: friends replay it without being asked.
 5. **Public demo:** itch.io, gather feedback, then the app stores.
 
 ## Open questions
 
-- **Art style:** pixel art, soft painterly, or flat shapes with strong silhouettes?
 - **Pulse speed:** fixed, or speeding up over a run?
 - **Reordering:** only in slow motion, or also freely between rooms?
 - **Allies in combat:** hub-only, or a brief card in fights?
