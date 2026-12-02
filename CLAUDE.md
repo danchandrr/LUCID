@@ -118,7 +118,14 @@ Lucid ships on iPhone, Android and Steam (Windows and Linux, including Steam Dec
 | Snorer | **Old Hag** | Places a shadow circle that slows movement until its center is destroyed. |
 | Shusher | **Makura-gaeshi** | Its projectile, if it connects, flips a marked slot to inverted for one firing. The flip is previewed on the slot before it fires. An inverted card never reacts, so it can break a Dreamform; that's the point. |
 
-- **Ally: Baku.** Appears in a safe room and eats one cursed dream hazard per encounter, or removes one negative slot modifier.
+- **Ally: Baku, in two forms (decided Dec 2):**
+  - **Small Baku, the companion:** 0.65× the Sleeper's shoulder height. Travels with the Sleeper and eats one cursed dream hazard per encounter, or removes one negative slot modifier. This is the only form in Phase 2.
+  - **Big Baku, at the home base (hub):** a large, stationary resident. Not built in Phase 2.
+- **Concept references** (AI-generated, for direction only; never ship them, since Steam requires disclosing AI art):
+  - `design/art/sleeper-concept-v2-ai.png`: the current Sleeper. Knee-length blue-grey coat with one long left tail, ivory shirt, charcoal trousers, boots, a cyan thread on the left wrist (the only cyan), gold mega mendung / kawung / crescent embroidery. v1 is superseded.
+  - `design/art/baku-concept-v2-ai.png`: the current Baku, both forms. Tapir-like, cream / blue-grey / lavender / gold, an amber feeding glow, Indonesian textile motifs. v1 is superseded.
+  - **Proportions (decided Dec 2): realistic, ~6.5 heads tall,** as in the turnaround and the character sheet. **Not chibi:** ignore the small chibi sprites at the bottom of the v2 sheet. Readability at ~50 px comes from the silhouette (knee coat, left tail, legs and boots), the cyan wrist thread and clear animation poses, not from an enlarged head. The same rule applies to every human or humanoid character.
+  - Charcoal trousers almost vanish on very dark floors, so keep walkable floors mid-value (as the bible says) and give characters a modest rim light.
 - Each enemy keeps "one exaggerated feature" per the visual bible. Mare, Alp, Old Hag, Oneiroi and Makura-gaeshi have no design sheets yet; propose each one's feature and silhouette to Daniel before building placeholders.
 
 **Decided Dec 2 (Daniel):**
@@ -128,10 +135,10 @@ Lucid ships on iPhone, Android and Steam (Windows and Linux, including Steam Dec
 - **Batibat and Dab tsog are left out of v1.**
 - **Story framing is undecided;** "we'll figure the story out later." Keep lore text minimal and placeholder; don't write ally dialogue or story fragments yet.
 - **Run structure, for testing:** a run is 3 layers: 2 realms drawn from the realm-boss pool, then the final realm (Red King). With only one realm built in Phase 2, test runs repeat the Phobetor realm; structure the code so realms are data and new ones slot in.
-- **Add Tindihan** (Javanese: the crushing weight of sleep paralysis) to the bestiary as an Indonesian pressure enemy for a later realm. It must stay distinct from Mare (charge), Alp (cone) and Old Hag (circle). Proposed: it crawls slowly toward the Sleeper with a visible trail; if it reaches you, it settles on your shoulders and makes your **dash cooldown twice as long** until you dash-break it free (3 dashes) or a teammate effect removes it, with a clear weight icon on the Sleeper the whole time. Confirm with Daniel before building; it isn't in Phase 2.
+- **Add Tindihan** (Javanese: the crushing weight of sleep paralysis) to the bestiary as an Indonesian pressure enemy for a later realm. It must stay distinct from Mare (charge), Alp (cone) and Old Hag (circle). Proposed: it crawls slowly toward the Sleeper with a visible trail; if it reaches you, it settles on your shoulders and makes your **dash cooldown twice as long** until you dash-break it free (3 dashes) or Baku eats it, with a clear weight icon on the Sleeper the whole time. Confirm with Daniel before building; it isn't in Phase 2.
 
 **Still open (ask Daniel; don't build around them yet):**
-- **Camera:** the visual bible specifies a fixed orthographic three-quarter view (~40° pitch, 45° yaw). Claude recommends adopting it before more placeholder work, since it changes collision and spacing. Not yet confirmed by Daniel.
+- **Camera:** the visual bible specifies a fixed orthographic three-quarter view (~40° pitch, 45° yaw). Session 3 built it as a toggle beside top-down and a straight ¾ view (40°, no yaw) for Daniel to compare on his iPhone (View button top right, V, pad Y; saved per device). Same arena, collision and speeds in every view. Not yet decided.
 - **Live 3D vs sprites:** the bible says to test live 3D first; this file says pre-rendered sprites first. Keep placeholders flat and do the comparison when the first real model arrives.
 
 ## Tooling on Daniel's PC (Windows)
@@ -146,7 +153,7 @@ Lucid ships on iPhone, Android and Steam (Windows and Linux, including Steam Dec
 - **Code layout:**
   - `loop/`: the Loop engine (`CardDb`, `LoopEngine`). Pure `RefCounted`, no scenes; a test enforces this.
   - `sim/`: the arena (`World`, `SimPlayer`, `SimEnemy`, `SeededRng`), plus `Effects` (registries of Cast, Payoff and Dreamform behavior keyed by id) and `CardText` (short on-screen text).
-  - `game/`: scenes only. `main.gd` steps the world; `world_view.gd` and `hud.gd` draw; `ui/` holds the menus; `art/art.gd` is the sprite/animation layer (placeholder painters today); `ui_layout.gd` is shared by drawing and hit-testing.
+  - `game/`: scenes only. `main.gd` steps the world; `world_view.gd` (ground pass, then upright actors depth-sorted by feet) and `hud.gd` draw; `ui/` holds the menus and `card_tile.gd` (the card tile and Loop grammar, shared by the HUD and the bible page); `ui_layout.gd` is shared by drawing and hit-testing; `settings.gd` saves per-device preferences.
   - `game/input/`: the one input layer. `bindings.json` (every binding), `bindings.gd` (loads it into InputMap), `input_router.gd` (devices to actions, tracks the last device), `loop_control.gd` (pick up, drop, swap, slow time).
   - `test/`: GUT tests mirroring `loop/`, `sim/` and `game/`.
 
