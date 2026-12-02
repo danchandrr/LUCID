@@ -1,0 +1,437 @@
+{
+  "source": "Lucid_Prototype.xlsx (Daniel)",
+  "cards": [
+    {
+      "id": "moth_swarm",
+      "name": "Moth Swarm",
+      "kind": "cast",
+      "dream": "Being surrounded by insects",
+      "effect": "Release moths that prioritize illuminated enemies.",
+      "inverted": "Moths orbit the Sleeper, intercepting projectiles.",
+      "code_id": "moth"
+    },
+    {
+      "id": "rain",
+      "name": "Rain",
+      "kind": "cast",
+      "dream": "Endless rain",
+      "effect": "Drench enemies, amplifying the next area attack against them.",
+      "inverted": "Evaporate Wet, creating damaging steam.",
+      "code_id": "rain"
+    },
+    {
+      "id": "frost",
+      "name": "Frost",
+      "kind": "cast",
+      "dream": "Being trapped in ice",
+      "effect": "Chill enemies; briefly freeze enemies already Wet.",
+      "inverted": "Thaw frozen enemies, dealing burst damage.",
+      "code_id": "frost"
+    },
+    {
+      "id": "lamp",
+      "name": "Lamp",
+      "kind": "cast",
+      "dream": "Being alone in darkness",
+      "effect": "Illuminate nearby enemies, exposing them to the next attack.",
+      "inverted": "Extinguish light, briefly concealing the Sleeper.",
+      "code_id": "lamp"
+    },
+    {
+      "id": "falling_piano",
+      "name": "Falling Piano",
+      "kind": "cast",
+      "dream": "Objects falling from above",
+      "effect": "Drop a piano, dealing bonus damage against immobilized enemies.",
+      "inverted": "Launch a piano upward, carrying enemies with it.",
+      "code_id": "piano"
+    },
+    {
+      "id": "mirror_step",
+      "name": "Mirror Step",
+      "kind": "cast",
+      "dream": "Seeing a moving reflection",
+      "effect": "Create a reflection that becomes the next Cast’s origin.",
+      "inverted": "Reflect the next Cast outward from its target.",
+      "code_id": "mirror"
+    },
+    {
+      "id": "echo",
+      "name": "Echo",
+      "kind": "shaper",
+      "dream": "Hearing repeating sounds",
+      "effect": "Repeat the next eligible card at reduced strength.",
+      "inverted": "Condense both strikes into one stronger impact.",
+      "code_id": "echo"
+    },
+    {
+      "id": "invert",
+      "name": "Invert",
+      "kind": "shaper",
+      "dream": "Everything is reversed",
+      "effect": "Transform the next eligible card into its inverted form.",
+      "inverted": "Restore the next eligible card to its normal form.",
+      "code_id": "invert"
+    },
+    {
+      "id": "avalanche",
+      "name": "Avalanche",
+      "kind": "payoff",
+      "dream": "Being buried beneath debris",
+      "effect": "Release more tumbling boulders for each preceding Cast.",
+      "inverted": "Gain boulders for each remaining Cast instead.",
+      "code_id": "aval"
+    },
+    {
+      "id": "first_light",
+      "name": "First Light",
+      "kind": "payoff",
+      "dream": "Seeing dawn before waking",
+      "effect": "Release sunlight; expose enemies longer when positioned first.",
+      "inverted": "Release darkness; conceal the Sleeper longer when positioned last.",
+      "code_id": "first"
+    },
+    {
+      "id": "updraft",
+      "name": "Updraft",
+      "kind": "cast",
+      "dream": "Suddenly floating upward",
+      "effect": "Launch enemies, prioritizing those affected by the previous Cast.",
+      "inverted": "Ground airborne enemies and briefly pin them.",
+      "code_id": "updraft"
+    },
+    {
+      "id": "freefall",
+      "name": "Freefall",
+      "kind": "cast",
+      "dream": "Falling uncontrollably",
+      "effect": "Slam airborne enemies into the ground, damaging surrounding enemies.",
+      "inverted": "Rebound grounded enemies into the air.",
+      "code_id": "freefall"
+    },
+    {
+      "id": "milktooth",
+      "name": "Milktooth",
+      "kind": "cast",
+      "dream": "Teeth falling out",
+      "effect": "Scatter teeth around the previous impact, leaving damaging ground hazards.",
+      "inverted": "Scatter protective teeth that absorb projectiles.",
+      "code_id": "milktooth"
+    },
+    {
+      "id": "spit",
+      "name": "Spit",
+      "kind": "cast",
+      "dream": "Spitting out broken teeth",
+      "effect": "Spray tooth shards, converging against enemies marked by the previous Cast.",
+      "inverted": "Scatter shards outward in a defensive ring.",
+      "code_id": "spit"
+    },
+    {
+      "id": "wrongway",
+      "name": "Wrongway",
+      "kind": "cast",
+      "dream": "Doors to the wrong room",
+      "effect": "Exchange the previous target’s position with another enemy through doorways.",
+      "inverted": "Exchange their positions with nearby empty spaces.",
+      "code_id": "wrongway"
+    },
+    {
+      "id": "hallways",
+      "name": "Hallways",
+      "kind": "payoff",
+      "dream": "Endless connected corridors",
+      "effect": "Create linked doorways, gaining projectile redirections from preceding Casts.",
+      "inverted": "Gain redirections from subsequent Casts instead.",
+      "code_id": "hallways"
+    },
+    {
+      "id": "heavyfoot",
+      "name": "Heavyfoot",
+      "kind": "cast",
+      "dream": "Running with heavy legs",
+      "effect": "Slow approaching enemies until the next card fires.",
+      "inverted": "Accelerate the Sleeper away from approaching enemies.",
+      "code_id": "heavyfoot"
+    },
+    {
+      "id": "pursuit",
+      "name": "Pursuit",
+      "kind": "cast",
+      "dream": "Being chased by an unknown figure",
+      "effect": "Summon a shadow that hunts the previous Cast’s target.",
+      "inverted": "Summon a fleeing decoy that attracts enemies.",
+      "code_id": "pursuit"
+    },
+    {
+      "id": "footfall",
+      "name": "Footfall",
+      "kind": "cast",
+      "dream": "Running without making progress",
+      "effect": "Leave explosive footprints along your path since the previous firing.",
+      "inverted": "Leave protective footprints that grant brief shields.",
+      "code_id": "footfall"
+    },
+    {
+      "id": "catchup",
+      "name": "Catchup",
+      "kind": "payoff",
+      "dream": "Struggling to outrun a pursuer",
+      "effect": "Recover dash energy, gaining more toward the Loop’s end.",
+      "inverted": "Gain more dash energy toward the Loop’s beginning.",
+      "code_id": "catchup"
+    }
+  ],
+  "reactions": [
+    {
+      "first": "rain",
+      "then": "frost",
+      "type": "dreamform",
+      "name": "Ice Rink",
+      "result": "Ice Rink — Create slippery ice that sends moving enemies sliding uncontrollably.",
+      "dream_logic": "Water freezes beneath your feet."
+    },
+    {
+      "first": "frost",
+      "then": "rain",
+      "type": "dud",
+      "name": null,
+      "result": "Dud",
+      "dream_logic": "Rain melts the frost."
+    },
+    {
+      "first": "moth_swarm",
+      "then": "lamp",
+      "type": "dreamform",
+      "name": "Moth Lantern",
+      "result": "Moth Lantern — Luminous moths orbit the Sleeper, burning enemies on contact.",
+      "dream_logic": "Moths gather around a newly lit lamp."
+    },
+    {
+      "first": "lamp",
+      "then": "moth_swarm",
+      "type": "normal",
+      "name": null,
+      "result": "Normal — Both cards fire independently.",
+      "dream_logic": "Moths naturally approach an existing light."
+    },
+    {
+      "first": "mirror_step",
+      "then": "falling_piano",
+      "type": "dreamform",
+      "name": "Encore",
+      "result": "Encore — A real piano and its reflection strike from opposite directions.",
+      "dream_logic": "The mirror repeats the disaster."
+    },
+    {
+      "first": "falling_piano",
+      "then": "mirror_step",
+      "type": "dud",
+      "name": null,
+      "result": "Dud",
+      "dream_logic": "The mirror reflects only the wreckage."
+    },
+    {
+      "first": "updraft",
+      "then": "falling_piano",
+      "type": "dreamform",
+      "name": "Grand Finale",
+      "result": "Grand Finale — A piano collides with airborne enemies before crashing down.",
+      "dream_logic": "Objects rising and falling meet in midair."
+    },
+    {
+      "first": "falling_piano",
+      "then": "updraft",
+      "type": "dud",
+      "name": null,
+      "result": "Dud",
+      "dream_logic": "The wind arrives after the crash."
+    },
+    {
+      "first": "updraft",
+      "then": "freefall",
+      "type": "dreamform",
+      "name": "Skyfall",
+      "result": "Skyfall — All launched enemies simultaneously crash into the ground.",
+      "dream_logic": "The ability to fly suddenly disappears."
+    },
+    {
+      "first": "freefall",
+      "then": "updraft",
+      "type": "dud",
+      "name": null,
+      "result": "Dud",
+      "dream_logic": "The impact happens before the wind can catch anything."
+    },
+    {
+      "first": "milktooth",
+      "then": "frost",
+      "type": "dreamform",
+      "name": "Ivory Hail",
+      "result": "Ivory Hail — Embedded teeth erupt as piercing frozen shrapnel.",
+      "dream_logic": "Fallen teeth freeze into jagged hailstones."
+    },
+    {
+      "first": "frost",
+      "then": "milktooth",
+      "type": "dud",
+      "name": null,
+      "result": "Dud",
+      "dream_logic": "Frozen teeth cannot loosen from their sockets."
+    },
+    {
+      "first": "spit",
+      "then": "lamp",
+      "type": "dreamform",
+      "name": "Tooth Fairy",
+      "result": "Tooth Fairy — A luminous fairy gathers scattered teeth and throws them at enemies.",
+      "dream_logic": "Lost teeth attract a fairy in the darkness."
+    },
+    {
+      "first": "lamp",
+      "then": "spit",
+      "type": "normal",
+      "name": null,
+      "result": "Normal — Both cards fire independently.",
+      "dream_logic": "Illuminating falling teeth does not stop them."
+    },
+    {
+      "first": "wrongway",
+      "then": "pursuit",
+      "type": "dreamform",
+      "name": "Neverwhere",
+      "result": "Neverwhere — A shadow drags enemies through a door, briefly banishing them.",
+      "dream_logic": "The thing chasing you follows through the wrong door."
+    },
+    {
+      "first": "pursuit",
+      "then": "wrongway",
+      "type": "dud",
+      "name": null,
+      "result": "Dud",
+      "dream_logic": "The pursuer passes before the doorway appears."
+    },
+    {
+      "first": "wrongway",
+      "then": "hallways",
+      "type": "dreamform",
+      "name": "Labyrinth",
+      "result": "Labyrinth — Enemies cycle through three connected doorways, taking damage at each exit.",
+      "dream_logic": "Every wrong door leads into another identical hallway."
+    },
+    {
+      "first": "hallways",
+      "then": "wrongway",
+      "type": "dud",
+      "name": null,
+      "result": "Dud",
+      "dream_logic": "The final doorway leads back to the entrance."
+    },
+    {
+      "first": "heavyfoot",
+      "then": "pursuit",
+      "type": "dreamform",
+      "name": "Sleepwalker",
+      "result": "Sleepwalker — A towering shadow tramples enemies slowed by Heavyfoot.",
+      "dream_logic": "No matter how slowly you run, the monster keeps catching up."
+    },
+    {
+      "first": "pursuit",
+      "then": "heavyfoot",
+      "type": "dud",
+      "name": null,
+      "result": "Dud",
+      "dream_logic": "The pursuer develops the same impossibly heavy legs."
+    },
+    {
+      "first": "rain",
+      "then": "footfall",
+      "type": "dreamform",
+      "name": "Undertow",
+      "result": "Undertow — Footprints become small whirlpools that drag enemies inward.",
+      "dream_logic": "Every step through rising water pulls you deeper."
+    },
+    {
+      "first": "footfall",
+      "then": "rain",
+      "type": "dud",
+      "name": null,
+      "result": "Dud",
+      "dream_logic": "Rain washes away the footprints."
+    },
+    {
+      "first": "frost",
+      "then": "footfall",
+      "type": "dreamform",
+      "name": "Thin Ice",
+      "result": "Thin Ice — Your footsteps fracture the frozen ground into damaging cracks.",
+      "dream_logic": "The ice breaks beneath your feet as you run."
+    },
+    {
+      "first": "footfall",
+      "then": "frost",
+      "type": "dud",
+      "name": null,
+      "result": "Dud",
+      "dream_logic": "The footprints freeze before they can explode."
+    }
+  ],
+  "combat_rules": [
+    {
+      "mechanic": "Loop",
+      "rule": "4–6 slots; fires left to right every ~0.6 seconds, then repeats."
+    },
+    {
+      "mechanic": "Dreamform",
+      "rule": "First card primes; second releases the fusion, replacing both normal effects."
+    },
+    {
+      "mechanic": "Overlaps",
+      "rule": "Resolve left to right; each card participates in at most one Dreamform per cycle."
+    },
+    {
+      "mechanic": "Dud",
+      "rule": "Cancels both normal effects; small slow-time refund, capped at one per completed Loop."
+    },
+    {
+      "mechanic": "Normal",
+      "rule": "Both cards fire independently; no fusion or refund."
+    },
+    {
+      "mechanic": "Echo",
+      "rule": "Reduced-strength repeat; no Shaper or Dreamform duplication."
+    },
+    {
+      "mechanic": "Invert",
+      "rule": "Changes next eligible card; cannot invert itself or Echo under proposed rules."
+    },
+    {
+      "mechanic": "Inverted cards",
+      "rule": "Do not activate standard Dreamforms unless explicitly designed to."
+    },
+    {
+      "mechanic": "Loop boundary",
+      "rule": "Shapers and Dreamforms do not cross from last slot to first."
+    },
+    {
+      "mechanic": "Targeting",
+      "rule": "Nearest valid enemy by default; ground effects use its position."
+    },
+    {
+      "mechanic": "Reordering",
+      "rule": "Does not reset firing timer or reactivate spent slots."
+    },
+    {
+      "mechanic": "Crowd control",
+      "rule": "Diminishing returns; reduced effect on bosses."
+    },
+    {
+      "mechanic": "Open design questions",
+      "rule": "Exact values, missing previous targets, Shaper eligibility, inverted Echo/Invert availability, and counting fused cards remain untested."
+    },
+    {
+      "mechanic": "Scope",
+      "rule": "20 selected prototype cards; 12 compatible Dreamforms, 10 reverse duds and 2 normal reverse orders. No new reactions added."
+    }
+  ]
+}
