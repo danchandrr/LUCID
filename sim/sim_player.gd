@@ -4,6 +4,8 @@ extends RefCounted
 
 var x := 0.0
 var y := 0.0
+## Ground velocity after collision, used by enemies that anticipate movement.
+var velocity := Vector2.ZERO
 var r := 12.0
 var hp := 5
 ## Invulnerability seconds

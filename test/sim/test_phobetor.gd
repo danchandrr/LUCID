@@ -58,15 +58,49 @@ func test_sweep_arc_shows_before_damage() -> void:
 
 func test_every_attack_can_be_avoided_by_moving_during_the_tell() -> void:
 	for row in [["lunge", Vector2(200, 0), Vector2(0, -1)], ["pounce", Vector2(260, 0), Vector2(0, -1)], ["sweep", Vector2(80, 0), Vector2(-1, 0)]]:
-		var w := arena()
-		var e := boss_at(w, row[1])
-		Phobetor.begin(w, e, row[0], w.P.x, w.P.y)
-		step(w, Phobetor.tell_time(e, row[0]), row[2])
-		step(w, 1.2)
-		assert_eq(w.P.hp, World.TUNING.hearts, "%s is avoidable" % row[0])
+		for quickened in [false, true]:
+			var w := arena()
+			var e := boss_at(w, row[1])
+			e.phase2 = quickened
+			Phobetor.begin(w, e, row[0], w.P.x, w.P.y)
+			step(w, Phobetor.tell_time(e, row[0]), row[2])
+			step(w, 1.2)
+			assert_eq(w.P.hp, World.TUNING.hearts, "%s is avoidable (quickened: %s)" % [row[0], quickened])
 
 
 # ---------------- recovery ----------------
+func test_hunt_leads_a_runner_and_locks_the_mark_on_commitment() -> void:
+	var found_pounce := false
+	for seed_in in range(1, 25):
+		var w := arena(seed_in)
+		var e := boss_at(w, Vector2(-170, 0))
+		step(w, DT, Vector2.UP)
+		Phobetor.hunt(w, e, w.P, 170.0)
+		if e.atk != "pounce":
+			continue
+		found_pounce = true
+		var landing := Vector2(e.ax, e.ay)
+		assert_lt(landing.y, w.P.y, "he cuts ahead of a runner")
+		assert_lte(w.P.pos().distance_to(landing), World.TUNING.move_speed * Phobetor.LEAD_SECONDS + 0.01)
+		step(w, 0.2, Vector2.DOWN)
+		assert_eq(Phobetor.marker(e).c, landing, "changing course after the tell beats tracking")
+		break
+	assert_true(found_pounce)
+
+
+func test_hidden_sleeper_can_break_targeting_between_chained_attacks() -> void:
+	var w := arena()
+	var e := boss_at(w, Vector2(100, 0))
+	e.phase2 = true
+	e.st = "gap"
+	e.atk = "lunge"
+	e.wt = DT / 2
+	w.P.hidden = 1.0
+	step(w, DT)
+	assert_eq(e.st, "rest")
+	assert_true(Phobetor.marker(e).is_empty())
+
+
 func test_every_attack_ends_in_a_recovery_window() -> void:
 	for p2 in [false, true]:
 		for atk in Phobetor.ATTACKS:

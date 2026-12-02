@@ -565,7 +565,7 @@ func _sample_markers(ar: Arena, k: float) -> Array:
 
 const PHOBETOR_ROWS := [
 	["Lunge", "lunge", "A long narrow wedge, then a fast straight rush. Benches and posts stop it (and stagger him)."],
-	["Leap / pounce", "pounce", "A circle where you stood, then a leap (he can't be hit in the air) and a slam."],
+	["Leap / pounce", "pounce", "He marks a landing circle along your path, then leaps and slams. Change direction when the circle appears."],
 	["Claw sweep", "sweep", "A wide arc in front, then one sweep through it. Punishes standing still."],
 ]
 

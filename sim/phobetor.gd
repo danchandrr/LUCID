@@ -11,22 +11,23 @@
 class_name Phobetor
 extends RefCounted
 
-const STATS := {"hp": 460.0, "sp": 85.0, "r": 26.0}
+const STATS := {"hp": 1400.0, "sp": 158.0, "r": 26.0, "role": "enemy_body"}
 const ATTACKS := ["lunge", "pounce", "sweep"]
 ## tell / rest in seconds; distances in ground units.
 const ATK := {
-	"lunge": {"tell": 0.85, "speed": 620.0, "len": 300.0, "widen": 0.5, "rest": 1.2},
-	"pounce": {"tell": 0.95, "air": 0.6, "r": 70.0, "range": 340.0, "rest": 1.4},
-	"sweep": {"tell": 0.75, "act": 0.25, "reach": 118.0, "half": 1.2, "rest": 1.0},
+	"lunge": {"tell": 0.68, "speed": 620.0, "len": 300.0, "widen": 0.5, "rest": 1.2},
+	"pounce": {"tell": 0.75, "air": 0.6, "r": 70.0, "range": 340.0, "rest": 1.4},
+	"sweep": {"tell": 0.65, "act": 0.25, "reach": 118.0, "half": 1.2, "rest": 1.0},
 }
 ## Stalking time between attacks, and before the first one.
-const CD := 0.8
-const START_CD := 1.4
+const CD := Vector2(0.20, 0.48)
+const START_CD := 0.65
+const LEAD_SECONDS := 0.32
 ## A lunge that runs into a wall or a prop staggers him a little longer.
 const STAGGER := 0.45
 const RECOVER_DMG := 1.5
 ## Phase 2 (at half health): faster, shorter tells and recoveries, two attacks per chain.
-const PHASE2 := {"at": 0.5, "speed": 1.3, "tell": 0.85, "rest": 0.8, "cd": 0.5, "gap": 0.6, "roar": 0.9, "chain": 2}
+const PHASE2 := {"at": 0.5, "speed": 1.3, "tell": 0.85, "rest": 0.8, "cd": 0.65, "gap": 0.6, "roar": 0.9, "chain": 2}
 ## Reduced crowd control: statuses last `scale` as long, Heavyfoot / chill slow less,
 ## and after any control wears off he shrugs off more for `guard` seconds.
 const CC := {"scale": 0.4, "heavy": 0.6, "chill": 0.75, "guard": 3.0, "knocked": 0.6}
@@ -118,9 +119,9 @@ static func check_phase(w: World, e: SimEnemy) -> void:
 static func choose(w: World, e: SimEnemy, d: float) -> String:
 	var opts: Array
 	if d < ATK.sweep.reach * 0.9:
-		opts = ["sweep", "sweep", "lunge"]
-	elif d < 250.0:
-		opts = ["lunge", "lunge", "pounce"]
+		opts = ["sweep", "sweep", "lunge", "pounce"]
+	elif d < ATK.lunge.len:
+		opts = ["lunge", "pounce"]
 	else:
 		opts = ["pounce", "pounce", "lunge"]
 	var recent: Array = e.recent
@@ -150,13 +151,22 @@ static func begin(w: World, e: SimEnemy, atk: String, tx: float, ty: float) -> v
 	e.lx = dir.x
 	e.ly = dir.y
 	if atk == "pounce":
-		# He lands where you stood when the tell began (or as far as he can leap toward it).
+		# The landing point locks when the circle appears.
 		var land := Vector2(e.x, e.y) + dir * minf(v.length(), ATK.pounce.range)
 		land = Vector2(w.clamp_x(land.x), w.clamp_y(land.y))
 		if w.arena != null:
 			land = w.arena.push_out(land, e.r)
 		e.ax = land.x
 		e.ay = land.y
+
+
+static func hunt(w: World, e: SimEnemy, tg, d: float) -> void:
+	var atk := choose(w, e, d)
+	var aim := Vector2(tg.x, tg.y)
+	if tg == w.P and atk != "sweep":
+		# Sometimes cut off the escape route. A dodge or reversal after the tell still works.
+		aim += w.P.velocity.limit_length(World.TUNING.move_speed) * w.rnd(0.0, LEAD_SECONDS)
+	begin(w, e, atk, aim.x, aim.y)
 
 
 static func update(w: World, e: SimEnemy, s: float, ux: float, uy: float, d: float, tg, dt: float) -> void:
@@ -167,7 +177,7 @@ static func update(w: World, e: SimEnemy, s: float, ux: float, uy: float, d: flo
 				e.x += ux * s * dt; e.y += uy * s * dt
 			e.cd -= dt
 			if tg != null and e.cd <= 0.0:
-				begin(w, e, choose(w, e, d), tg.x, tg.y)
+				hunt(w, e, tg, d)
 				e.chain = PHASE2.chain - 1 if e.phase2 else 0
 		"tell":
 			e.wt -= dt
@@ -179,8 +189,10 @@ static func update(w: World, e: SimEnemy, s: float, ux: float, uy: float, d: flo
 			# A clear beat between chained attacks: no marker, no damage, then a fresh tell.
 			e.wt -= dt
 			if e.wt <= 0.0:
-				var t = tg if tg != null else P
-				begin(w, e, choose(w, e, d), t.x, t.y)
+				if tg == null:
+					_finish(e, 0.0)
+				else:
+					hunt(w, e, tg, d)
 		"roar":
 			e.wt -= dt
 			if e.wt <= 0.0:
@@ -190,7 +202,7 @@ static func update(w: World, e: SimEnemy, s: float, ux: float, uy: float, d: flo
 			e.wt -= dt
 			if e.wt <= 0.0:
 				e.st = "move"
-				e.cd = PHASE2.cd if e.phase2 else CD
+				e.cd = w.rnd(CD.x, CD.y) * (PHASE2.cd if e.phase2 else 1.0)
 
 
 static func _act(w: World, e: SimEnemy) -> void:

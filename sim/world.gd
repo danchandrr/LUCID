@@ -32,7 +32,7 @@ const TYPES := {
 	"makura_gaeshi": {"hp": 20.0, "sp": 50.0, "r": 10.0, "role": "enemy_glint"},
 	"knot": {"hp": 1.0, "sp": 0.0, "r": 9.0, "role": "enemy_glint"},
 	# the Pursuit realm's boss: numbers live in sim/phobetor.gd (Phobetor.STATS)
-	"phobetor": {"hp": 460.0, "sp": 85.0, "r": 26.0, "role": "enemy_body"},
+	"phobetor": Phobetor.STATS,
 }
 
 ## Enemy timings. Every attack has a tell (anticipation, marked on the ground or the Loop strip)
@@ -680,12 +680,14 @@ func update(rdt: float, mv: Vector2) -> void:
 		sp = TUNING.lurch_speed; dx = P.lx; dy = P.ly
 	elif in_hag_circle(P):
 		sp *= FOE.hag_slow # walking only: a dash still carries you out
+	var previous_pos := P.pos()
 	P.x = clamp_x(P.x + dx * sp * dt)
 	P.y = clamp_y(P.y + dy * sp * dt)
 	if arena != null:
 		var pushed := arena.push_out(P.pos(), P.r) # props are solid
 		P.x = clamp_x(pushed.x)
 		P.y = clamp_y(pushed.y)
+	P.velocity = (P.pos() - previous_pos) / dt if dt > 0.0 else Vector2.ZERO
 	if P.dt > 0.0:
 		P.dt -= dt
 		part(P.x, P.y, ArtPalette.c("sleeper_thread", 0.33), 10.0)
