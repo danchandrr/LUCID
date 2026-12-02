@@ -3,8 +3,9 @@ Holder: none
 Since: 2026-12-03 06:45
 Task: Apply the five dodge-practice attack cues to live Pursuit rooms.
 Done: Shared all five body cues with normal combat and covered simultaneous wind-ups under incoming Casts in the renderer test.
-Next step: Check readability and frame rate during a crowded Pursuit room on iPhone.
-Unverified: physical iPhone playtest.
+Verdict: Daniel considers the Pursuit replay gate passed on playtest-019.
+Next step: Phase 3, the Sanctuary hub.
+No separate frame-rate measurement was reported.
 Pushed: playtest-019 on main. Gameplay commit 8201bc3. All 214 tests passed.
 
 # Latest handover · playtest-019

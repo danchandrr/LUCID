@@ -52,7 +52,7 @@ Ask Daniel before changing card designs or combat rules. Tuning numbers is allow
 
 ## Current phase and next task
 
-Phase 2 builds only the Pursuit. Five combat rooms offer card picks, followed by Phobetor in room 6. Walk-in room doors (Card, Slot, Rest), small Baku and the Falling Memory, Unstable Floor and Chasing Shadow hazards are built, in every room from room 2 and in Phobetor's fight (see the [log](design/decisions-log.md#pursuit-hazards-and-small-baku-built-playtest-014-confirmed-and-extended-by-daniel-dec-2-playtest-015)). Next, play a full run on iPhone Safari. Daniel's gate is whether losing to Phobetor makes him want one more run.
+Phase 2 builds only the Pursuit. Five combat rooms offer card picks, followed by Phobetor in room 6. Walk-in room doors (Card, Slot, Rest), small Baku and the Falling Memory, Unstable Floor and Chasing Shadow hazards are built, in every room from room 2 and in Phobetor's fight (see the [log](design/decisions-log.md#pursuit-hazards-and-small-baku-built-playtest-014-confirmed-and-extended-by-daniel-dec-2-playtest-015)). Daniel considers the replay gate passed on playtest-019. Phase 3 is the Sanctuary hub, with three allies, story fragments and saving.
 
 ## Open questions for Daniel
 

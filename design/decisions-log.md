@@ -393,3 +393,7 @@ Old line numbers refer to `CLAUDE.md` at `8848eb8` (playtest-011). Rows cover th
 | 201–209 | Portable tools/PATH, templates, helper commands, parse-error handling, export target, local serving, CI/Pages | tech-notes.md, Local development |
 | 210–219 | Loop, sim, scenes, drawing/HUD/UI, palette, camera/bible, input modules, mirrored tests, realm/arena/boss, environment painters and run log | tech-notes.md, Local development |
 | 221–226 | Keep main playable, push and share Pages, small clear commits, tag playtests, GUT coverage and headless pre-push verification, pure Loop/sim and presentation split | CLAUDE.md, Working with Daniel and Binding rules; tech-notes.md, Local development |
+
+## Pursuit replay gate · Dec 3, 2026
+
+Daniel considers the one-more-run gate passed on playtest-019. Next is the Sanctuary hub.

@@ -128,8 +128,8 @@ Each ally has about 10 fragments, and their trust widens your card pool. The ful
 ## Roadmap
 
 1. **Feel test:** done. One room, movement, dash, the Loop, 20 cards. **Gate passed:** "reordering the Loop is fun."
-2. **First layer (current):** port to Godot 4 (GDScript) with a tested Loop engine and web builds for iPhone playtesting, then 5 rooms, doors, about 20 cards and 1 Nightmare boss. Gate: you want one more run.
-3. **Bedroom hub:** 3 allies, story fragments, saving. Gate: allies pull you back in.
+2. **First layer:** port to Godot 4 (GDScript) with a tested Loop engine and web builds for iPhone playtesting, then 5 rooms, doors, about 20 cards and 1 Nightmare boss. **Gate passed on playtest-019:** you want one more run.
+3. **Sanctuary hub (Phase 3):** 3 allies, story fragments, saving. Gate: allies pull you back in.
 4. **Full dream:** 3 layers, real art, 60 cards, Restless Nights. Gate: friends replay it without being asked.
 5. **Public demo:** itch.io, gather feedback, then the app stores.
 
