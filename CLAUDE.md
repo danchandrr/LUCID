@@ -23,6 +23,12 @@ Full design: `GAME_PLAN.md`. Card data: `design/cards.json`. Original approved p
 ## Current state (updated Dec 2, 2026)
 
 - The feel test passed its gate. **Phase 2: the first dream layer** is next: 5 rooms, doors, about 20 cards and 1 Nightmare boss.
+- **Phase 2 build order (decided Dec 2):** Phobetor is room 6, the Pursuit realm's finale after 5 normal rooms.
+  1. Placeholder art and the five enemies (done, session 4).
+  2. Rooms, doors, rewards and small Baku.
+  3. Phobetor.
+  4. Full-run iPhone test. **The gate: losing to Phobetor makes Daniel want one more run.**
+  - Session 5 built Phobetor (3) before the full rooms session (2), at Daniel's request. Hazards (Falling Memory, Unstable Floor, Chasing Shadow), doors, room rewards and small Baku belong to the rooms session.
 - **Session 1 was built in Phaser 3 + TypeScript** (`src/`), from an earlier version of this plan. **We have since decided to move to Godot 4** (see Tech decisions).
   - The Phaser build stays in the repo as a working reference until the Godot port matches it. Don't add features to it.
   - The TypeScript Loop engine (`src/loop/engine.ts`) and its tests (`engine.test.ts`, `src/sim/world.test.ts`) are the **spec for the GDScript port**. Port the logic and the tests together.
@@ -128,6 +134,10 @@ Lucid ships on iPhone, Android and Steam (Windows and Linux, including Steam Dec
   - **Claw sweep:** a wide arc in front; punishes standing still.
   - Scale **2× the Sleeper** (~100 px). **No zone that slows the player.** The bestiary's three-form version (charger, flying hunter, serpent) is postponed.
   - It tests movement, dash timing and crowd control. Countered by Heavyfoot and Updraft.
+  - **At 50% health** he speeds up and **chains two attacks, with a clear gap between them.**
+  - **Reduced crowd control:** Heavyfoot and Updraft still work, but weaker.
+  - **Never changes the Loop.** Recovery windows are the player's chance to land Casts.
+  - The run ends with **"Realm cleared"** and logs run time and deaths per room.
 - **Enemies: built in session 4, replacing the placeholders** (`sim/world.gd`, art in `game/art/art.gd`). Looks are **approved** from `design/art/enemies-concept-v2-ai.png` as silhouette and look references; behavior comes from this table, not from captions on the sheet:
 
 | Current placeholder | Becomes | Look and scale (Sleeper = 1.0×) | Behavior |

@@ -4,6 +4,8 @@ Claude (in claude.ai) appends decisions here. **Claude Code: at the start of eac
 
 ## Dec 2, 2026: art and Phase 2 roster
 
+*Merged into CLAUDE.md on Dec 2, 2026.*
+
 - **Proportions:** realistic, ~6.5 heads tall, for every human or humanoid character. Not chibi; ignore the chibi sprites on the v2 Sleeper sheet.
 - **Concept references** (AI-generated, for direction only; never ship them, since Steam requires disclosing AI art), all in `design/art/`:
   - `sleeper-concept-v2-ai.png`: the current Sleeper (v1 is superseded).
@@ -28,6 +30,8 @@ Claude (in claude.ai) appends decisions here. **Claude Code: at the start of eac
 
 ## Dec 2, 2026: environments
 
+*Merged into CLAUDE.md on Dec 2, 2026.*
+
 - **Camera and layout reference:** `design/art/env-isometric-v1-ai.png` (left half, floating islands seen from above). The side-scroller sheets (`env-pursuit-sheet-v1-ai.png`, `env-home-sheet-v1-ai.png`) are rejected as layouts; use them only for props, motifs and doors.
 - **The Pursuit realm, approved:** `design/art/env-pursuit-v2-ai.png`. Dream logic: an endless corridor, an unending staircase, a repeating street. Familiar objects (benches, lampposts, flower boxes, notice boards) on mid-value stone floors, in a small walled arena. Modular tiles A01–A04 (floor) and B01–B04 (walls and gate). Hazards: Falling Memory (a marked zone), Unstable Floor (cracks, then erupts) and Chasing Shadow (a sweeping band).
 - **Crimson is reserved for attacks and hazards only.** No decorative red.
@@ -37,3 +41,20 @@ Claude (in claude.ai) appends decisions here. **Claude Code: at the start of eac
   - **Interactive spots each get an icon in a diamond plus a label:** Codex, Cards (upgrade), Baku (rest), Exit (dream realms), Rest (sleeping alcove). Use this icon style for every interactable in the game.
   - Notes for the final art pass: make the central roof a true **joglo** (tall, steep, stacked central roof), since the current roofs read as a generic Asian pavilion. Big Baku's saddle should be blue-grey per `baku-concept-v2-ai.png`, not deep purple. No Sleeper scale check on this sheet yet.
   - **Not built in Phase 2.** It comes in Phase 3 (the Bedroom hub phase, now the Sanctuary).
+
+## Dec 2, 2026: Phase 2 build order
+
+*Merged into CLAUDE.md on Dec 2, 2026.*
+
+- **Phobetor is in Phase 2,** as room 6, the Pursuit realm's finale after 5 normal rooms.
+- **Build order:**
+  1. Placeholder art and the five enemies.
+  2. Rooms, doors, rewards and small Baku.
+  3. Phobetor.
+  4. Full-run iPhone test. The gate: losing to Phobetor makes Daniel want one more run.
+- **Phobetor details:**
+  - At 50% health he speeds up and chains two attacks, with a clear gap between them.
+  - Reduced crowd control (Heavyfoot and Updraft still work, but weaker).
+  - Never changes the Loop.
+  - Recovery windows are the player's chance to land Casts.
+  - The run ends with "Realm cleared," and logs run time and deaths per room.
