@@ -1,22 +1,24 @@
 ## NOW
-Holder: claude
-Since: 2026-12-02 21:30
-Task: Phase 2 rooms session (CLAUDE.md, "Current phase"): small Baku and the three Pursuit hazards
-Done: sim for all three hazards (sim/dream_hazards.gd; rooms list them in realms.json) and small Baku (sim/small_baku.gd: one bite per room, a hazard that would hit or a pillow flip mark), tests green (test_hazards.gd, test_baku.gd)
-Next step: draw the hazards (ground pass telegraphs) and Baku (Art "baku" painter already exists) in game/world_view.gd, then headless capture, push, tag playtest-014
-Pushed: no, 1 local wip commit
-Unverified or broken: nothing drawn yet, so hazards are invisible in the game build: don't push before drawing
-Files touched: sim/dream_hazards.gd, sim/small_baku.gd, sim/world.gd, sim/realm_db.gd, loop/loop_engine.gd (clear_flip), design/realms.json, test/sim/test_hazards.gd, test/sim/test_baku.gd, test/sim/test_roster.gd, test/game/test_flip_preview.gd
-Suggestions for Daniel: confirm door tuning (Card 5 / Slot 2 / Rest 3 weights; Rest heals 2 hearts)
+Holder: none
+Since: 2026-12-02
+Task: Phase 2 rooms session (CLAUDE.md, "Current phase"): done. Doors, rewards, small Baku and the three Pursuit hazards are built
+Done: the three Pursuit hazards (sim/dream_hazards.gd; rooms list them in realms.json) and small Baku (sim/small_baku.gd), drawn in all three camera views, playtest-014
+Next step: Daniel plays a full run on iPhone Safari (the gate: losing to Phobetor makes him want one more run). Then fix whatever that playtest turns up
+Pushed: yes
+Unverified or broken: hazards and Baku checked by a windowed capture at 1280x720 in all three views; iPhone touch, phone screen sizes and grayscale unchecked
+Files touched: sim/dream_hazards.gd, sim/small_baku.gd, sim/world.gd, sim/realm_db.gd, loop/loop_engine.gd (clear_flip), design/realms.json, game/world_view.gd, game/art/art.gd, test/sim/test_hazards.gd, test/sim/test_baku.gd, test/sim/test_roster.gd, test/game/test_flip_preview.gd, CLAUDE.md, design/decisions-log.md, design/tech-notes.md
+Suggestions for Daniel: confirm the door tuning (Card 5 / Slot 2 / Rest 3 weights; Rest heals 2 hearts) and the hazard and Baku choices (log, "Pursuit hazards and small Baku")
 
-# Latest handover · playtest-013
+# Latest handover · playtest-014
 
-Build playtest-012 added walk-in room doors. Build playtest-013 fixes how they display in ¾ iso.
+Build playtest-014 adds the Pursuit's three hazards and small Baku.
 
-- A cleared room opens two doors near the north wall. Walk onto a door's lit threshold to take it. Each door shows a diamond glyph and a label: **Card** (pick 1 of 3 into the Pocket), **Slot** (rarer: the pick becomes a new Loop slot) or **Rest** (heal 2 hearts).
-- Only useful doors appear. Rest appears only if you've lost a heart, and Slot only if the Loop has room. These replace the old odd/even reward rule.
-- The run clock stops and the Loop rests while the doors are open.
+- **Falling Memory** (from room 2): a ring marks where you stand and a framed picture falls into it. Step out or dash.
+- **Unstable Floor** (from room 3): the tiles under you crack, then erupt with stone shards.
+- **Chasing Shadow** (rooms 4–5): a dark band sweeps the whole courtyard. Slip through its lit gap or dash through it.
+- **Hazards also hurt enemies** caught in them, except the band, so luring enemies into them works.
+- **Small Baku** follows you and eats one thing per room: a hazard that was about to hit you, or a pillow's flip mark. Its throat glows amber while it's still hungry.
 
-Next: small Baku and the three Pursuit hazards, then a full iPhone Safari run.
+Next: a full iPhone Safari run.
 
 [Earlier sessions and tuning](design/decisions-log.md) · [Binding rules and open questions](CLAUDE.md) · [Build and test commands](design/tech-notes.md)

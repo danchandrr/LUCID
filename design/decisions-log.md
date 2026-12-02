@@ -183,6 +183,16 @@ Lucid ships on iPhone, Android and Steam (Windows and Linux, including Steam Dec
 - Tuning to confirm: weights Card 5, Slot 2, Rest 3. Rest heals 2 hearts.
 - While the doors are open, the run clock and room time stop, and the Loop rests without firing.
 
+### Pursuit hazards and small Baku (built playtest-014, choices provisional until Daniel confirms)
+
+- **Which rooms:** each combat room lists its hazards in `realms.json`. Room 1 has none (it teaches the enemies). Room 2 has Falling Memory, room 3 adds Unstable Floor, room 4 has Unstable Floor and Chasing Shadow, and room 5 has all three. The boss room has none.
+- **Timing:** the first hazard comes 4 s into a room, then one every 5.5–8.5 s (seeded) while enemies remain. At most two are live, and only one band at a time. New hazards stop once the room is empty, and live ones clear when it's cleared.
+- **Falling Memory:** a 42-unit ring where the Sleeper stood, with a picture-frame square that grows inside it, while a framed picture falls toward it. After 1.2 s it lands.
+- **Unstable Floor:** the 2 × 2 tile patch under the Sleeper (80 units, snapped to the floor tiles) cracks for 1.4 s, then erupts with stone shards for 0.45 s. It hits at most once.
+- **Chasing Shadow:** a 26-unit band across the whole courtyard. It starts 30 units inside the wall farthest from the Sleeper and waits 1.3 s, then sweeps across at 125 units/s. It has one 76-unit gap, marked with bright bars. Chevrons point the way it moves. When it's off screen, an edge marker shows where it will cross the Sleeper's line.
+- **Damage:** each hazard costs the Sleeper 1 heart. Dashing through it (dash invulnerability) avoids it. Falling Memory (14 damage) and Unstable Floor (10) also hurt enemies caught in them, but not airborne ones, so luring enemies in works. The band doesn't hurt enemies.
+- **Small Baku:** follows at the Sleeper's heel and has **one bite per room**. It spends the bite on whichever comes first: a hazard that would have hit the Sleeper (a dodged one doesn't count), or a Makura-gaeshi flip mark as it lands on a slot. Its amber throat glow is bright while it can still eat and dim once it has. It never blocks, fights or takes hits.
+
 
 ## Earlier development handover
 

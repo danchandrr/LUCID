@@ -211,8 +211,14 @@ func _paint_baku(ci: CanvasItem, a: Dictionary) -> void:
 	_circ(ci, a, 13, 20, 7.0, "baku_cream")
 	_line(ci, a, [Vector2(19, 19), Vector2(21.5, 14), Vector2(20.5, 10), Vector2(18, 9.5), Vector2(17, 11.5), Vector2(18.5, 12.5)], "baku_cream", 2.6)
 	_circ(ci, a, 15, 21.5, 0.9, "shadow", false)
-	# amber throat glow and the crescent charm
-	_circ(ci, a, 14, 13.5, 2.6 + sin(t * 2.0) * 0.4, "baku_glow", false, 0.55)
+	# amber throat glow and the crescent charm: bright while it can still eat this room
+	# (pose.hungry, default true), dim once it has, flaring while it eats
+	var glow := 0.55 if a.get("hungry", true) else 0.18
+	var gr := 2.6 + sin(t * 2.0) * 0.4
+	if a.get("anim", "idle") == "eat":
+		glow = 0.9
+		gr = 4.0 + sin(t * 14.0) * 0.8
+	_circ(ci, a, 14, 13.5, gr, "baku_glow", false, glow)
 	_line(ci, a, _ell(9, 12, 2.2, 2.2, 8, PI * 0.35, PI * 1.65), "baku_cream", 1.3)
 
 

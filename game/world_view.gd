@@ -152,6 +152,8 @@ func _draw() -> void:
 					pts.append(q if j == 0 else q + Vector2(rng.randf_range(-2, 2), rng.randf_range(-2, 2)))
 				if pts.size() > 1:
 					draw_polyline(pts, ArtPalette.c("fx_ice", clampf(h.t / 2.0, 0.0, 1.0)), 2.0)
+	for h in w.perils:
+		_draw_peril(h, t)
 	for ex in w.exits:
 		# the threshold you walk onto: a lit patch with a dashed edge (readable in grayscale)
 		var pulse := 0.5 + 0.5 * sin(t * 4.0)
@@ -184,6 +186,11 @@ func _draw() -> void:
 			draw_circle(Vector2(e.x, e.y), e.r * 0.7, ArtPalette.c("shadow", 0.25)) # they hover
 	for a in w.allies:
 		draw_circle(Vector2(a.x, a.y), 6.0 if a.type == "fairy" else (24.0 if a.type == "giant" else 11.0), ArtPalette.c("shadow", 0.35))
+	var bk := w.baku
+	draw_circle(bk.pos(), 9.0, ArtPalette.c("shadow", 0.4))
+	if bk.eat_t > 0.0:
+		var ek: float = 1.0 - bk.eat_t / SmallBaku.EAT_TIME
+		draw_arc(bk.pos(), 10.0 + 30.0 * ek, 0, TAU, 32, ArtPalette.c("baku_glow", 1.0 - ek), 3.0)
 	draw_circle(Vector2(P.x, P.y), P.r, ArtPalette.c("shadow", 0.5 * (0.4 if P.hidden > 0.0 else 1.0)))
 	for q in w.eproj:
 		draw_circle(Vector2(q.x, q.y), q.get("r", 4.0), ArtPalette.c("shadow", 0.3))
@@ -215,6 +222,12 @@ func _draw() -> void:
 		items.append([v.ground(Vector2(q.x, q.y)).y, _draw_eproj.bind(q)])
 	for q in w.proj:
 		items.append([v.ground(Vector2(q.x, q.y)).y, _draw_proj.bind(q, t)])
+	for h in w.perils:
+		if h.kind == "falling_memory" and h.st == "tell":
+			items.append([v.ground(Vector2(h.x, h.y)).y, _draw_falling_memory.bind(h)])
+		elif h.kind == "unstable_floor" and h.st == "act":
+			items.append([v.ground((h.rect as Rect2).get_center()).y, _draw_eruption.bind(h)])
+	items.append([v.ground(bk.pos()).y, _draw_baku.bind(bk, t)])
 	var feet := v.ground(Vector2(P.x, P.y))
 	items.append([feet.y, _draw_sleeper.bind(P, t)])
 	if ar != null:
@@ -307,6 +320,15 @@ func _draw_sleeper(P: SimPlayer, t: float) -> void:
 	var pose := _pose("sleeper", Vector2(P.x, P.y), 0.0, Vector2(P.fx, P.fy), anim, t)
 	pose.alpha = 0.35 if P.hidden > 0.0 else 1.0
 	pose.hit = anim == "hit" and sin(t * 30.0) > 0.0
+	art.draw(self, pose)
+
+
+## Small Baku at the Sleeper's heel. Its amber throat glow is bright while it can still eat
+## this room, dim once it has.
+func _draw_baku(bk: SmallBaku, t: float) -> void:
+	var anim := "eat" if bk.eat_t > 0.0 else ("walk" if bk.moving else "idle")
+	var pose := _pose("baku", bk.pos(), 0.0, Vector2(bk.fx, bk.fy), anim, t)
+	pose.hungry = bk.hungry
 	art.draw(self, pose)
 
 
@@ -636,6 +658,121 @@ func _draw_hag_circle(z: Dictionary, t: float) -> void:
 		draw_line(c + Vector2(z.r, 0).rotated(a), c + Vector2(z.r * 0.25, 0).rotated(a + 0.9), ArtPalette.c("enemy_smoke", 0.55 * fade), 1.5)
 
 
+## The Pursuit's hazards on the ground (sim/dream_hazards.gd). Like enemy tells, none relies on
+## red: each has a bright edge (TELL_EDGE) plus a shape, and a fill that grows toward impact.
+##   falling_memory  a ring with a picture-frame square inside that grows to the ring
+##   unstable_floor  the tile patch's edge plus cracks that spread across it, then the eruption
+##   chasing_shadow  a dark band with chevrons pointing where it goes and bright bars at its gap
+func _draw_peril(h: Dictionary, t: float) -> void:
+	var k := DreamHazards.tell_k(h)
+	var blink := 0.65 + 0.35 * sin(t * 18.0)
+	match h.kind:
+		"falling_memory":
+			var c := Vector2(h.x, h.y)
+			if h.st == "tell":
+				draw_circle(c, h.r, ArtPalette.c(TELL_FILL, 0.12))
+				draw_circle(c, maxf(1.0, h.r * k), ArtPalette.c(TELL_FILL, 0.3))
+				draw_arc(c, h.r, 0, TAU, 40, ArtPalette.c(TELL_EDGE, 0.95 * blink), 3.0)
+				# the frame of the falling memory: a square that grows to fill the ring
+				var s: float = h.r * (0.3 + 0.4 * k)
+				var sq := PackedVector2Array([c + Vector2(-s, -s), c + Vector2(s, -s), c + Vector2(s, s), c + Vector2(-s, s), c + Vector2(-s, -s)])
+				draw_polyline(sq, ArtPalette.c(TELL_EDGE, 0.85), 2.0)
+			else:
+				var f: float = h.t / DreamHazards.HAZ.falling_memory.fade
+				var s: float = h.r * 0.7
+				draw_rect(Rect2(c - Vector2(s, s), Vector2(s, s) * 2.0), ArtPalette.c("fx_stone", 0.5 * f), false, 3.0)
+		"unstable_floor":
+			var r: Rect2 = h.rect
+			if h.st == "tell":
+				draw_rect(r, ArtPalette.c(TELL_FILL, 0.1 + 0.25 * k))
+				draw_rect(r, ArtPalette.c(TELL_EDGE, 0.9 * blink), false, 2.5)
+				_draw_cracks(r, k)
+			else:
+				draw_rect(r, ArtPalette.c(TELL_FILL, 0.5))
+				draw_rect(r, ArtPalette.c(TELL_EDGE), false, 3.0)
+				_draw_cracks(r, 1.0)
+		"chasing_shadow":
+			var bw: float = DreamHazards.HAZ.chasing_shadow.width
+			var gap: float = DreamHazards.HAZ.chasing_shadow.gap
+			var along_x: bool = h.axis == "x"
+			var cross: float = world.FL if along_x else world.W
+			var g0: float = h.gap_c - gap / 2.0
+			var g1: float = h.gap_c + gap / 2.0
+			var fill := ArtPalette.c(TELL_FILL, 0.15 + 0.3 * k) if h.st == "tell" else ArtPalette.c("fx_shadow", 0.85)
+			for seg in [Vector2(0.0, g0), Vector2(g1, cross)]:
+				var rr := _band_rect(h.pos, bw, seg.x, seg.y, along_x)
+				draw_rect(rr, fill)
+				if h.st == "act":
+					draw_rect(rr, ArtPalette.c(TELL_FILL, 0.35)) # a shadow, but still a threat
+				draw_rect(rr, ArtPalette.c(TELL_EDGE, (0.9 * blink) if h.st == "tell" else 0.9), false, 2.5)
+			# the gap: bright bars across the band at both ends of the safe opening
+			for gc in [g0, g1]:
+				var a := _band_pt(h.pos - bw * 0.8, gc, along_x)
+				var b := _band_pt(h.pos + bw * 0.8, gc, along_x)
+				draw_line(a, b, ArtPalette.c("lucid", 0.95), 3.0)
+			# chevrons on the band's leading side, pointing the way it sweeps
+			var dir := Vector2(h.dir, 0.0) if along_x else Vector2(0.0, h.dir)
+			var n := 6
+			for i in n:
+				var cc: float = cross * (i + 0.5) / n
+				if cc > g0 - 10.0 and cc < g1 + 10.0:
+					continue
+				var tip := _band_pt(h.pos + h.dir * (bw / 2.0 + 10.0), cc, along_x)
+				var side := dir.orthogonal() * 9.0
+				draw_polyline(PackedVector2Array([tip - dir * 8.0 + side, tip, tip - dir * 8.0 - side]), ArtPalette.c(TELL_EDGE, 0.9), 2.5, true)
+
+
+## A band segment: centered at `pos` along the sweep axis, from c0 to c1 across it.
+static func _band_rect(pos: float, width: float, c0: float, c1: float, along_x: bool) -> Rect2:
+	if along_x:
+		return Rect2(pos - width / 2.0, c0, width, c1 - c0)
+	return Rect2(c0, pos - width / 2.0, c1 - c0, width)
+
+
+static func _band_pt(a: float, c: float, along_x: bool) -> Vector2:
+	return Vector2(a, c) if along_x else Vector2(c, a)
+
+
+## Cracks spreading from the patch's middle; k = 0..1 how far they've run. Fixed per patch.
+func _draw_cracks(r: Rect2, k: float) -> void:
+	var c := r.get_center()
+	var seed_a := fposmod(r.position.x * 0.37 + r.position.y * 0.61, TAU)
+	for i in 5:
+		var a := seed_a + i * TAU / 5.0
+		var pts := PackedVector2Array([c])
+		var p := c
+		for j in 3:
+			var step := r.size.x * 0.17 * minf(1.0, k * 1.4)
+			p += Vector2.from_angle(a + (0.5 if j % 2 == 0 else -0.45)) * step
+			pts.append(p)
+		draw_polyline(pts, ArtPalette.c(TELL_EDGE, 0.85), 2.0)
+
+
+## The memory itself, falling toward its ring: a framed picture, lower as the tell runs out.
+func _draw_falling_memory(h: Dictionary) -> void:
+	var k := DreamHazards.tell_k(h)
+	var f := view.point(Vector2(h.x, h.y), lerpf(170.0, 6.0, k * k))
+	var z := view.zoom
+	var r := Rect2(f.x - 14.0 * z, f.y - 20.0 * z, 28.0 * z, 20.0 * z)
+	draw_rect(r, ArtPalette.c("env_paper"))
+	draw_rect(r.grow(-4.0 * z), ArtPalette.c("env_trim"))
+	draw_rect(r, ArtPalette.c("env_wood"), false, 3.0 * z)
+
+
+## The floor erupting: stone shards jutting up across the patch.
+func _draw_eruption(h: Dictionary) -> void:
+	var r: Rect2 = h.rect
+	var up: float = 22.0 * clampf(h.t / DreamHazards.HAZ.unstable_floor.act * 2.0, 0.0, 1.0)
+	for i in 3:
+		for j in 3:
+			var g := r.position + r.size * Vector2((i + 0.5) / 3.0, (j + 0.5) / 3.0)
+			var b := view.point(g, 0.0)
+			var tip := view.point(g, up)
+			var wd := 6.0 * view.zoom
+			draw_colored_polygon(PackedVector2Array([b - Vector2(wd, 0), tip, b + Vector2(wd, 0)]), ArtPalette.c("fx_stone"))
+			draw_polyline(PackedVector2Array([b - Vector2(wd, 0), tip, b + Vector2(wd, 0)]), ArtPalette.c("shadow", 0.8), 1.2)
+
+
 ## The Mare straddles its own stretched shadow: part of its silhouette, drawn on the ground.
 func _draw_mare_shadow(e: SimEnemy, P: SimPlayer) -> void:
 	var d := Vector2(e.lx, e.ly) if e.st != "move" else Vector2(P.x - e.x, P.y - e.y).normalized()
@@ -678,6 +815,23 @@ func _draw_offscreen(vr: Rect2, t: float) -> void:
 		var n := d.orthogonal()
 		var tip := c + d * 7.0
 		draw_colored_polygon(PackedVector2Array([tip, c - d * 4.0 + n * 6.0, c - d * 4.0 - n * 6.0]), ArtPalette.c("threat", 0.75 + 0.25 * sin(t * 6.0)))
+	# a shadow band out of frame: a bright-edged marker where it would cross the Sleeper's line
+	for h in world.perils:
+		if h.kind != "chasing_shadow":
+			continue
+		var gp := _band_pt(h.pos, world.P.y if h.axis == "x" else world.P.x, h.axis == "x")
+		var p := view.ground(gp) + position
+		if vr.grow(-4).has_point(p):
+			continue
+		var c := Vector2(clampf(p.x, 18.0, vr.size.x - 18.0), clampf(p.y, 120.0, vr.size.y - 14.0)) - position
+		var d := (p - position - c).normalized()
+		if d == Vector2.ZERO:
+			d = Vector2.UP
+		var n := d.orthogonal()
+		var tri := PackedVector2Array([c + d * 10.0, c - d * 6.0 + n * 9.0, c - d * 6.0 - n * 9.0])
+		draw_colored_polygon(tri, ArtPalette.c("threat", 0.85))
+		tri.append(tri[0])
+		draw_polyline(tri, ArtPalette.c(TELL_EDGE, 0.9), 2.0)
 	# open doors out of frame: their diamond marker waits at the screen edge
 	# the HUD's top row counts as out of frame: a door under it gets an edge marker too
 	var clear := Rect2(vr.position + Vector2(4.0, 100.0), vr.size - Vector2(8.0, 104.0))

@@ -20,6 +20,7 @@ Use Godot 4.7.2-stable standard, GDScript and GL Compatibility. Keep this versio
   - `game/input/`: the one input layer. `bindings.json` (every binding), `bindings.gd` (loads it into InputMap), `input_router.gd` (devices to actions, tracks the last device), `loop_control.gd` (pick up, drop, swap, slow time).
   - `test/`: GUT tests mirroring `loop/`, `sim/` and `game/`.
   - `sim/realm_db.gd` loads run and room definitions. `sim/arena.gd` owns footprints, spawn gaps and collision. `sim/phobetor.gd` owns the boss state machine and attack geometry.
+  - `sim/dream_hazards.gd` holds the realm hazards (`World.perils`), scheduled per room from `realms.json`. `sim/small_baku.gd` is the companion. `World.peril_strikes` decides between a dash, Baku's bite and a lost heart.
   - `game/art/env_art.gd` draws tiles, walls, props and backdrop through a painter registry. `game/run_log.gd` stores finished-run summaries.
 
 

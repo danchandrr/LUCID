@@ -21,7 +21,7 @@ const HAZ := {
 	"max_active": 2,
 	"falling_memory": {"tell": 1.2, "r": 42.0, "dmg": 14.0, "fade": 0.35},
 	"unstable_floor": {"tell": 1.4, "act": 0.45, "tiles": 2, "dmg": 10.0},
-	"chasing_shadow": {"tell": 1.3, "speed": 125.0, "width": 26.0, "gap": 76.0},
+	"chasing_shadow": {"tell": 1.3, "speed": 125.0, "width": 26.0, "gap": 76.0, "inset": 30.0},
 }
 
 
@@ -70,7 +70,8 @@ static func spawn(w: World, kind: String) -> Dictionary:
 			var cross: float = w.FL if along_x else w.W
 			var me: float = P.x if along_x else P.y
 			var dir := -1.0 if me < span / 2.0 else 1.0
-			var start: float = span - c.width / 2.0 if dir < 0.0 else c.width / 2.0
+			# inset from the wall so its tell is on the floor, not hidden by the wall art
+			var start: float = span - c.width / 2.0 - c.inset if dir < 0.0 else c.width / 2.0 + c.inset
 			h.merge({"t": c.tell, "max": c.tell, "axis": "x" if along_x else "y", "dir": dir, "pos": start,
 				"span": span, "gap_c": w.rnd(c.gap / 2.0 + 20.0, cross - c.gap / 2.0 - 20.0)})
 	w.perils.append(h)
