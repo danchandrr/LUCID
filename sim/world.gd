@@ -123,6 +123,13 @@ var time := 0.0
 var reward = null
 ## Open doors after a cleared room: [{ kind: card | slot | rest, x, y, label }]. Empty while fighting.
 var exits: Array = []
+## The realm's hazards (sim/dream_hazards.gd): the live ones, the kinds this room uses, and the
+## countdown to the next one.
+var perils: Array = []
+var peril_kinds: Array = []
+var peril_cd := 0.0
+## Small Baku, the companion (sim/small_baku.gd).
+var baku: SmallBaku
 
 
 func _init(seed_in: int = -1, card_db: CardDb = null) -> void:
@@ -174,6 +181,9 @@ func reset() -> void:
 	luc = TUNING.lucidity_start; slow = false; wave = 0; between = -1.0
 	forms = {}; shake = 0.0; flash = 0.0; time = 0.0; reward = null; exits = []
 	rooms = []; room = 0; stats = []; run_time = 0.0; death_room = 0
+	perils = []; peril_kinds = []; peril_cd = 0.0
+	baku = SmallBaku.new()
+	baku.place_near(P)
 
 
 ## Start a fresh run: the realm's rooms in order (design/realms.json).
@@ -221,6 +231,12 @@ func start_room() -> void:
 	P.x = arena.start.x
 	P.y = arena.start.y
 	trail = []; last_trail = []
+	perils = []
+	peril_kinds = spec.get("hazards", []) if spec.kind != "boss" else []
+	peril_cd = DreamHazards.HAZ.first
+	baku.hungry = true # one bite per encounter
+	baku.eat_t = 0.0
+	baku.place_near(P)
 	stats.append({"room": room, "realm": spec.realm, "kind": spec.kind, "time": 0.0, "hits": 0, "died": false})
 	if spec.kind == "boss":
 		spawn_q = [{"t": 1.0, "type": spec.boss}]
@@ -674,7 +690,7 @@ func take_exit(ex: Dictionary) -> void:
 
 ## The room is empty: open its doors, or, after the last room, the realm is cleared.
 func room_cleared() -> void:
-	proj = []; eproj = []; haz = []; allies = []
+	proj = []; eproj = []; haz = []; allies = []; perils = []
 	if is_last_room():
 		phase = "cleared"
 		slow = false
@@ -790,6 +806,11 @@ func update(rdt: float, mv: Vector2) -> void:
 	if lt == null or Vector2(lt.x - P.x, lt.y - P.y).length() > 8.0:
 		trail.append(Vector2(P.x, P.y))
 	zones = _tick_list(zones, dt)
+	baku.update(self, dt)
+	if exits.is_empty():
+		DreamHazards.update(self, dt)
+		if phase != "play":
+			return
 
 	_update_enemies(dt)
 	if phase != "play":
@@ -1155,7 +1176,30 @@ func _makura(e: SimEnemy, s: float, ux: float, uy: float, d: float, sees_player:
 func _pillow_hits(q: Dictionary) -> void:
 	part(P.x, P.y - 10.0, ArtPalette.c("loop_flip"), 70.0, 8)
 	if loop.flip_slot(q.slot):
+		if baku.hungry:
+			# small Baku eats the flip mark straight off the slot: this room's bite
+			loop.clear_flip(q.slot)
+			baku.eat(baku.pos())
+			part(baku.x, baku.y, ArtPalette.c("baku_glow"), 60.0, 10)
+			pop(baku.x, baku.y - 26, "Baku ate the flip", ArtPalette.c("baku_glow"))
+			return
 		pop(P.x, P.y - 30, "Slot %d flipped" % (q.slot + 1), ArtPalette.c("loop_flip"))
+
+
+## A dream hazard reaches the Sleeper. Dashing (invulnerable) slips through it untouched.
+## Otherwise small Baku eats it if it hasn't eaten this room, or it costs a heart.
+func peril_strikes(h: Dictionary) -> void:
+	if P.inv > 0.0 or P.dt > 0.0:
+		return
+	h.hit = true
+	if baku.hungry:
+		h.eaten = true
+		var at := DreamHazards.bite_point(self, h)
+		baku.eat(at)
+		part(at.x, at.y, ArtPalette.c("baku_glow"), 90.0, 14)
+		pop(at.x, at.y - 30, "Baku ate the " + DreamHazards.LABELS[h.kind], ArtPalette.c("baku_glow"))
+		return
+	hit_player()
 
 
 func _update_projectiles(dt: float) -> void:

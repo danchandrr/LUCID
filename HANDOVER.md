@@ -1,12 +1,12 @@
 ## NOW
-Holder: none
-Since: 2026-12-02
-Task: Phase 2 rooms session (CLAUDE.md, "Current phase"): doors and rewards done; small Baku and the three Pursuit hazards remain
-Done: walk-in room doors (Card / Slot / Rest), playtest-012; door frames follow the ¾ iso angle and doors under the top HUD get an edge marker, playtest-013
-Next step: small Baku (eats one hazard per encounter or removes one negative slot modifier), then the Pursuit hazards: Falling Memory (marked zone), Unstable Floor (cracks, then erupts), Chasing Shadow (sweeping band). Every hazard is telegraphed with a bright edge plus shape
-Pushed: yes
-Unverified or broken: doors checked in all three views by headless capture at 1280x720; iPhone touch and phone screen sizes unchecked
-Files touched: sim/world.gd, sim/arena.gd, design/realms.json, game/world_view.gd, test/sim/test_doors.gd, test/sim/test_phobetor.gd, design/decisions-log.md
+Holder: claude
+Since: 2026-12-02 21:30
+Task: Phase 2 rooms session (CLAUDE.md, "Current phase"): small Baku and the three Pursuit hazards
+Done: sim for all three hazards (sim/dream_hazards.gd; rooms list them in realms.json) and small Baku (sim/small_baku.gd: one bite per room, a hazard that would hit or a pillow flip mark), tests green (test_hazards.gd, test_baku.gd)
+Next step: draw the hazards (ground pass telegraphs) and Baku (Art "baku" painter already exists) in game/world_view.gd, then headless capture, push, tag playtest-014
+Pushed: no, 1 local wip commit
+Unverified or broken: nothing drawn yet, so hazards are invisible in the game build: don't push before drawing
+Files touched: sim/dream_hazards.gd, sim/small_baku.gd, sim/world.gd, sim/realm_db.gd, loop/loop_engine.gd (clear_flip), design/realms.json, test/sim/test_hazards.gd, test/sim/test_baku.gd, test/sim/test_roster.gd, test/game/test_flip_preview.gd
 Suggestions for Daniel: confirm door tuning (Card 5 / Slot 2 / Rest 3 weights; Rest heals 2 hearts)
 
 # Latest handover · playtest-013

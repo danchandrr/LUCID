@@ -18,6 +18,7 @@ func arena(seed_in := 1) -> World:
 	# Harmless cards, and a pulse so slow the Loop never fires on its own during a test.
 	w.loop.slots = ["catchup", "catchup", "catchup", "catchup"].map(func(id): return w.loop.make(id))
 	w.loop.tuning.pulse = 1000.0
+	w.baku.hungry = false # small Baku has eaten this room: pillows flip (test_baku.gd covers its bite)
 	return w
 
 

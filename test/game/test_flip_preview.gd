@@ -19,6 +19,7 @@ func test_the_hud_previews_then_marks_the_flipped_slot_until_it_fires() -> void:
 	w.wave = 1
 	w.loop.slots = ["rain", "lamp", "moth_swarm", "catchup"].map(func(id): return w.loop.make(id))
 	w.loop.tuning.pulse = 1000.0
+	w.baku.hungry = false # small Baku has eaten this room, so the pillow's flip lands
 	var hud := Hud.new()
 	hud.world = w
 	autofree(hud)

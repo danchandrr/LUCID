@@ -34,6 +34,8 @@ func _init(data: Dictionary = {}) -> void:
 	for r in realms:
 		for room in realms[r].rooms:
 			assert(arenas.has(room.arena), "Realm %s uses unknown arena %s" % [r, room.arena])
+			for hz in room.get("hazards", []):
+				assert(DreamHazards.KINDS.has(hz), "Realm %s uses unknown hazard %s" % [r, hz])
 
 
 ## Every room of the run, in order: [{ realm, kind, tier | boss, arena }]

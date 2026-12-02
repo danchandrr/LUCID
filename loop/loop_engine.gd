@@ -126,6 +126,11 @@ func flip_slot(i: int) -> bool:
 	return true
 
 
+## Remove a flip mark (small Baku eats it). Returns false if the slot had none.
+func clear_flip(i: int) -> bool:
+	return flips.erase(i)
+
+
 func is_flipped(i: int) -> bool:
 	return flips.has(i)
 
