@@ -25,6 +25,7 @@
     "cursor_up": [{"button": "dpad_up"}],
     "cursor_down": [{"button": "dpad_down"}],
     "confirm": [{"key": "Enter"}, {"button": "a"}],
-    "back": [{"key": "Escape"}, {"button": "b"}]
+    "back": [{"key": "Escape"}, {"button": "b"}],
+    "toggle_view": [{"key": "V"}, {"button": "y"}]
   }
 }

@@ -8,6 +8,10 @@ var router: InputRouter
 var world_view: WorldView
 var hud: Hud
 var overlay: Overlay
+var bible: BiblePage
+## The camera test (top-down / three-quarter). Saved per device.
+var view := ViewProjection.new()
+var _snap_camera := true
 var _size := Vector2.ZERO
 var _starting := false
 var _last_us := 0
@@ -21,16 +25,25 @@ func _ready() -> void:
 	router.device_changed.connect(_on_device_changed)
 	world_view = WorldView.new()
 	world_view.world = world
+	var saved: String = Settings.get_value("view", "mode", "top")
+	view.set_mode(saved if saved in ViewProjection.MODES else "top")
+	world_view.view = view
+	router.view_toggled.connect(_toggle_view)
 	add_child(world_view)
 	hud = Hud.new()
 	hud.world = world
 	hud.layout = layout
 	hud.router = router
+	hud.view = view
 	add_child(hud)
 	overlay = Overlay.new()
 	overlay.device = router.device
 	add_child(overlay)
 	overlay.action.connect(_run_action)
+	bible = BiblePage.new()
+	bible.db = world.db
+	add_child(bible)
+	bible.closed.connect(func(): _sync_overlay(_size.y > _size.x))
 	_resize()
 
 
@@ -61,7 +74,10 @@ func _process(_delta: float) -> void:
 	layout.update(_size.x, _size.y, world.loop.slots.size())
 	var portrait := _size.y > _size.x
 	if not portrait:
-		world.update(rdt, router.move_vector())
+		# The stick / keys point on screen; turn that into a ground direction for this camera.
+		world.update(rdt, view.screen_dir_to_ground(router.move_vector()))
+	view.update_camera(world.W, world.FL, world.P.pos(), rdt, _snap_camera)
+	_snap_camera = false
 	world.update_pops(rdt)
 	_sync_overlay(portrait)
 	world_view.refresh()
@@ -80,7 +96,7 @@ func _resize() -> void:
 
 
 func _sync_overlay(portrait: bool) -> void:
-	if _starting:
+	if _starting or bible.is_open():
 		return
 	var k := ""
 	if portrait:
@@ -115,8 +131,21 @@ func _run_action(a: String) -> void:
 			_resize()
 			world.start()
 			_starting = false)
+	elif a == "view":
+		_toggle_view()
+		overlay.show_overlay(overlay.key, _blocks(overlay.key), _size)
+	elif a == "bible":
+		router.cancel_all()
+		overlay.hide_overlay()
+		bible.open()
 	elif a.begins_with("pick:"):
 		world.pick_reward(a.substr(5))
+
+
+func _toggle_view() -> void:
+	view.set_mode(view.next_mode())
+	Settings.set_value("view", "mode", view.mode)
+	_snap_camera = true
 
 
 func _blocks(k: String) -> Array:
@@ -134,6 +163,8 @@ func _blocks(k: String) -> Array:
 			{"kind": "p", "text": "Feel test · %d cards · %d Dreamforms to find" % [w.db.card_ids.size(), w.form_count()]},
 			{"kind": "list", "items": _title_lines()},
 			{"kind": "button", "text": "Fall asleep", "action": "start"},
+			{"kind": "button", "text": "Camera: %s" % view.label(), "action": "view"},
+			{"kind": "button", "text": "Visual bible", "action": "bible"},
 		]
 	if w.phase == "reward" and w.reward != null:
 		var r: Dictionary = w.reward
@@ -166,6 +197,7 @@ func _title_lines() -> Array:
 	var common := [
 		"Neighbors react. A card glows gold when it primes: the next card releases a Dreamform, or a dud where the second card fizzles.",
 		"Invert turns the next card into its opposite, and inverted cards never react.",
+		"Camera test: switch views with the View button (top right), V or Y. The arena and speeds stay the same.",
 	]
 	match router.device:
 		"kbm":

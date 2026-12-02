@@ -91,6 +91,69 @@ func test_controller_only() -> void:
 	await game_over_with(func(): await press_pad(JOY_BUTTON_A))
 
 
+func _title_button(text: String) -> Button:
+	for b in main.overlay._focusables():
+		if b is Button and b.text.begins_with(text):
+			return b
+	return null
+
+
+func test_camera_toggle_from_title_and_in_play() -> void:
+	main.view.set_mode("top")
+	await press_key(KEY_DOWN)
+	assert_eq(focused(), _title_button("Camera"), "Camera button is next")
+	await press_key(KEY_ENTER)
+	assert_eq(main.view.mode, "iso")
+	assert_eq(focused(), _title_button("Camera"), "focus stays on the button")
+	assert_string_contains(focused().text, "¾ iso")
+	await press_key(KEY_UP)
+	await start_with(func(): await press_key(KEY_ENTER))
+	await press_key(KEY_V)
+	assert_eq(main.view.mode, "three_quarter", "V cycles in play")
+	await press_pad(JOY_BUTTON_Y)
+	assert_eq(main.view.mode, "top", "pad Y cycles in play")
+	assert_eq(Settings.get_value("view", "mode"), "top", "the choice is saved")
+
+
+func test_visual_bible_with_keyboard_and_controller() -> void:
+	for dev in ["kbm", "pad"]:
+		var down := (func(): await press_key(KEY_DOWN)) if dev == "kbm" else (func(): await press_pad(JOY_BUTTON_DPAD_DOWN))
+		var up := (func(): await press_key(KEY_UP)) if dev == "kbm" else (func(): await press_pad(JOY_BUTTON_DPAD_UP))
+		var right := (func(): await press_key(KEY_RIGHT)) if dev == "kbm" else (func(): await press_pad(JOY_BUTTON_DPAD_RIGHT))
+		var ok := (func(): await press_key(KEY_ENTER)) if dev == "kbm" else (func(): await press_pad(JOY_BUTTON_A))
+		var back := (func(): await press_key(KEY_ESCAPE)) if dev == "kbm" else (func(): await press_pad(JOY_BUTTON_B))
+		# switching device rebuilds the menu's hints; let that settle first
+		await up.call()
+		await wait_process_frames(2)
+		await down.call()
+		await down.call()
+		assert_eq(focused(), _title_button("Visual bible"), dev)
+		await ok.call()
+		await wait_process_frames(3)
+		assert_true(main.bible.is_open(), "%s opens the page" % dev)
+		assert_false(main.overlay.is_open())
+		assert_eq(focused(), main.bible.sections[0], "the first section has focus")
+		await down.call()
+		assert_ne(focused(), main.bible.sections[0], "%s moves through the sections" % dev)
+		await up.call()
+		await up.call()
+		assert_true(focused() is Button, "%s reaches the toolbar" % dev)
+		for i in 4:
+			if focused() == main.bible.buttons[1]:
+				break
+			await right.call()
+		assert_eq(focused(), main.bible.buttons[1], "%s reaches the Silhouette toggle" % dev)
+		await ok.call()
+		assert_true(main.bible.silhouette, "%s turns silhouettes on" % dev)
+		await ok.call()
+		assert_false(main.bible.silhouette)
+		await back.call()
+		await wait_process_frames(3)
+		assert_false(main.bible.is_open(), "%s closes the page" % dev)
+		assert_true(main.overlay.is_open(), "back on the title screen")
+		assert_true(focused() is Button)
+
+
 func test_menu_hints_follow_the_device() -> void:
 	await press_key(KEY_DOWN)
 	assert_eq(main.router.device, "kbm")

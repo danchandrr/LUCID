@@ -12,6 +12,8 @@ var H := 390.0
 var bar := Rect2()
 var pocket := Rect2()
 var dash_c := Vector2()
+## The camera-view pill (top right, under the Dreamforms counter).
+var view_btn := Rect2()
 var loop_slots: Array[Rect2] = []
 var pocket_slots: Array[Rect2] = []
 
@@ -26,6 +28,7 @@ func update(w: float, h: float, n_slots: int) -> void:
 	var ph := 17.0 + 6.0 + POCKET_SIZE * 44.0 + (POCKET_SIZE - 1) * 6.0
 	pocket = Rect2(W - 12.0 - pw, H - 96.0 - ph, pw, ph)
 	dash_c = Vector2(W - 12.0 - DASH_R, H - 10.0 - DASH_R)
+	view_btn = Rect2(W - 14.0 - 146.0, 30.0, 146.0, 26.0)
 	loop_slots.clear()
 	var gap := 6.0
 	var n := maxi(1, n_slots)
@@ -55,6 +58,10 @@ func card_at(p: Vector2):
 
 func in_cards_area(p: Vector2) -> bool:
 	return bar.grow(0.5).has_point(p) or pocket.grow(0.5).has_point(p)
+
+
+func on_view_btn(p: Vector2) -> bool:
+	return view_btn.grow(4.0).has_point(p)
 
 
 func on_dash(p: Vector2) -> bool:

@@ -6,6 +6,8 @@ class_name InputRouter
 extends RefCounted
 
 signal device_changed(device: String)
+## The player asked for the next camera view (pill, V key or pad Y).
+signal view_toggled
 
 const MOUSE_ID := 1000
 const EMULATED := -1 # InputEvent device id for mouse events Godot emulates from touch
@@ -118,6 +120,9 @@ func handle(ev: InputEvent) -> bool:
 		if ev.is_action_pressed("pocket_%d" % (k + 1)):
 			control.select("pocket", k)
 			return true
+	if ev.is_action_pressed("toggle_view"):
+		view_toggled.emit()
+		return true
 	if ev.is_action_pressed("back"):
 		control.cancel()
 		return true
@@ -156,6 +161,9 @@ func focus_card() -> String:
 
 
 func _pointer_down(id: int, p: Vector2, touch: bool) -> void:
+	if layout.on_view_btn(p):
+		view_toggled.emit()
+		return
 	if layout.on_dash(p):
 		world.dash()
 		return
