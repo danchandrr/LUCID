@@ -168,11 +168,20 @@ func test_pursuit_arena_draws_every_environment_painter() -> void:
 		var paint: Callable = renderer.env.painters[kind]
 		renderer.env.register(kind, func(ci, ctx):
 			paint.call(ci, ctx)
-			drawn[kind] = true)
+			drawn[kind] = int(drawn.get(kind, 0)) + 1)
 	add_child_autofree(renderer)
 	await wait_process_frames(2)
 	for kind in renderer.env.painters:
 		assert_has(drawn, kind)
+	renderer.view.cam += Vector2(30, 10)
+	renderer.refresh()
+	await wait_process_frames(2)
+	assert_eq(drawn.get("floor"), 1, "following the player reuses the floor drawing")
+	assert_eq(renderer.courtyard.position, renderer.view.cam)
+	renderer.view.set_mode("iso")
+	renderer.refresh()
+	await wait_process_frames(2)
+	assert_eq(drawn.get("floor"), 2, "switching projection repaints the floor")
 
 
 func test_no_decorative_red_on_the_roster() -> void:

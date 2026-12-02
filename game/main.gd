@@ -85,6 +85,12 @@ func _initial_device() -> String:
 
 
 func _input(ev: InputEvent) -> void:
+	# Capture gameplay fingers before GUI dispatch, including drags across the HUD.
+	# Menus still receive normal touch-to-mouse events for their Godot buttons.
+	if (ev is InputEventScreenTouch or ev is InputEventScreenDrag) and world.phase == "play" and not overlay.is_open() and not bible.is_open() and _size.x >= _size.y:
+		router.handle(ev)
+		get_viewport().set_input_as_handled()
+		return
 	# Every event, menus included, so hints follow the last device used.
 	router.note_device(ev)
 

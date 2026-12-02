@@ -94,6 +94,34 @@ func test_keyboard_only() -> void:
 	await game_over_with(func(): await press_key(KEY_SPACE))
 
 
+func _finger(index: int, down: bool, at: Vector2) -> void:
+	var event := InputEventScreenTouch.new()
+	event.index = index
+	event.pressed = down
+	event.position = at
+	get_viewport().push_input(event, true)
+
+
+func test_joystick_moves_sleeper_and_survives_second_finger_dash() -> void:
+	await start_with(func(): await press_key(KEY_ENTER))
+	main.view.set_mode("top")
+	var origin: Vector2 = main.layout.bar.position + Vector2(8, 8)
+	var start_x: float = main.world.P.x
+	_finger(0, true, origin)
+	var motion := InputEventScreenDrag.new()
+	motion.index = 0
+	motion.position = origin + Vector2.RIGHT * InputRouter.JOY_FULL
+	get_viewport().push_input(motion, true)
+	await wait_process_frames(3)
+	assert_gt(main.world.P.x, start_x, "a drag from unused strip space moves the Sleeper")
+	_finger(1, true, main.layout.dash_c)
+	assert_gt(main.world.P.dcd, 0.0)
+	_finger(1, false, main.layout.dash_c)
+	assert_eq(main.router.move_vector(), Vector2.RIGHT)
+	_finger(0, false, motion.position)
+	assert_eq(main.router.move_vector(), Vector2.ZERO)
+
+
 func test_controller_only() -> void:
 	await start_with(func(): await press_pad(JOY_BUTTON_A))
 	await pick_reward_with(func(): await press_pad(JOY_BUTTON_DPAD_RIGHT), func(): await press_pad(JOY_BUTTON_A))

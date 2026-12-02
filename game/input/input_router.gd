@@ -167,16 +167,17 @@ func _pointer_down(id: int, p: Vector2, touch: bool) -> void:
 	if layout.on_dash(p):
 		world.dash()
 		return
-	if layout.in_cards_area(p):
-		var hit = layout.card_at(p)
-		if hit != null and drag == null and control.has_card(hit.zone, hit.i):
+	var hit = layout.card_at(p)
+	if hit != null:
+		if drag == null and control.has_card(hit.zone, hit.i):
 			drag = {"id": id, "zone": hit.zone, "i": hit.i, "p": p}
 			control.begin_drag(hit.zone, hit.i)
 		return
 	# Left half: floating joystick. Right half: dash. (The mouse works like a finger here too.)
-	if p.x < layout.W * 0.5 and joy.id < 0:
-		joy = {"id": id, "o": p, "p": p}
-	else:
+	if p.x < layout.W * 0.5:
+		if joy.id < 0:
+			joy = {"id": id, "o": p, "p": p}
+	elif not layout.in_cards_area(p):
 		world.dash()
 
 

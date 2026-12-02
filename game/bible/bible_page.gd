@@ -244,7 +244,8 @@ func _process(_dt: float) -> void:
 	if not is_equal_approx(scroll.size.x, _width):
 		_relayout()
 	for s in sections:
-		s.queue_redraw()
+		if scroll.get_global_rect().intersects(s.get_global_rect()):
+			s.queue_redraw()
 
 
 func _relayout() -> void:

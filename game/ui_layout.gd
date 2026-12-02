@@ -19,6 +19,8 @@ var pocket_slots: Array[Rect2] = []
 
 
 func update(w: float, h: float, n_slots: int) -> void:
+	if W == w and H == h and loop_slots.size() == maxi(1, n_slots):
+		return
 	W = w
 	H = h
 	var bw := minf(560.0, W - 250.0)

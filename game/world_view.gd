@@ -16,16 +16,72 @@ var world: World
 var view := ViewProjection.new()
 var art := Art.new()
 var env := EnvArt.new()
+var backdrop := Node2D.new()
+var courtyard := Node2D.new()
+var ground_view := ViewProjection.new()
+var cached_arena: Arena
+var backdrop_camera := Vector2.INF
+var backdrop_size := Vector2.ZERO
+var wall_segments: Array = []
 ## Render-only randomness (shake, crack jitter). Never touches the sim's seeded RNG.
 var rng := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
 	rng.randomize()
+	backdrop.z_index = -2
+	courtyard.z_index = -1
+	backdrop.draw.connect(_paint_backdrop)
+	courtyard.draw.connect(_paint_courtyard)
+	add_child(backdrop)
+	add_child(courtyard)
+	_sync_environment()
+
+
+func _sync_environment() -> void:
+	if world == null:
+		return
+	var changed := world.arena != cached_arena
+	if changed or ground_view.mode != view.mode or ground_view.zoom != view.zoom:
+		cached_arena = world.arena
+		wall_segments = EnvArt.wall_segments(cached_arena) if cached_arena != null else []
+		ground_view.set_mode(view.mode)
+		ground_view.set_zoom(view.zoom)
+		courtyard.queue_redraw()
+	courtyard.position = view.cam
+	var size := screen_rect().size
+	if changed or view.cam != backdrop_camera or size != backdrop_size:
+		backdrop_camera = view.cam
+		backdrop_size = size
+		backdrop.queue_redraw()
+
+
+func _paint_backdrop() -> void:
+	var scr := screen_rect()
+	backdrop.draw_rect(scr.grow(40.0), ArtPalette.c("backdrop"))
+	if cached_arena != null:
+		env.draw(backdrop, "backdrop", {"view": view, "rect": scr.grow(20.0), "alpha": 1.0})
+
+
+func _paint_courtyard() -> void:
+	if cached_arena == null:
+		return
+	var ctx := {"view": ground_view, "arena": cached_arena, "alpha": 1.0}
+	env.draw(courtyard, "island", ctx)
+	for seg in wall_segments:
+		var kind := EnvArt.wall_kind(ground_view, seg)
+		if kind != "rail":
+			env.draw(courtyard, kind, _with(ctx, "seg", seg))
+	courtyard.draw_set_transform_matrix(ground_view.ground_xform())
+	env.draw(courtyard, "floor", ctx)
+	for prop in cached_arena.props:
+		if prop.kind == "lamppost":
+			env.draw(courtyard, "lamp_pool", _with(ctx, "prop", prop))
 
 
 ## Called once per frame by the main scene.
 func refresh() -> void:
+	_sync_environment()
 	var sh := 10.0 * world.shake if world.shake > 0.0 else 0.0
 	position = Vector2(rng.randf_range(-4, 4) * sh, rng.randf_range(-4, 4) * sh) if sh > 0.0 else Vector2.ZERO
 	queue_redraw()
@@ -51,30 +107,15 @@ func _draw() -> void:
 	var W := w.W
 	var FL := w.FL
 	var P := w.P
-	var scr := screen_rect()
 	var ar := w.arena
 	var ctx := {"view": v, "arena": ar, "t": t, "alpha": 1.0}
 
-	draw_rect(scr.grow(40.0), ArtPalette.c("backdrop"))
-	if ar != null:
-		# the dream-logic backdrop, the island and its drop, then the far walls
-		env.draw(self, "backdrop", {"view": v, "rect": scr.grow(20.0), "alpha": 1.0})
-		env.draw(self, "island", ctx)
-		for seg in EnvArt.wall_segments(ar):
-			var k := EnvArt.wall_kind(v, seg)
-			if k != "rail":
-				env.draw(self, k, _with(ctx, "seg", seg))
-	else:
+	if ar == null:
 		_draw_slab(W, FL)
 
 	# ---------------- ground pass ----------------
 	draw_set_transform_matrix(v.ground_xform())
-	if ar != null:
-		env.draw(self, "floor", ctx)
-		for p in ar.props:
-			if p.kind == "lamppost":
-				env.draw(self, "lamp_pool", _with(ctx, "prop", p))
-	else:
+	if ar == null:
 		draw_rect(Rect2(0, 0, W, FL), ArtPalette.c("floor"))
 		var gl := ArtPalette.c("floor_line", 0.09)
 		var x := GRID
@@ -180,7 +221,7 @@ func _draw() -> void:
 		it[1].call()
 	if ar != null:
 		# near edges last: low rails, nearer than everything in the arena
-		for seg in EnvArt.wall_segments(ar):
+		for seg in wall_segments:
 			if EnvArt.wall_kind(v, seg) == "rail":
 				env.draw(self, "rail", _with(ctx, "seg", seg))
 
