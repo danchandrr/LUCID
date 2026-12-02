@@ -49,20 +49,18 @@ Every platform is fully playable with its own input. The full scheme is in CLAUD
 - **Controller / Steam Deck:** left stick to move, A to dash, hold the left trigger to slow time and use the D-pad to swap cards.
 - Dash gives brief invulnerability and has a 1.5 s cooldown. Aiming is automatic: cards target the nearest enemy unless the card says otherwise.
 
-## Enemies (built so far)
+## Cast
 
-- **Wisp:** a basic chaser.
-- **Charger:** shows a telegraphed line, then dashes along it.
-- **Shusher:** silences your next card if it stays close.
-- **Snorer:** wanders, then explodes and hurts enemies too.
-- **Starer:** keeps its distance and fires slow orbs.
+The cast comes from dream figures across cultures and literature: see `design/lore/dream-bestiary-v1.md` (12 bosses, 13 enemies, 24 allies, with sources). Story frame: the Sleeper's mind borrows from every dream humanity has had.
 
-Every enemy shows its attack before it lands.
+**Decided:** the final boss is the Red King. Hermes, Nyx, Batibat and Dab tsog are left out of v1. Tindihan (Javanese) is added as a pressure enemy for a later realm.
 
-Planned for later:
-- **Clocks:** rewind after being hit.
-- **Mirrors:** copy your last card back at you.
-- More enemies that attack the Loop itself.
+**Phase 2 (one realm):**
+- **Boss:** Phobetor, a pursuit boss that cycles three forms.
+- **Enemies:** Mare (charges after a countdown), the Oneiroi swarm (mimics your last Cast), Alp (pressure cone), Old Hag (slowing circle), Makura-gaeshi (flips a slot to inverted, previewed).
+- **Ally:** Baku.
+
+Every enemy shows its attack before it lands. Interference with the Loop is always telegraphed, and the Loop is never shuffled at random.
 
 ## A run
 
@@ -81,10 +79,14 @@ Planned for later:
   - **Secret:** no fight; hidden paths and journal pages.
   - **Rest:** heal, or Rewrite (remove or upgrade a card).
 - **Exploration:** every room hides something. Curious players find more, and rushing players still finish the run.
-- **Nightmare bosses** attack the Loop:
-  - **The Insomniac** speeds up the pulse.
-  - **The Editor** shuffles your card order.
-  - **The Silence** locks a slot.
+- **Realm bosses** each test a different skill:
+  - **Phobetor:** pursuit, movement.
+  - **Phantasos:** falling and wrong doors, placement.
+  - **Queen Mab:** desire, target priority.
+  - **Morpheus:** identity, reordering.
+  - **Final realm: the Red King.** A false awakening: you might only exist in his dream.
+
+Each run draws 2 realms from the pool, then the final realm. During testing, only the Phobetor realm exists.
 
 ## The Sleeper and the allies
 

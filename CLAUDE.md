@@ -2,7 +2,7 @@
 
 A top-down action roguelike for phones and Steam, played in landscape. You play the Sleeper, who can't wake up, fighting through surreal dreams. Combat runs on a **Loop**: a row of cards that fire automatically, left to right, in the order the player sets. Card order changes the outcome: neighboring pairs can fuse into a **Dreamform** or misfire into a **dud**.
 
-Full design: `GAME_PLAN.md`. Card data: `design/cards.json`. Original approved prototype: `reference/feel-test-v2.html`.
+Full design: `GAME_PLAN.md`. Card data: `design/cards.json`. Original approved prototype: `reference/feel-test-v2.html`. Art direction: `design/art/` (visual bible, character sheets). Cast and lore: `design/lore/dream-bestiary-v1.md`.
 
 ## People and roles
 
@@ -15,8 +15,9 @@ Full design: `GAME_PLAN.md`. Card data: `design/cards.json`. Original approved p
 
 1. **`design/cards.json`**, exported from Daniel's `design/Lucid_Prototype.xlsx`, holds the 20 cards, 12 Dreamforms, 10 duds, 2 normal reverse orders and 14 combat rules. **Don't change a card's design or a combat rule without asking Daniel.** Tuning numbers is fine; say what you changed. Where it conflicts with "Daniel's decisions" below, the decisions win, so update cards.json to match.
 2. `GAME_PLAN.md` holds the vision, run structure, allies, progression and roadmap.
-3. `design/card-ideas.md` has extra card ideas Daniel wrote that are **not built yet**. Treat them as proposals, not specs.
-4. `reference/feel-test-v2.html` is the prototype Daniel tested and approved ("feels good enough"). Every build must match its feel: movement speed, dash, slow motion, pulse rate and controls.
+3. `design/art/visual-bible-v1.md` and `design/art/character-sheets-v1.md` are the art direction source of truth: palette, shape language, camera, readability gate, Loop visual grammar. `design/lore/dream-bestiary-v1.md` holds the cast (49 entries with sources). Its guardrails are binding.
+4. `design/card-ideas.md` has extra card ideas Daniel wrote that are **not built yet**. Treat them as proposals, not specs.
+5. `reference/feel-test-v2.html` is the prototype Daniel tested and approved ("feels good enough"). Every build must match its feel: movement speed, dash, slow motion, pulse rate and controls.
 
 ## Current state (updated Dec 2, 2026)
 
@@ -94,6 +95,43 @@ Lucid ships on iPhone, Android and Steam (Windows and Linux, including Steam Dec
   - Bindings live in one data file. A remapping screen in options is required before the Steam release.
 - **Slow motion:** time at 10%. It drains Lucidity at 35/s and refills at 4/s.
 - **Tests:** GUT tests for the input layer, so the same action sequence (select slot 2, swap with slot 4, release) produces the same Loop order from touch, mouse, keyboard and controller.
+
+## Cast and Phase 2 roster (decided Dec 2)
+
+**Direction:** dream figures from many cultures and texts (the bestiary), not a single Greek pantheon, to avoid being read as a Hades clone. Story frame: undecided; Daniel will settle it later. One option on the table: the Sleeper's mind borrows from every dream humanity has had.
+
+**Bestiary guardrails (binding):**
+- Telegraph every slot disruption before it happens. **Never shuffle or randomly reorder the Loop.** Never force unavoidable damage.
+- Folklore is cultural belief, not a medical explanation of sleep paralysis. Literary figures use the original texts only, never film or franchise likenesses.
+- Living traditions need respectful adaptation and cultural review.
+
+**Phase 2 builds one realm only. Leave the rest of the bestiary alone.**
+- **Realm boss: Phobetor** (pursuit). Cycles a charger, a flying hunter and a serpent form, each with a clear tell. It tests movement, dash timing and crowd control. Countered by Heavyfoot and Updraft.
+- **Enemies** (the current placeholders become these):
+
+| Current placeholder | Becomes | Behavior (from the bestiary) |
+|---|---|---|
+| Charger | **Mare** | Rides behind the player; charges after a visible countdown. Dash sideways on the tell. |
+| Wisp | **Oneiroi swarm** | Small winged dream-shapes; mimic the last Cast's projectile at low strength after a wind-up. Area damage clears them. |
+| Starer | **Alp** | Low crouching ambusher; projects a narrow pressure cone. Move out of the cone; punish its recovery. |
+| Snorer | **Old Hag** | Places a shadow circle that slows movement until its center is destroyed. |
+| Shusher | **Makura-gaeshi** | Its projectile, if it connects, flips a marked slot to inverted for one firing. The flip is previewed on the slot before it fires. An inverted card never reacts, so it can break a Dreamform; that's the point. |
+
+- **Ally: Baku.** Appears in a safe room and eats one cursed dream hazard per encounter, or removes one negative slot modifier.
+- Each enemy keeps "one exaggerated feature" per the visual bible. Mare, Alp, Old Hag, Oneiroi and Makura-gaeshi have no design sheets yet; propose each one's feature and silhouette to Daniel before building placeholders.
+
+**Decided Dec 2 (Daniel):**
+- **Final boss: the Red King** (Carroll, *Through the Looking-Glass*, original text only): a false awakening, where you might exist only in his dream. Hypnos is no longer the final boss; whether Hypnos appears at all is undecided, so don't build him.
+- **Hermes and Nyx are left out** (major Hades characters). Ole Lukøje takes the route-guide and merchant role.
+- **Scope: one realm's worth at a time.** Phase 2 builds only the Phobetor realm roster above. Don't implement other bestiary entries.
+- **Batibat and Dab tsog are left out of v1.**
+- **Story framing is undecided;** "we'll figure the story out later." Keep lore text minimal and placeholder; don't write ally dialogue or story fragments yet.
+- **Run structure, for testing:** a run is 3 layers: 2 realms drawn from the realm-boss pool, then the final realm (Red King). With only one realm built in Phase 2, test runs repeat the Phobetor realm; structure the code so realms are data and new ones slot in.
+- **Add Tindihan** (Javanese: the crushing weight of sleep paralysis) to the bestiary as an Indonesian pressure enemy for a later realm. It must stay distinct from Mare (charge), Alp (cone) and Old Hag (circle). Proposed: it crawls slowly toward the Sleeper with a visible trail; if it reaches you, it settles on your shoulders and makes your **dash cooldown twice as long** until you dash-break it free (3 dashes) or a teammate effect removes it, with a clear weight icon on the Sleeper the whole time. Confirm with Daniel before building; it isn't in Phase 2.
+
+**Still open (ask Daniel; don't build around them yet):**
+- **Camera:** the visual bible specifies a fixed orthographic three-quarter view (~40° pitch, 45° yaw). Claude recommends adopting it before more placeholder work, since it changes collision and spacing. Not yet confirmed by Daniel.
+- **Live 3D vs sprites:** the bible says to test live 3D first; this file says pre-rendered sprites first. Keep placeholders flat and do the comparison when the first real model arrives.
 
 ## Tooling on Daniel's PC (Windows)
 
