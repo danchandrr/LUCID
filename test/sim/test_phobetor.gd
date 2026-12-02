@@ -1,0 +1,213 @@
+## Phobetor, the Pursuer (CLAUDE.md, "Cast and Phase 2 roster"): every attack's marker shows
+## before it can hurt, recovery windows exist, phase 2 starts at half health, crowd control is
+## reduced on him, and he never touches the Loop.
+extends GutTest
+
+const STILL := Vector2.ZERO
+const DT := 1.0 / 60.0
+
+
+func arena(seed_in := 1) -> World:
+	var w := World.new(seed_in)
+	w.resize(800, 400)
+	w.reset()
+	w.phase = "play"
+	w.wave = 1
+	w.loop.slots = ["catchup", "catchup", "catchup", "catchup"].map(func(id): return w.loop.make(id))
+	w.loop.tuning.pulse = 1000.0
+	return w
+
+
+func step(w: World, seconds: float, mv := STILL) -> void:
+	for i in roundi(seconds / DT):
+		w.update(DT, mv)
+
+
+func boss_at(w: World, offset: Vector2) -> SimEnemy:
+	var e := w.spawn("phobetor", w.P.pos() + offset)
+	e.cd = 100.0 # attacks start only when a test begins one
+	return e
+
+
+# ---------------- telegraph before damage ----------------
+func _check_marked_first(atk: String, offset: Vector2, shape: String) -> void:
+	var w := arena()
+	var e := boss_at(w, offset)
+	Phobetor.begin(w, e, atk, w.P.x, w.P.y)
+	var m := Phobetor.marker(e)
+	assert_eq(m.get("shape", ""), shape, "%s shows its marker as soon as the tell starts" % atk)
+	step(w, Phobetor.tell_time(e, atk) - 0.1)
+	assert_eq(w.P.hp, World.TUNING.hearts, "%s: no damage during the tell" % atk)
+	assert_false(Phobetor.marker(e).is_empty(), "%s: the marker is still shown" % atk)
+	assert_gt(Phobetor.marker(e).k, 0.7, "%s: the marker fills toward impact" % atk)
+	step(w, 1.2)
+	assert_eq(w.P.hp, World.TUNING.hearts - 1, "%s lands if you stay in the marker" % atk)
+
+
+func test_lunge_wedge_shows_before_damage() -> void:
+	_check_marked_first("lunge", Vector2(200, 0), "wedge")
+
+
+func test_pounce_circle_shows_before_damage() -> void:
+	_check_marked_first("pounce", Vector2(260, 0), "circle")
+
+
+func test_sweep_arc_shows_before_damage() -> void:
+	_check_marked_first("sweep", Vector2(80, 0), "arc")
+
+
+func test_every_attack_can_be_avoided_by_moving_during_the_tell() -> void:
+	for row in [["lunge", Vector2(200, 0), Vector2(0, -1)], ["pounce", Vector2(260, 0), Vector2(0, -1)], ["sweep", Vector2(80, 0), Vector2(-1, 0)]]:
+		var w := arena()
+		var e := boss_at(w, row[1])
+		Phobetor.begin(w, e, row[0], w.P.x, w.P.y)
+		step(w, Phobetor.tell_time(e, row[0]), row[2])
+		step(w, 1.2)
+		assert_eq(w.P.hp, World.TUNING.hearts, "%s is avoidable" % row[0])
+
+
+# ---------------- recovery ----------------
+func test_every_attack_ends_in_a_recovery_window() -> void:
+	for p2 in [false, true]:
+		for atk in Phobetor.ATTACKS:
+			var w := arena()
+			var e := boss_at(w, Vector2(200, 0))
+			e.phase2 = p2
+			w.P.inv = 100.0
+			Phobetor.begin(w, e, atk, w.P.x, w.P.y)
+			e.chain = 0
+			var t := 0.0
+			while e.st != "rest" and t < 5.0:
+				step(w, DT)
+				t += DT
+			assert_eq(e.st, "rest", "%s ends in recovery" % atk)
+			assert_gte(e.wt, 0.75, "%s recovery is a real window (phase 2: %s)" % [atk, p2])
+			assert_false(Phobetor.biting(e), "he doesn't bite while recovering")
+			var hp := e.hp
+			w.hurt(e, 10.0)
+			assert_almost_eq(hp - e.hp, 10.0 * Phobetor.RECOVER_DMG, 0.01, "recovery takes extra damage")
+
+
+# ---------------- phase 2 ----------------
+func test_phase_2_triggers_at_half_health() -> void:
+	var w := arena()
+	var e := boss_at(w, Vector2(200, 0))
+	w.hurt(e, e.max_hp * 0.5 - 1.0)
+	assert_false(e.phase2, "not yet above half")
+	w.hurt(e, 2.0)
+	assert_true(e.phase2, "quickens at half health")
+	assert_gt(Phobetor.speed(e), Phobetor.STATS.sp, "he's faster")
+
+
+func test_phase_2_chains_two_attacks_with_a_clear_gap() -> void:
+	var w := arena()
+	var e := boss_at(w, Vector2(80, 0))
+	e.phase2 = true
+	e.cd = 0.0
+	w.P.inv = 100.0
+	step(w, DT)
+	assert_eq(e.st, "tell")
+	var first := e.atk
+	var t := 0.0
+	while e.st != "gap" and t < 5.0:
+		step(w, DT)
+		t += DT
+	assert_eq(e.st, "gap", "a gap follows the first attack")
+	var gap := 0.0
+	while e.st == "gap":
+		assert_true(Phobetor.marker(e).is_empty(), "no marker during the gap")
+		assert_false(Phobetor.biting(e), "no damage during the gap")
+		step(w, DT)
+		gap += DT
+	assert_gte(gap, 0.5, "the gap is clear")
+	assert_eq(e.st, "tell", "then a fresh, marked attack")
+	assert_ne(e.atk, first, "never the same attack twice in a chain")
+	while e.st != "rest" and t < 10.0:
+		step(w, DT)
+		t += DT
+	assert_eq(e.st, "rest", "two attacks, then recovery")
+
+
+# ---------------- crowd control ----------------
+func test_updraft_lifts_him_briefly() -> void:
+	var w := arena()
+	var e := boss_at(w, Vector2(200, 0))
+	var mare := w.spawn("mare", w.P.pos() + Vector2(-200, 0))
+	e.air = 1.3
+	mare.air = 1.3
+	step(w, 0.4)
+	assert_true(e.air > 0.0 or e.guard > 0.0, "it still lifts him")
+	step(w, 0.3)
+	assert_eq(e.air, 0.0, "but briefly")
+	assert_gt(mare.air, 0.0, "a normal enemy stays up longer")
+
+
+func test_heavyfoot_slows_him_less() -> void:
+	var w := arena()
+	var e := boss_at(w, Vector2(200, 0))
+	var base := Phobetor.speed(e)
+	e.heavy = 1
+	assert_lt(Phobetor.speed(e), base, "Heavyfoot still slows him")
+	assert_gt(Phobetor.speed(e), base * 0.3, "but less than other enemies")
+
+
+func test_control_mid_attack_knocks_him_into_recovery_then_steadfast() -> void:
+	var w := arena()
+	var e := boss_at(w, Vector2(200, 0))
+	Phobetor.begin(w, e, "lunge", w.P.x, w.P.y)
+	e.pin = 0.5
+	step(w, DT)
+	assert_eq(e.st, "rest", "pinned mid-tell: the attack breaks")
+	step(w, 0.5)
+	assert_gt(e.guard, 0.0, "then he's steadfast for a moment")
+	e.pin = 1.0
+	step(w, DT)
+	assert_eq(e.pin, 0.0, "control slides off while steadfast")
+
+
+# ---------------- the Loop ----------------
+func test_he_never_changes_the_loop() -> void:
+	var w := arena(3)
+	var order := w.loop.slots.map(func(s): return s.id)
+	var e := w.spawn("phobetor", w.P.pos() + Vector2(150, 0))
+	e.cd = 0.0
+	for i in 40:
+		step(w, 0.5, Vector2(cos(i), sin(i)))
+		if w.phase != "play":
+			break
+		if i == 10:
+			w.hurt(e, e.max_hp * 0.55) # into phase 2
+	assert_eq(w.loop.slots.map(func(s): return s.id), order, "slot order unchanged")
+	assert_true(w.loop.flips.is_empty(), "no slot flipped")
+	assert_false(w.loop.silenced, "nothing silenced")
+	var src := FileAccess.get_file_as_string("res://sim/phobetor.gd")
+	assert_false(src.contains("loop"), "phobetor.gd never references the Loop")
+
+
+# ---------------- the run ----------------
+func test_room_six_is_phobetor_and_clearing_it_ends_the_realm() -> void:
+	var w := World.new(1)
+	w.start()
+	assert_eq(w.rooms.size(), 6)
+	assert_eq(w.rooms[5].kind, "boss")
+	w.room = 5
+	w.start_room()
+	assert_true(w.is_boss_room())
+	step(w, 1.2)
+	var b := w.boss()
+	assert_not_null(b, "Phobetor walks in")
+	w.kill(b)
+	step(w, 3.0)
+	assert_eq(w.phase, "cleared", "Realm cleared")
+	assert_eq(w.run_summary().result, "cleared")
+
+
+func test_dying_records_the_room() -> void:
+	var w := World.new(1)
+	w.start()
+	w.P.hp = 1
+	w.hit_player()
+	assert_eq(w.phase, "over")
+	var s := w.run_summary()
+	assert_eq(s.death_room, 1)
+	assert_true(s.rooms[0].died)

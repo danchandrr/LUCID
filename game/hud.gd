@@ -70,14 +70,18 @@ func _draw() -> void:
 		draw_rect(Rect2(0, 0, W, H), ArtPalette.c("fx_light", w.flash * 0.8))
 	if w.slow:
 		draw_rect(Rect2(0, 0, W, H), ArtPalette.c("lucid", 0.10))
-		_text(Vector2(W / 2.0, w.FL * 0.22), "LUCID", 24, ArtPalette.c("lucid_text"), 0.5, 0.8)
+		_text(Vector2(W / 2.0, (H - World.TUNING.floor_bar) * 0.22), "LUCID", 24, ArtPalette.c("lucid_text"), 0.5, 0.8)
 
 	# ---- HUD ----
 	for k in 5:
 		_heart(Vector2(22 + k * 19, 17), 15.0, ArtPalette.c("ui_health"), k < P.hp)
 	# Frame rate, for checking Safari performance on the phone.
 	_text(Vector2(14, 30), "%d fps" % Engine.get_frames_per_second(), 11, Color(Palette.MUTE, 0.6), 0.0, 0.0, 500)
-	_text(Vector2(W / 2.0, 16), "Wave %d" % maxi(1, w.wave), 15, Palette.INK, 0.5, 0.5)
+	var room_label := "Wave %d" % maxi(1, w.wave)
+	if not w.rooms.is_empty():
+		room_label = "Phobetor" if w.is_boss_room() else "Room %d / %d" % [w.room, w.rooms.size()]
+	_text(Vector2(W / 2.0, 16), room_label, 15, Palette.INK, 0.5, 0.5)
+	_text(Vector2(14, 44), RunLog.fmt_time(w.run_time), 11, Color(Palette.MUTE, 0.6), 0.0, 0.0, 500)
 	_text(Vector2(W - 14, 16), "Dreamforms %d/%d" % [w.forms.size(), w.form_count()], 15, Palette.INK, 1.0, 0.5)
 	var lw := minf(420.0, (W - 28.0) * 0.6)
 	var lx := (W - lw) / 2.0
@@ -100,8 +104,21 @@ func _draw() -> void:
 		status = "Invert ready: next card reverses"
 	elif w.origin != null:
 		status = "Reflection ready: next Cast fires from it"
+	var sy := 46.0
+	var boss := w.boss()
+	if boss != null:
+		# the boss bar: a notch at half health, where he quickens and starts chaining attacks
+		var by := 52.0
+		_text(Vector2(W / 2.0, 40), "PHOBETOR" + (" · quickened" if boss.phase2 else ""), 11, Palette.INK, 0.5, 0.0)
+		_rrect(Rect2(lx, by, lw, 7), Palette.CARD, 3)
+		var f := clampf(boss.hp / boss.max_hp, 0.0, 1.0)
+		if f > 0.0:
+			_rrect(Rect2(lx, by, maxf(6.0, lw * f), 7), Color(Palette.INK, 0.85), 3)
+		var nx := lx + lw * Phobetor.PHASE2.at
+		draw_line(Vector2(nx, by - 2), Vector2(nx, by + 9), Palette.BG, 2.0)
+		sy = 64.0
 	if status != "":
-		_text(Vector2(W / 2.0, 46), status, 13, Palette.SHUSH, 0.5, 0.0)
+		_text(Vector2(W / 2.0, sy), status, 13, Palette.SHUSH, 0.5, 0.0)
 
 	# ---- camera-view pill ----
 	if view != null:

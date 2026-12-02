@@ -15,6 +15,7 @@ const MARKER := 11.0
 var world: World
 var view := ViewProjection.new()
 var art := Art.new()
+var env := EnvArt.new()
 ## Render-only randomness (shake, crack jitter). Never touches the sim's seeded RNG.
 var rng := RandomNumberGenerator.new()
 
@@ -50,23 +51,41 @@ func _draw() -> void:
 	var W := w.W
 	var FL := w.FL
 	var P := w.P
+	var scr := screen_rect()
+	var ar := w.arena
+	var ctx := {"view": v, "arena": ar, "t": t, "alpha": 1.0}
 
-	draw_rect(Rect2(-40, -40, W + 80, w.H + 80), ArtPalette.c("backdrop"))
-	_draw_slab(W, FL)
+	draw_rect(scr.grow(40.0), ArtPalette.c("backdrop"))
+	if ar != null:
+		# the dream-logic backdrop, the island and its drop, then the far walls
+		env.draw(self, "backdrop", {"view": v, "rect": scr.grow(20.0), "alpha": 1.0})
+		env.draw(self, "island", ctx)
+		for seg in EnvArt.wall_segments(ar):
+			var k := EnvArt.wall_kind(v, seg)
+			if k != "rail":
+				env.draw(self, k, _with(ctx, "seg", seg))
+	else:
+		_draw_slab(W, FL)
 
 	# ---------------- ground pass ----------------
 	draw_set_transform_matrix(v.ground_xform())
-	draw_rect(Rect2(0, 0, W, FL), ArtPalette.c("floor"))
-	var gl := ArtPalette.c("floor_line", 0.09)
-	var x := GRID
-	while x < W:
-		draw_line(Vector2(x, 0), Vector2(x, FL), gl, 1.0)
-		x += GRID
-	var y := GRID
-	while y < FL:
-		draw_line(Vector2(0, y), Vector2(W, y), gl, 1.0)
-		y += GRID
-	draw_rect(Rect2(0, 0, W, FL), ArtPalette.c("floor_line", 0.35), false, 2.0)
+	if ar != null:
+		env.draw(self, "floor", ctx)
+		for p in ar.props:
+			if p.kind == "lamppost":
+				env.draw(self, "lamp_pool", _with(ctx, "prop", p))
+	else:
+		draw_rect(Rect2(0, 0, W, FL), ArtPalette.c("floor"))
+		var gl := ArtPalette.c("floor_line", 0.09)
+		var x := GRID
+		while x < W:
+			draw_line(Vector2(x, 0), Vector2(x, FL), gl, 1.0)
+			x += GRID
+		var y := GRID
+		while y < FL:
+			draw_line(Vector2(0, y), Vector2(W, y), gl, 1.0)
+			y += GRID
+		draw_rect(Rect2(0, 0, W, FL), ArtPalette.c("floor_line", 0.35), false, 2.0)
 
 	for z in w.zones:
 		if z.type == "hag_circle":
@@ -110,7 +129,9 @@ func _draw() -> void:
 			continue
 		if e.type == "mare":
 			_draw_mare_shadow(e, P)
-		if e.type != "oneiroi":
+		if e.leap:
+			draw_circle(Vector2(e.x, e.y), e.r * (1.0 - 0.45 * sin(PI * _leap_k(e))), ArtPalette.c("shadow", 0.35))
+		elif e.type != "oneiroi":
 			draw_circle(Vector2(e.x, e.y), e.r, ArtPalette.c("shadow", 0.3) if e.air > 0.0 else sh)
 		else:
 			draw_circle(Vector2(e.x, e.y), e.r * 0.7, ArtPalette.c("shadow", 0.25)) # they hover
@@ -145,20 +166,67 @@ func _draw() -> void:
 		items.append([v.ground(Vector2(q.x, q.y)).y, _draw_eproj.bind(q)])
 	for q in w.proj:
 		items.append([v.ground(Vector2(q.x, q.y)).y, _draw_proj.bind(q, t)])
-	items.append([v.ground(Vector2(P.x, P.y)).y, _draw_sleeper.bind(P, t)])
+	var feet := v.ground(Vector2(P.x, P.y))
+	items.append([feet.y, _draw_sleeper.bind(P, t)])
+	if ar != null:
+		# props are light cover: depth-sorted with everyone, and faded when they hide the Sleeper
+		var srect := sleeper_rect(feet)
+		for p in ar.props:
+			var depth := EnvArt.prop_depth(v, p)
+			var hides := depth > feet.y and EnvArt.prop_bounds(v, p).intersects(srect)
+			items.append([depth, _draw_prop.bind(p, EnvArt.FADE if hides else 1.0)])
 	items.sort_custom(func(i, j): return i[0] < j[0])
 	for it in items:
 		it[1].call()
+	if ar != null:
+		# near edges last: low rails, nearer than everything in the arena
+		for seg in EnvArt.wall_segments(ar):
+			if EnvArt.wall_kind(v, seg) == "rail":
+				env.draw(self, "rail", _with(ctx, "seg", seg))
 
 	for p in w.parts:
 		draw_rect(Rect2(v.point(Vector2(p.x, p.y), 6.0) - Vector2(2, 2), Vector2(4, 4)), _a(p.col, p.t * 2.0))
 	var font := Palette.font(700)
+	var play := play_rect()
 	for p in w.pops:
 		var size := 22 if p.big else 13
 		var tw := font.get_string_size(p.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-		var at := v.point(Vector2(p.x, p.y), p.get("rise", 0.0) / v.hs) if not p.big else Vector2(W / 2.0, FL * 0.3 - p.get("rise", 0.0))
+		var at := v.point(Vector2(p.x, p.y), p.get("rise", 0.0) / v.hs) if not p.big else Vector2(play.size.x / 2.0, play.size.y * 0.3 - p.get("rise", 0.0))
 		draw_string(font, Vector2(at.x - tw / 2.0, at.y + size * 0.15), p.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, _a(p.col, p.t * 2.0))
-	_draw_offscreen(W, FL, t)
+	_draw_offscreen(play, t)
+
+
+static func _with(ctx: Dictionary, k: String, val) -> Dictionary:
+	var c := ctx.duplicate()
+	c[k] = val
+	return c
+
+
+## The whole screen (the backdrop fills it).
+func screen_rect() -> Rect2:
+	return Rect2(Vector2.ZERO, get_viewport_rect().size)
+
+
+## The screen area above the Loop strip, where the arena is framed.
+func play_rect() -> Rect2:
+	if view.screen_size != Vector2.ZERO:
+		return Rect2(Vector2.ZERO, view.screen_size)
+	return Rect2(0, 0, world.W, world.FL)
+
+
+## Where the Sleeper's figure is on screen (feet to head), for fading props in front of it.
+func sleeper_rect(feet: Vector2) -> Rect2:
+	var h := Art.HEIGHT.sleeper * view.hs
+	return Rect2(feet.x - 9.0 * view.zoom, feet.y - h, 18.0 * view.zoom, h + 3.0)
+
+
+func _draw_prop(p: Dictionary, alpha: float) -> void:
+	env.draw(self, "prop_" + p.kind, {"view": view, "prop": p, "alpha": alpha, "zoom": view.zoom})
+
+
+## 0..1 through Phobetor's leap.
+static func _leap_k(e: SimEnemy) -> float:
+	return clampf(1.0 - e.wt / Phobetor.ATK.pounce.air, 0.0, 1.0)
 
 
 ## The arena's near edges get a little thickness in the three-quarter views, for depth.
@@ -195,6 +263,19 @@ func _draw_sleeper(P: SimPlayer, t: float) -> void:
 
 ## Which animation an enemy's state plays (Art.ANIMS lists each kind's set).
 static func anim_of(e: SimEnemy) -> String:
+	if e.boss or e.type == "phobetor":
+		match e.st:
+			"tell":
+				return e.atk + "_tell"
+			"act":
+				return {"lunge": "lunge", "pounce": "leap", "sweep": "sweep"}[e.atk]
+			"rest":
+				return "recover" if e.flash <= 0.0 else "hit"
+			"roar":
+				return "roar"
+			"gap":
+				return "idle"
+		return "hit" if e.flash > 0.0 else "stalk"
 	if e.flash > 0.0:
 		return "hit"
 	match e.st:
@@ -211,9 +292,11 @@ static func anim_of(e: SimEnemy) -> String:
 
 func _draw_enemy(e: SimEnemy, P: SimPlayer, t: float) -> void:
 	var lift := 14.0 if e.air > 0.0 else 0.0
+	if e.leap:
+		lift = sin(PI * _leap_k(e)) * 70.0
 	var to_p := Vector2(P.x - e.x, P.y - e.y).normalized()
-	if e.st != "move" and Vector2(e.lx, e.ly) != Vector2.ZERO and (e.type == "mare" or e.type == "alp"):
-		to_p = Vector2(e.lx, e.ly) # face the committed lane / cone
+	if e.st != "move" and Vector2(e.lx, e.ly) != Vector2.ZERO and (e.type == "mare" or e.type == "alp" or e.boss):
+		to_p = Vector2(e.lx, e.ly) # face the committed lane / cone / attack
 	var pose := _pose(e.type, Vector2(e.x, e.y), lift, to_p, anim_of(e), t)
 	pose.hit = e.flash > 0.0
 	pose.frozen = e.fr > 0.0
@@ -226,7 +309,7 @@ func _draw_enemy(e: SimEnemy, P: SimPlayer, t: float) -> void:
 	for i in st.size():
 		var c := head + Vector2((i - (st.size() - 1) / 2.0) * (MARKER + 3.0), -MARKER / 2.0 - 4.0)
 		Glyphs.draw(self, st[i], c, MARKER, ArtPalette.c("fx_text"), ArtPalette.c("shadow"))
-	if e.hp < e.max_hp:
+	if e.hp < e.max_hp and not e.boss: # the boss's health is on the HUD
 		var by: float = (pose.feet as Vector2).y + e.r * view.gy + 3.0
 		var bx: float = (pose.feet as Vector2).x - 12.0
 		draw_rect(Rect2(bx, by, 24, 3), ArtPalette.c("shadow", 0.7))
@@ -361,6 +444,79 @@ func _draw_telegraph(e: SimEnemy, t: float) -> void:
 				draw_circle(c, World.FOE.hag_r, ArtPalette.c(TELL_FILL, 0.1 + 0.15 * k))
 				draw_arc(c, World.FOE.hag_r, -PI / 2.0, -PI / 2.0 + TAU * k, 48, ArtPalette.c(TELL_EDGE, 0.9 * blink), 3.0)
 				draw_line(o, c, ArtPalette.c("enemy_smoke", 0.6), 1.5)
+		"phobetor":
+			# the wedge, the landing circle or the claw arc: each with the bright TELL_EDGE
+			draw_boss_marker(self, Phobetor.marker(e), t, TELL_EDGE)
+
+
+## Phobetor's three ground markers (drawn in ground space). None relies on red: each has a
+## bright edge (`edge`) and a shape cue, and a fill that grows toward the moment of impact.
+##   wedge   chevrons march down the lane as the fill advances to its far end
+##   circle  a pulsing bright ring, a fill that grows from the center, four aim ticks
+##   arc     a fill that sweeps outward to a bright leading edge, three claw slashes
+## Static, so the visual-bible page draws exactly the same markers.
+static func draw_boss_marker(ci: CanvasItem, m: Dictionary, t: float, edge: String, fill := TELL_FILL) -> void:
+	if m.is_empty():
+		return
+	var k: float = m.k
+	var blink := 0.65 + 0.35 * sin(t * 18.0)
+	match m.shape:
+		"wedge":
+			var pts: PackedVector2Array = m.pts
+			ci.draw_colored_polygon(pts, ArtPalette.c(fill, 0.14))
+			var grow := PackedVector2Array([pts[0], pts[0].lerp(pts[1], k), pts[3].lerp(pts[2], k), pts[3]])
+			ci.draw_colored_polygon(grow, ArtPalette.c(fill, 0.3))
+			var ring := pts.duplicate()
+			ring.append(ring[0])
+			ci.draw_polyline(ring, ArtPalette.c(edge, 0.8 * blink), 2.5, true)
+			var dir: Vector2 = m.dir
+			var o: Vector2 = m.o
+			var steps := 7
+			for i in steps:
+				if float(i) / steps > k:
+					break
+				var c: Vector2 = o + dir * (m.len * (i + 0.6) / steps)
+				var h := dir.orthogonal() * 16.0
+				ci.draw_polyline(PackedVector2Array([c - dir * 9.0 + h, c, c - dir * 9.0 - h]), ArtPalette.c(edge, 0.9), 3.0, true)
+		"circle":
+			var c: Vector2 = m.c
+			var r: float = m.r
+			ci.draw_circle(c, r, ArtPalette.c(fill, 0.12))
+			ci.draw_circle(c, maxf(1.0, r * k), ArtPalette.c(fill, 0.3))
+			ci.draw_arc(c, r, 0, TAU, 56, ArtPalette.c(edge, 0.95 * blink), 3.0 + 1.5 * k)
+			ci.draw_arc(c, maxf(1.0, r * k), 0, TAU, 40, ArtPalette.c(edge, 0.55), 1.5)
+			for q in 4:
+				var d := Vector2.from_angle(q * PI / 2.0)
+				ci.draw_line(c + d * r * 0.18, c + d * r * 0.42, ArtPalette.c(edge, 0.85), 2.5)
+		"arc":
+			var c: Vector2 = m.c
+			var dir: Vector2 = m.dir
+			var half: float = m.half
+			var r0: float = m.r0
+			var r1: float = m.r1
+			ci.draw_colored_polygon(_sector(c, dir, r0, r1, half), ArtPalette.c(fill, 0.14))
+			var rk := lerpf(r0, r1, k)
+			ci.draw_colored_polygon(_sector(c, dir, r0, maxf(r0 + 1.0, rk), half), ArtPalette.c(fill, 0.3))
+			var a0 := dir.angle()
+			ci.draw_arc(c, r1, a0 - half, a0 + half, 32, ArtPalette.c(edge, 0.9 * blink), 3.0)
+			ci.draw_arc(c, maxf(r0 + 1.0, rk), a0 - half, a0 + half, 24, ArtPalette.c(edge, 0.9), 2.5)
+			for side in [-1.0, 1.0]:
+				var d := dir.rotated(side * half)
+				ci.draw_line(c + d * r0, c + d * r1, ArtPalette.c(edge, 0.6), 1.5)
+			for q in 3:
+				var th := a0 + (q - 1) * half * 0.45
+				var mid := c + Vector2.from_angle(th) * lerpf(r0, r1, 0.62)
+				var tang := Vector2.from_angle(th).orthogonal()
+				ci.draw_polyline(PackedVector2Array([mid - tang * 12.0 - Vector2.from_angle(th) * 4.0, mid, mid + tang * 12.0 - Vector2.from_angle(th) * 4.0]), ArtPalette.c(edge, 0.85), 2.5, true)
+
+
+static func _sector(c: Vector2, dir: Vector2, r0: float, r1: float, half: float) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for k in 13:
+		pts.append(c + dir.rotated(lerpf(-half, half, k / 12.0)) * r1)
+	for k in 13:
+		pts.append(c + dir.rotated(lerpf(half, -half, k / 12.0)) * r0)
+	return pts
 
 
 func _cone(o: Vector2, dir: Vector2, length: float, half: float) -> PackedVector2Array:
@@ -408,17 +564,16 @@ func _draw_proj(p: Dictionary, t: float) -> void:
 
 
 ## Enemies outside the visible part of the arena get a marker at the screen edge.
-func _draw_offscreen(W: float, FL: float, t: float) -> void:
-	if view.mode == "top":
+func _draw_offscreen(vr: Rect2, t: float) -> void:
+	if view.mode == "top" and world.arena == null:
 		return
-	var vr := Rect2(0, 0, W, FL)
 	for e: SimEnemy in world.enemies:
 		if e.ban > 0.0 or e.dead:
 			continue
 		var p := view.ground(Vector2(e.x, e.y)) + position
 		if vr.grow(-4).has_point(p):
 			continue
-		var c := Vector2(clampf(p.x, 14.0, W - 14.0), clampf(p.y, 14.0, FL - 10.0)) - position
+		var c := Vector2(clampf(p.x, 14.0, vr.size.x - 14.0), clampf(p.y, 14.0, vr.size.y - 10.0)) - position
 		var d := (p - position - c).normalized()
 		if d == Vector2.ZERO:
 			d = Vector2.UP

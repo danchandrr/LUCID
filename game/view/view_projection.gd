@@ -23,6 +23,11 @@ var mode := "top"
 var gy := 1.0
 ## Screen pixels per unit of height (cos pitch). Top-down keeps upright art at 1 (billboards).
 var hs := 1.0
+## Pixels per ground unit (1 in play; the visual-bible page draws the arena smaller).
+var zoom := 1.0
+## The screen area the arena is framed in (width, height above the Loop strip). Zero = the
+## same as the arena's own size (the old full-screen arena; tests).
+var screen_size := Vector2.ZERO
 var yaw := 0.0
 ## Linear ground -> screen map (no translation).
 var lin := Transform2D.IDENTITY
@@ -47,8 +52,14 @@ func set_mode(m: String) -> void:
 		yaw = deg_to_rad(YAW_DEG) if m == "iso" else 0.0
 	var c := cos(yaw)
 	var s := sin(yaw)
-	# rotate by yaw on the ground, then squash ground y by gy
-	lin = Transform2D(Vector2(c, s * gy), Vector2(-s, c * gy), Vector2.ZERO)
+	# rotate by yaw on the ground, then squash ground y by gy (and scale by zoom)
+	lin = Transform2D(Vector2(c, s * gy) * zoom, Vector2(-s, c * gy) * zoom, Vector2.ZERO)
+	hs *= zoom
+
+
+func set_zoom(z: float) -> void:
+	zoom = z
+	set_mode(mode)
 
 
 func next_mode() -> String:
@@ -103,6 +114,9 @@ func arena_bounds(w: float, d: float) -> Rect2:
 
 ## The screen area the arena is framed in. Top-down uses exactly the old play area.
 func view_rect(w: float, fl: float) -> Rect2:
+	if screen_size != Vector2.ZERO:
+		w = screen_size.x
+		fl = screen_size.y
 	if mode == "top":
 		return Rect2(0, 0, w, fl)
 	return Rect2(0, TOP_PAD, w, fl - TOP_PAD)

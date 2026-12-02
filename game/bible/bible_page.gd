@@ -128,6 +128,8 @@ func _ready() -> void:
 	_add("Palette", "Every hex value in the visual bible and character sheets. Cyan is reserved for the Sleeper's thread and lucid feedback.", _measure_palette, _draw_palette)
 	_add("Cast at gameplay scale", "1× is in-game size; 2× below. The dashed line is the Sleeper's height. Shapes to keep: pillar, wide rider, cluster, dome with a hand, triangle with a spindle, square.", _measure_cast, _draw_cast)
 	_add("Phase 2 roster", "Approved looks, code-drawn, in combat now. Left: idle. Right: attack tell. Shown at 2×.", _measure_roster, _draw_roster)
+	_add("Pursuit arena", "The combat room in your camera: everyone on the floor, plus Phobetor's lunge, pounce and claw markers. Toggle Grayscale and Silhouette to check the floor and markers.", _measure_arena, _draw_arena)
+	_add("Phobetor, the Pursuer", "Room 6 boss, 2× the Sleeper. Each attack: anticipation (marker) → attack → recovery (your window). At half health he quickens and chains two.", _measure_phobetor, _draw_phobetor)
 	_add("Card icons", "Casts are solid, Shapers frame or point, Payoffs carry a position marker (pips and a caret). Each card: normal, then inverted.", _measure_icons, _draw_icons)
 	_add("Loop grammar", "Firing pulse, the link between a primed pair, a dud's quiet collapse and return tick, and a slot flip previewed before it fires.", _measure_grammar, _draw_grammar)
 	_add("Status markers", "Shape only, one ink color: they read in grayscale and as silhouettes. Shown at gameplay size and 2×.", _measure_status, _draw_status)
@@ -441,6 +443,171 @@ func _draw_roster(ci: Control) -> void:
 		for l in _roster_lines(p):
 			ty += _wrap(ci, Vector2(tx, ty), "%s: %s" % l, 12, tw, _ink() if l[0] == "Attack tell" else _mute()) + 4.0
 		y += h + 12.0
+
+
+## The arena as it looks in play, scaled to fit the page.
+const ARENA_CAST := ["sleeper", "mare", "oneiroi", "alp", "old_hag", "makura_gaeshi", "baku"]
+
+
+func _arena_view(w: float) -> ViewProjection:
+	var ar := RealmDb.get_default().arena("pursuit_square")
+	var mode: String = Settings.get_value("view", "mode", "three_quarter")
+	var v := ViewProjection.new(mode if mode in ViewProjection.MODES else "three_quarter")
+	var span := ar.size + Vector2.ONE * EnvArt.WALL_T * 2.0
+	var probe := v.arena_bounds(span.x, span.y)
+	v.set_zoom(clampf(w / probe.size.x, 0.2, 1.0)) # w can be <= 0 before the first layout
+	return v
+
+
+func _measure_arena(w: float) -> float:
+	var ar := RealmDb.get_default().arena("pursuit_square")
+	var v := _arena_view(w)
+	var b := v.arena_bounds(ar.size.x, ar.size.y)
+	return b.size.y + (EnvArt.WALL_H + EnvArt.DROP + 2.0 * EnvArt.WALL_T) * v.hs + 20.0
+
+
+func _draw_arena(ci: Control) -> void:
+	var w := ci.size.x - 2.0 * PAD
+	var ar := RealmDb.get_default().arena("pursuit_square")
+	var v := _arena_view(w)
+	var b := v.arena_bounds(ar.size.x, ar.size.y)
+	v.cam = Vector2(PAD + (w - b.size.x) / 2.0, TOP + (EnvArt.WALL_H + EnvArt.WALL_T) * v.hs + 6.0) - b.position
+	var t := _now()
+	var z := v.zoom
+	var base_hs := v.hs / z
+	var ctx := {"view": v, "arena": ar, "t": t, "alpha": 1.0, "zoom": z}
+	if silhouette:
+		ctx.flat = Color(ArtPalette.swatch("void"), 0.18) # scenery as a faint flat shape
+	var env := EnvArt.new()
+	env.draw(ci, "island", ctx)
+	var segs := EnvArt.wall_segments(ar)
+	for seg in segs:
+		var k := EnvArt.wall_kind(v, seg)
+		if k != "rail":
+			var c := ctx.duplicate()
+			c.seg = seg
+			env.draw(ci, k, c)
+	ci.draw_set_transform_matrix(v.ground_xform())
+	env.draw(ci, "floor", ctx)
+	# Phobetor's three markers, filling toward impact, on the near half of the floor
+	var k := fmod(t, 2.0) / 2.0
+	for m in _sample_markers(ar, k):
+		WorldView.draw_boss_marker(ci, m, t, WorldView.TELL_EDGE)
+	# contact shadows
+	var spots := _arena_spots(ar)
+	if not silhouette:
+		for i in spots.size():
+			ci.draw_circle(spots[i].p, 12.0 if spots[i].kind != "phobetor" else 26.0, ArtPalette.c("shadow", 0.5))
+	ci.draw_set_transform_matrix(Transform2D.IDENTITY)
+	# everyone, depth-sorted with the props
+	var items: Array = []
+	for s in spots:
+		var feet := v.ground(s.p)
+		items.append([feet.y, func():
+			var pose := {"kind": s.kind, "feet": feet, "lift": 0.0, "dir": Vector2.RIGHT, "anim": s.anim, "t": t, "s": z, "hs": base_hs}
+			if s.kind == "oneiroi":
+				pose.card = "rain"
+				pose.k = k
+			if silhouette:
+				pose.mono = _mono()
+			art.draw(ci, pose)])
+	for p in ar.props:
+		items.append([EnvArt.prop_depth(v, p), func():
+			var c := ctx.duplicate()
+			c.prop = p
+			env.draw(ci, "prop_" + p.kind, c)])
+	items.sort_custom(func(i, j): return i[0] < j[0])
+	for it in items:
+		it[1].call()
+	for seg in segs:
+		if EnvArt.wall_kind(v, seg) == "rail":
+			var c := ctx.duplicate()
+			c.seg = seg
+			env.draw(ci, "rail", c)
+
+
+## Where the bible stands each character on the arena floor.
+func _arena_spots(ar: Arena) -> Array:
+	var out: Array = []
+	var n := ARENA_CAST.size()
+	for i in n:
+		out.append({"kind": ARENA_CAST[i], "p": Vector2(ar.size.x * (0.12 + 0.76 * i / (n - 1)), ar.size.y * 0.3), "anim": "idle"})
+	out.append({"kind": "phobetor", "p": Vector2(ar.size.x * 0.5, ar.size.y * 0.52), "anim": "stalk"})
+	return out
+
+
+## The three markers, k of the way to impact, laid out across the near half of the floor.
+func _sample_markers(ar: Arena, k: float) -> Array:
+	var out: Array = []
+	var atks := ["lunge", "pounce", "sweep"]
+	for i in 3:
+		var e := SimEnemy.new()
+		Phobetor.make(e)
+		e.atk = atks[i]
+		e.st = "tell"
+		e.wt = Phobetor.tell_time(e, e.atk) * (1.0 - k)
+		e.x = ar.size.x * (0.1 + 0.36 * i)
+		e.y = ar.size.y * 0.78
+		e.ox = e.x
+		e.oy = e.y
+		e.lx = 1.0
+		e.ly = 0.0
+		if i == 0:
+			e.lx = cos(-0.25); e.ly = sin(-0.25)
+		e.ax = e.x + 60.0
+		e.ay = e.y - 6.0
+		if i == 2:
+			e.x += 30.0
+		out.append(Phobetor.marker(e))
+	return out
+
+
+const PHOBETOR_ROWS := [
+	["Lunge", "lunge", "A long narrow wedge, then a fast straight rush. Benches and posts stop it (and stagger him)."],
+	["Leap / pounce", "pounce", "A circle where you stood, then a leap (he can't be hit in the air) and a slam."],
+	["Claw sweep", "sweep", "A wide arc in front, then one sweep through it. Punishes standing still."],
+]
+
+
+func _measure_phobetor(w: float) -> float:
+	return 120.0 + PHOBETOR_ROWS.size() * 96.0 + 16.0
+
+
+func _draw_phobetor(ci: Control) -> void:
+	var w := ci.size.x - 2.0 * PAD
+	var t := _now()
+	# scale against the Sleeper
+	var base := TOP + 104.0
+	_floor(ci, Rect2(PAD, base - 4.0, 190, 10))
+	for i in 2:
+		var kind: String = ["sleeper", "phobetor"][i]
+		var feet := Vector2(PAD + 30.0 + i * 100.0, base)
+		_shadow(ci, feet, 10.0 if i == 0 else 22.0)
+		var pose := _pose(kind, feet, 1.0, "idle" if i == 0 else "stalk", t)
+		art.draw(ci, pose)
+	for m in [[1.0, "1×"], [2.0, "2×"]]:
+		var y: float = base - Art.SLEEPER_H * m[0]
+		ci.draw_line(Vector2(PAD, y), Vector2(PAD + 190, y), _mute(), 1.0)
+		_txt(ci, Vector2(PAD + 194, y - 6), m[1], 10, _mute(), 0.0, 500)
+	# three attacks: anticipation -> attack -> recovery
+	var y := TOP + 128.0
+	var cols := ["anticipation", "attack", "recovery"]
+	var pw := minf(150.0, (w - 240.0) / 3.0)
+	for row in PHOBETOR_ROWS:
+		var atk: String = row[1]
+		var anims := [atk + "_tell", {"lunge": "lunge", "pounce": "leap", "sweep": "sweep"}[atk], "recover"]
+		_txt(ci, Vector2(PAD, y + 8), row[0], 14, _ink())
+		_wrap(ci, Vector2(PAD, y + 28), row[2], 11, 220.0, _mute())
+		for c in 3:
+			var feet := Vector2(PAD + 240.0 + pw * (c + 0.5), y + 80.0)
+			_floor(ci, Rect2(feet.x - pw * 0.45, feet.y - 3.0, pw * 0.9, 8))
+			_shadow(ci, feet, 16.0)
+			var pose := _pose("phobetor", feet - Vector2(10, 0), 0.85, anims[c], t)
+			if anims[c] == "leap":
+				pose.lift = 16.0
+			art.draw(ci, pose)
+			_txt(ci, Vector2(feet.x, feet.y + 4.0), cols[c], 10, _mute(), 0.5, 500)
+		y += 96.0
 
 
 func _measure_icons(w: float) -> float:

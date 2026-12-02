@@ -1,0 +1,51 @@
+{
+  "_doc": "Realms and arenas are data (CLAUDE.md, 'Content is data'). A run plays run.realms in order; Phase 2 has one realm. Each realm is 5 combat rooms then its boss room. Arena coordinates are ground units (the Sleeper is 40 tall, 12 wide at the feet): x to the right, y toward the camera. Edges list wall modules from the visual reference (B01 corridor wall with doors, B02 window wall, B03 open arcade, B04 gate); spawns are the gaps enemies walk in through. Props are light cover: they block walking, charges and enemy shots, never your Casts.",
+  "run": {"realms": ["pursuit"]},
+  "realms": {
+    "pursuit": {
+      "name": "The Pursuit",
+      "boss": "phobetor",
+      "rooms": [
+        {"kind": "combat", "tier": 1, "arena": "pursuit_square"},
+        {"kind": "combat", "tier": 2, "arena": "pursuit_square"},
+        {"kind": "combat", "tier": 3, "arena": "pursuit_square"},
+        {"kind": "combat", "tier": 4, "arena": "pursuit_square"},
+        {"kind": "combat", "tier": 5, "arena": "pursuit_square"},
+        {"kind": "boss", "boss": "phobetor", "arena": "pursuit_square"}
+      ]
+    }
+  },
+  "arenas": {
+    "pursuit_square": {
+      "name": "Pursuit courtyard (small walled square)",
+      "size": [720, 440],
+      "tile": 40,
+      "start": [360, 330],
+      "edges": {
+        "north": ["B01", "B02", "B04", "B02", "B01"],
+        "west": ["B03", "B01"],
+        "east": ["B01", "B03"],
+        "south": ["edge"]
+      },
+      "spawns": [
+        {"x": 360, "y": -16, "via": "B04"},
+        {"x": 72, "y": -16, "via": "B01"},
+        {"x": 648, "y": -16, "via": "B01"},
+        {"x": -16, "y": 110, "via": "B03"},
+        {"x": 736, "y": 330, "via": "B03"}
+      ],
+      "props": [
+        {"kind": "lamppost", "x": 54, "y": 54},
+        {"kind": "lamppost", "x": 666, "y": 54},
+        {"kind": "lamppost", "x": 54, "y": 392},
+        {"kind": "lamppost", "x": 666, "y": 392},
+        {"kind": "bench", "x": 168, "y": 132, "w": 62, "d": 18},
+        {"kind": "bench", "x": 552, "y": 318, "w": 62, "d": 18},
+        {"kind": "flower_box", "x": 238, "y": 26, "w": 50, "d": 20},
+        {"kind": "flower_box", "x": 482, "y": 26, "w": 50, "d": 20},
+        {"kind": "flower_box", "x": 26, "y": 250, "w": 20, "d": 50},
+        {"kind": "notice_board", "x": 690, "y": 186, "w": 12, "d": 52}
+      ]
+    }
+  }
+}

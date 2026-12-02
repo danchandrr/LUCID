@@ -27,6 +27,8 @@ const ANIMS := {
 	"old_hag": ["idle", "tell", "hold", "hit", "death"],
 	"makura_gaeshi": ["idle", "tell", "throw", "hit", "death"],
 	"knot": ["idle", "hit", "death"],
+	# the Pursuit realm's boss: three attacks, each anticipation (tell) -> attack -> recovery
+	"phobetor": ["idle", "stalk", "lunge_tell", "lunge", "pounce_tell", "leap", "sweep_tell", "sweep", "recover", "roar", "hit", "death"],
 }
 
 ## Standing height in units. Sleeper = 1.0x (character sheet: ~6.5 heads);
@@ -36,6 +38,7 @@ const HEIGHT := {
 	"sleeper": SLEEPER_H, "baku": SLEEPER_H * 0.65,
 	"mare": SLEEPER_H * 1.1, "oneiroi": SLEEPER_H * 0.4, "alp": SLEEPER_H * 0.8,
 	"old_hag": SLEEPER_H * 1.0, "makura_gaeshi": SLEEPER_H * 0.5, "knot": 10.0,
+	"phobetor": SLEEPER_H * 2.0,
 }
 
 ## kind -> Callable(ci: CanvasItem, pose: Dictionary)
@@ -51,6 +54,7 @@ func _init() -> void:
 	register("old_hag", _paint_old_hag)
 	register("makura_gaeshi", _paint_makura)
 	register("knot", _paint_knot)
+	register("phobetor", _paint_phobetor)
 
 
 func register(kind: String, painter: Callable) -> void:
@@ -375,6 +379,112 @@ func _paint_makura(ci: CanvasItem, a: Dictionary) -> void:
 	else:
 		_line(ci, a, [Vector2(-9, h * 0.55), Vector2(-12, h * 0.3)], "enemy_glint", 1.6)
 		_line(ci, a, [Vector2(9, h * 0.55), Vector2(12, h * 0.3)], "enemy_glint", 1.6)
+
+
+## Phobetor, the Pursuer (2.0x): a giant. Long thin bandaged limbs, a hunched back under a ragged
+## cloak, a violet mane streaming behind, and the bird-skull mask his brood (the Mare) shares.
+## Poses follow the approved sheet: anticipation (tell) -> attack -> recovery for each mode.
+##   lunge_tell  crouched low, coiled to spring     lunge  stretched flat along the rush
+##   pounce_tell deepest crouch                     leap   tucked in the air (the view lifts him)
+##   sweep_tell  one claw raised high behind        sweep  that claw flung across the front
+##   recover     slumped, head down: the window to land Casts
+## Red appears only on a tell (the claws). The eye glint is pale, never crimson.
+func _paint_phobetor(ci: CanvasItem, a0: Dictionary) -> void:
+	var a := a0.duplicate()
+	var t: float = a.get("t", 0.0)
+	var anim: String = a.get("anim", "idle")
+	var tell := anim.ends_with("_tell")
+	var ph := sin(t * 7.0) if anim == "stalk" else 0.0
+	var wv := sin(t * 3.0)
+	# the skeleton for this pose: hip, shoulder, hump, head; near / far hands and feet
+	var hip := Vector2(-16, 44)
+	var sho := Vector2(14, 56)
+	var hump := Vector2(-2, 70)
+	var head := Vector2(30, 62)
+	var hand_n := Vector2(30 + ph * 7.0, 0)
+	var hand_f := Vector2(20 - ph * 7.0, 0)
+	var foot_n := Vector2(-12 - ph * 7.0, 0)
+	var foot_f := Vector2(-24 + ph * 7.0, 0)
+	var beak := 0.0
+	match anim:
+		"lunge_tell", "pounce_tell":
+			var k := 0.74 if anim == "pounce_tell" else 0.84
+			hip *= Vector2(1.1, k); sho *= Vector2(1, k); hump *= Vector2(1, k); head *= Vector2(1, k)
+			hand_n = Vector2(28, 0); hand_f = Vector2(18, 0); foot_n = Vector2(-10, 0); foot_f = Vector2(-20, 0)
+		"lunge":
+			hip = Vector2(-24, 36); sho = Vector2(18, 42); hump = Vector2(-4, 50); head = Vector2(42, 44)
+			hand_n = Vector2(64, 6); hand_f = Vector2(56, 10); foot_n = Vector2(-46, 2); foot_f = Vector2(-54, 6)
+		"leap":
+			hip = Vector2(-16, 40); sho = Vector2(16, 52); hump = Vector2(0, 62); head = Vector2(34, 58)
+			hand_n = Vector2(42, 30); hand_f = Vector2(34, 26); foot_n = Vector2(-30, 18); foot_f = Vector2(-36, 22)
+		"sweep_tell":
+			hip.x -= 4; sho += Vector2(-2, 4); head += Vector2(-4, 4)
+			hand_n = Vector2(-8, 86)
+		"sweep":
+			sho += Vector2(4, -4); head += Vector2(6, -6)
+			hand_n = Vector2(68, 20); hand_f = Vector2(10, 0)
+		"recover", "death":
+			var k := 0.62 if anim == "recover" else 0.32
+			hip *= Vector2(1, k); sho *= Vector2(1, k); hump *= Vector2(1, k)
+			head = Vector2(34, 20 if anim == "recover" else 8)
+			hand_n = Vector2(40, 0); hand_f = Vector2(-4, 0); foot_n = Vector2(-26, 0); foot_f = Vector2(-34, 0)
+		"roar":
+			head = Vector2(28, 76); hump += Vector2(0, 4); beak = 1.0
+	var mid := (sho + hip) / 2.0
+	# far limbs first, in the body's shadow color
+	_limb(ci, a, sho + Vector2(-3, -2), hand_f, Vector2(9, 6), "enemy_body", 3.0)
+	_limb(ci, a, hip + Vector2(-3, -2), foot_f, Vector2(-11, 3), "enemy_body", 3.2)
+	# the mane streaming back over the hump: the dominant shape of the silhouette
+	_poly_fold(ci, a, [head + Vector2(-3, 6), hump + Vector2(6, 10), hump + Vector2(-12, 13 + wv * 2.0), Vector2(hip.x - 30, hump.y + 8 + wv * 3.0),
+		Vector2(hip.x - 22, hump.y - 1), Vector2(hip.x - 36, hump.y - 6 + wv * 2.0), Vector2(hip.x - 14, hump.y - 9), hip + Vector2(-6, 8), sho + Vector2(2, 8)], "enemy_cloth")
+	# the hunched torso and the ragged cloak hanging from it
+	_poly_fold(ci, a, [hip + Vector2(-5, -6), hip + Vector2(-3, 7), hump + Vector2(0, 5), sho + Vector2(5, 7), sho + Vector2(7, -6), mid + Vector2(0, -10)], "enemy_body")
+	_poly_fold(ci, a, [hump + Vector2(-6, 0), sho + Vector2(0, 2), sho + Vector2(-1, -17), mid + Vector2(-3, -21 - wv), mid + Vector2(-9, -15),
+		hip + Vector2(-11, -13 + wv), hip + Vector2(-8, 4)], "enemy_cloth")
+	# near limbs: long, thin, bandaged
+	_limb(ci, a, hip, foot_n, Vector2(-12, 3), "enemy_body", 3.6)
+	_limb(ci, a, sho, hand_n, Vector2(9, 7), "enemy_body", 3.4)
+	var elbow := sho.lerp(hand_n, 0.5) + Vector2(9, 7)
+	for k in 3:
+		var q := elbow.lerp(hand_n, 0.2 + 0.2 * k)
+		_line(ci, a, [q + Vector2(-2, 1.5), q + Vector2(2, -1.5)], "enemy_smoke", 1.2)
+	# claws: pale, and red only while the attack is being telegraphed
+	var fwd := (hand_n - elbow).normalized()
+	var side := fwd.orthogonal()
+	for k in 3:
+		var tip := hand_n + fwd * 9.0 + side * (k - 1) * 4.0
+		_line(ci, a, [hand_n, hand_n + fwd * 4.0 + side * (k - 1) * 2.0, tip], "enemy_glint", 1.3)
+	if tell:
+		for k in 3:
+			_line(ci, a, [hand_n + fwd * 4.0 + side * (k - 1) * 2.0, hand_n + fwd * 9.0 + side * (k - 1) * 4.0], "threat", 1.6)
+	# neck, the bird-skull mask with its long beak, a dark socket and a pale glint
+	_line(ci, a, [sho + Vector2(2, 4), head + Vector2(-4, -1)], "enemy_body", 4.0)
+	_poly(ci, a, _ell(head.x, head.y, 8.0, 6.5, 12), "enemy_glint")
+	_poly(ci, a, [head + Vector2(5, 3), head + Vector2(21, -8 + beak * 4.0), head + Vector2(6, -3)], "enemy_glint")
+	if beak > 0.0:
+		_poly(ci, a, [head + Vector2(5, -3), head + Vector2(16, -13), head + Vector2(3, -6)], "enemy_glint")
+	_circ(ci, a, head.x + 2.0, head.y + 1.0, 2.3, "shadow", false)
+	_circ(ci, a, head.x + 2.5, head.y + 1.3, 0.9, "enemy_glint", false)
+	# a hanging charm under the mask
+	_line(ci, a, [head + Vector2(-2, -5), head + Vector2(-3, -11)], "enemy_smoke", 0.8)
+	_poly(ci, a, [head + Vector2(-5, -11), head + Vector2(-1, -11), head + Vector2(-1, -16), head + Vector2(-5, -16)], "enemy_smoke")
+
+
+## _poly for shapes that a pose can fold over themselves (Phobetor's mane and cloak in a crouch):
+## a shape that no longer triangulates is drawn as its convex hull instead.
+static func _poly_fold(ci: CanvasItem, a: Dictionary, pts: Array, role: String) -> void:
+	var packed := PackedVector2Array(pts)
+	if Geometry2D.triangulate_polygon(packed).is_empty():
+		var hull := Geometry2D.convex_hull(packed)
+		hull.resize(hull.size() - 1) # convex_hull repeats the first point
+		pts = Array(hull)
+	_poly(ci, a, pts, role)
+
+
+## A two-segment limb from `from` to `to`, its joint pushed out by `bend`.
+static func _limb(ci: CanvasItem, a: Dictionary, from: Vector2, to: Vector2, bend: Vector2, role: String, w: float) -> void:
+	var joint := from.lerp(to, 0.5) + bend
+	_line(ci, a, [from, joint, to], role, w)
 
 
 ## The knot at the center of the Old Hag's circle: a tangled ball of thread. Strike it once.

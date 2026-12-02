@@ -31,6 +31,8 @@ const TYPES := {
 	"old_hag": {"hp": 30.0, "sp": 45.0, "r": 13.0, "role": "enemy_smoke"},
 	"makura_gaeshi": {"hp": 20.0, "sp": 50.0, "r": 10.0, "role": "enemy_glint"},
 	"knot": {"hp": 1.0, "sp": 0.0, "r": 9.0, "role": "enemy_glint"},
+	# the Pursuit realm's boss: numbers live in sim/phobetor.gd (Phobetor.STATS)
+	"phobetor": {"hp": 460.0, "sp": 85.0, "r": 26.0, "role": "enemy_body"},
 }
 
 ## Enemy timings. Every attack has a tell (anticipation, marked on the ground or the Loop strip)
@@ -45,9 +47,24 @@ const FOE := {
 ## These never deal contact damage.
 const NO_CONTACT := ["oneiroi", "knot"]
 
+## The arena's ground size (W x FL). Rooms set it from their arena; resize() sets an open,
+## prop-free arena (tests and tools).
 var W := 844.0
 var H := 390.0
+var FL := 312.0
 var db: CardDb
+var realms: RealmDb
+## This room's ground (walls, spawn gaps, props as light cover), or null for an open arena.
+var arena: Arena = null
+## The run: every room in order, the current one (1-based), and per-room stats for the run log:
+## [{ room, realm, kind, time, hits, died }]
+var rooms: Array = []
+var room := 0
+var stats: Array = []
+## Real seconds since the run started (slow motion counts at full speed: it's the player's time).
+var run_time := 0.0
+## The room the Sleeper fell in (0 = still going, or cleared).
+var death_room := 0
 var rng: SeededRng
 var fx: Effects
 
@@ -84,9 +101,10 @@ var refl = null        # Vector2 or null
 
 var luc := 60.0
 var slow := false
+## Combat difficulty tier (the old wave number; combat room N uses tier N).
 var wave := 0
 var between := -1.0
-## title, play, reward, over
+## title, play, reward, over (fell asleep for good), cleared (realm cleared)
 var phase := "title"
 var forms := {}
 var shake := 0.0
@@ -98,32 +116,42 @@ var reward = null
 
 func _init(seed_in: int = -1, card_db: CardDb = null) -> void:
 	db = card_db if card_db != null else CardDb.get_default()
+	realms = RealmDb.get_default()
 	rng = SeededRng.new(seed_in)
 	fx = Effects.new()
 	reset()
-
-
-var FL: float:
-	get:
-		return H - TUNING.floor_bar
 
 
 func form_count() -> int:
 	return db.forms.size()
 
 
+## An open arena the size of a w x h screen (minus the Loop strip), with no walls or props.
 func resize(w: float, h: float) -> void:
+	arena = null
 	W = w
 	H = h
+	FL = h - TUNING.floor_bar
 	if P:
 		P.x = clamp_x(P.x)
 		P.y = clamp_y(P.y)
+
+
+## Use a room's arena: its size becomes the playfield.
+func use_arena(a: Arena) -> void:
+	arena = a
+	W = a.size.x
+	FL = a.size.y
+	H = FL + TUNING.floor_bar
 
 
 func reset() -> void:
 	P = SimPlayer.new()
 	P.x = W / 2.0
 	P.y = FL * 0.55
+	if arena != null:
+		P.x = arena.start.x
+		P.y = arena.start.y
 	P.hp = TUNING.hearts
 	loop = LoopEngine.new(db, START_LOOP, START_POCKET)
 	enemies = []; proj = []; eproj = []; orbs = []; haz = []
@@ -133,13 +161,51 @@ func reset() -> void:
 	prev_cast = null; last_cast = ""; origin = null; origin_t = false; refl = null
 	luc = TUNING.lucidity_start; slow = false; wave = 0; between = -1.0
 	forms = {}; shake = 0.0; flash = 0.0; time = 0.0; reward = null
+	rooms = []; room = 0; stats = []; run_time = 0.0; death_room = 0
 
 
-## Start a fresh run.
+## Start a fresh run: the realm's rooms in order (design/realms.json).
 func start() -> void:
 	reset()
+	rooms = realms.run_rooms()
 	phase = "play"
-	start_wave()
+	start_room()
+
+
+## The room being played: { realm, kind, tier | boss, arena }, or {} outside a run.
+func room_spec() -> Dictionary:
+	if room < 1 or room > rooms.size():
+		return {}
+	return rooms[room - 1]
+
+
+func is_boss_room() -> bool:
+	return room_spec().get("kind", "") == "boss"
+
+
+func is_last_room() -> bool:
+	return not rooms.is_empty() and room >= rooms.size()
+
+
+## Enter the next room: set its arena, put the Sleeper at the entrance, and fill it.
+func start_room() -> void:
+	room += 1
+	var spec := room_spec()
+	if spec.is_empty():
+		start_wave() # outside a run (tests, tools): one more open-ended wave
+		return
+	use_arena(realms.arena(spec.arena))
+	P.x = arena.start.x
+	P.y = arena.start.y
+	trail = []; last_trail = []
+	stats.append({"room": room, "realm": spec.realm, "kind": spec.kind, "time": 0.0, "hits": 0, "died": false})
+	if spec.kind == "boss":
+		spawn_q = [{"t": 1.0, "type": spec.boss}]
+		between = -1.0
+		pop(W / 2.0, FL * 0.3, "Phobetor, the Pursuer", ArtPalette.c("fx_text"), true)
+	else:
+		wave = int(spec.tier) - 1
+		start_wave()
 
 
 # ---------------- helpers ----------------
@@ -163,8 +229,9 @@ static func at(p) -> Vector2:
 	return Vector2(p.x, p.y)
 
 
+## Can be targeted and hit: not dead, not banished, not mid-leap (Phobetor's pounce).
 func live(e: SimEnemy) -> bool:
-	return not e.dead and not (e.ban > 0.0)
+	return not e.dead and not (e.ban > 0.0) and not e.leap
 
 
 func alive() -> Array:
@@ -224,9 +291,13 @@ func hurt(e: SimEnemy, d: float, area := false) -> void:
 		d = maxf(d, e.hp) # area damage clears the swarm
 	if e.type == "alp" and e.st == "rest":
 		d *= FOE.alp_recover_dmg # punish its recovery
+	if e.boss and e.st == "rest":
+		d *= Phobetor.RECOVER_DMG # his recovery is the window to land Casts
 	e.hp -= d
 	e.flash = 0.1
 	pop(e.x + rnd(-6, 6), e.y - e.r - 6.0 - (14.0 if e.air > 0.0 else 0.0), str(roundi(d)), ArtPalette.c("fx_text"))
+	if e.boss:
+		Phobetor.check_phase(self, e)
 	if e.hp <= 0.0:
 		kill(e)
 
@@ -237,6 +308,10 @@ func kill(e: SimEnemy) -> void:
 	e.dead = true
 	luc = minf(100.0, luc + TUNING.lucidity_per_kill)
 	part(e.x, e.y, e.col, 120.0, 10)
+	if e.boss:
+		part(e.x, e.y, ArtPalette.c("enemy_glint"), 200.0, 30)
+		shake = 0.4
+		pop(W / 2.0, FL * 0.3, "Phobetor loses the trail", ArtPalette.c("fx_text"), true)
 	if e.type == "knot":
 		# Striking the knot unravels the Old Hag's circle.
 		zones = zones.filter(func(z): return z.get("knot") != e)
@@ -263,6 +338,8 @@ func hit_player() -> void:
 	P.hp -= 1
 	P.inv = 0.9
 	shake = 0.3
+	if not stats.is_empty():
+		stats.back().hits += 1
 	part(P.x, P.y, ArtPalette.c("fx_hurt"), 140.0, 12)
 	if P.hp <= 0:
 		game_over()
@@ -448,17 +525,25 @@ func spawn_entry(type: String) -> void:
 
 func spawn(type: String, at_pos = null) -> SimEnemy:
 	var T: Dictionary = TYPES[type]
-	var side := rng.int_n(4)
 	var x: float
 	var y: float
-	if side == 0:
-		x = rnd(0, W); y = -14.0
-	elif side == 1:
-		x = W + 14.0; y = rnd(0, FL)
-	elif side == 2:
-		x = rnd(0, W); y = FL + 10.0
+	if arena != null and not arena.spawns.is_empty():
+		# walls: enemies walk in through the doors, gate and arches
+		var gaps := arena.spawns_via("B04") if type == "phobetor" else arena.spawns
+		var s: Dictionary = gaps[rng.int_n(gaps.size())]
+		var along := rnd(-14, 14)
+		x = s.x + (along if s.y < 0.0 or s.y > FL else 0.0)
+		y = s.y + (along if s.x < 0.0 or s.x > W else 0.0)
 	else:
-		x = -14.0; y = rnd(0, FL)
+		var side := rng.int_n(4)
+		if side == 0:
+			x = rnd(0, W); y = -14.0
+		elif side == 1:
+			x = W + 14.0; y = rnd(0, FL)
+		elif side == 2:
+			x = rnd(0, W); y = FL + 10.0
+		else:
+			x = -14.0; y = rnd(0, FL)
 	if at_pos != null:
 		x = at_pos.x
 		y = at_pos.y
@@ -467,8 +552,18 @@ func spawn(type: String, at_pos = null) -> SimEnemy:
 	e.type = type; e.x = x; e.y = y; e.r = T.r; e.sp = T.sp; e.col = ArtPalette.c(T.role)
 	e.hp = hp; e.max_hp = hp
 	e.wa = rnd(0, 6.28); e.cd = rnd(1.5, 2.5)
+	if type == "phobetor":
+		Phobetor.make(e)
 	enemies.append(e)
 	return e
+
+
+## The boss this room, or null.
+func boss() -> SimEnemy:
+	for e in enemies:
+		if e.boss and not e.dead:
+			return e
+	return null
 
 
 func show_reward() -> void:
@@ -479,7 +574,8 @@ func show_reward() -> void:
 		var c = rng.pick(db.card_ids)
 		if not options.has(c):
 			options.append(c)
-	reward = {"options": options, "slot": wave % 2 == 0 and loop.slots.size() < TUNING.max_slots}
+	var n := room if room > 0 else wave
+	reward = {"options": options, "slot": n % 2 == 0 and loop.slots.size() < TUNING.max_slots}
 
 
 func pick_reward(id: String) -> void:
@@ -491,12 +587,39 @@ func pick_reward(id: String) -> void:
 		loop.add_to_pocket(id)
 	reward = null
 	phase = "play"
-	start_wave()
+	start_room()
+
+
+## The room is empty: the next room's reward, or, after the last room, the realm is cleared.
+func room_cleared() -> void:
+	proj = []; eproj = []; haz = []; allies = []
+	if is_last_room():
+		phase = "cleared"
+		slow = false
+	else:
+		show_reward()
 
 
 func game_over() -> void:
 	phase = "over"
 	slow = false
+	death_room = room
+	if not stats.is_empty():
+		stats.back().died = true
+
+
+## A plain summary of the run for the run log: { result, rooms_reached, time, death_room, rooms }.
+func run_summary() -> Dictionary:
+	var spec := room_spec()
+	return {
+		"result": "cleared" if phase == "cleared" else ("died" if phase == "over" else "quit"),
+		"realm": spec.get("realm", ""),
+		"rooms_reached": room,
+		"time": snappedf(run_time, 0.1),
+		"death_room": death_room,
+		"death_kind": room_spec().get("kind", "") if death_room > 0 else "",
+		"rooms": stats.map(func(s): return {"room": s.room, "kind": s.kind, "time": snappedf(s.time, 0.1), "hits": s.hits, "died": s.died}),
+	}
 
 
 # ---------------- update ----------------
@@ -513,6 +636,9 @@ func update(rdt: float, mv: Vector2) -> void:
 		luc = minf(100.0, luc + TUNING.lucidity_regen * rdt)
 	var dt := rdt * (TUNING.slow_scale if slow else 1.0)
 	time += dt
+	run_time += rdt
+	if not stats.is_empty():
+		stats.back().time += rdt
 	shake = maxf(0.0, shake - rdt)
 	flash = maxf(0.0, flash - rdt)
 
@@ -556,6 +682,10 @@ func update(rdt: float, mv: Vector2) -> void:
 		sp *= FOE.hag_slow # walking only: a dash still carries you out
 	P.x = clamp_x(P.x + dx * sp * dt)
 	P.y = clamp_y(P.y + dy * sp * dt)
+	if arena != null:
+		var pushed := arena.push_out(P.pos(), P.r) # props are solid
+		P.x = clamp_x(pushed.x)
+		P.y = clamp_y(pushed.y)
 	if P.dt > 0.0:
 		P.dt -= dt
 		part(P.x, P.y, ArtPalette.c("sleeper_thread", 0.33), 10.0)
@@ -607,13 +737,12 @@ func update(rdt: float, mv: Vector2) -> void:
 	parts = keep_parts
 	enemies = enemies.filter(func(e): return not e.dead)
 	if enemies.is_empty() and spawn_q.is_empty() and between < 0.0:
-		between = 1.1
+		between = 2.2 if is_boss_room() else 1.1
 	if between > 0.0:
 		between -= rdt
 		if between <= 0.0:
 			between = -1.0
-			proj = []; eproj = []; haz = []; allies = []
-			show_reward()
+			room_cleared()
 
 
 ## Is this point inside an Old Hag's shadow circle?
@@ -678,22 +807,27 @@ func _update_enemies(dt: float) -> void:
 	for e: SimEnemy in enemies:
 		if e.dead:
 			continue
+		# Bosses shrug off crowd control: it lasts Phobetor.CC.scale as long on them.
+		var cc := Phobetor.control(self, e, dt) if e.boss else 1.0
 		if e.ban > 0.0:
-			e.ban -= dt
+			e.ban -= dt * cc
 			if e.ban <= 0.0:
 				e.x = e.ban_to.x; e.y = e.ban_to.y
 				door(e.x, e.y)
 				hurt(e, 15.0)
 			continue
 		e.flash = maxf(0.0, e.flash - dt)
-		e.wet = maxf(0.0, e.wet - dt); e.expo = maxf(0.0, e.expo - dt); e.air = maxf(0.0, e.air - dt)
-		e.pin = maxf(0.0, e.pin - dt); e.fr = maxf(0.0, e.fr - dt); e.chill = maxf(0.0, e.chill - dt)
-		e.stun = maxf(0.0, e.stun - dt); e.slide = maxf(0.0, e.slide - dt)
+		e.wet = maxf(0.0, e.wet - dt); e.expo = maxf(0.0, e.expo - dt); e.air = maxf(0.0, e.air - dt * cc)
+		e.pin = maxf(0.0, e.pin - dt * cc); e.fr = maxf(0.0, e.fr - dt * cc); e.chill = maxf(0.0, e.chill - dt * cc)
+		e.stun = maxf(0.0, e.stun - dt * cc); e.slide = maxf(0.0, e.slide - dt * cc)
 		var s := e.sp
-		if e.chill > 0.0:
-			s *= 0.5
-		if e.heavy:
-			s *= 0.3
+		if e.boss:
+			s = Phobetor.speed(e)
+		else:
+			if e.chill > 0.0:
+				s *= 0.5
+			if e.heavy:
+				s *= 0.3
 		if e.type == "knot":
 			# The knot doesn't move or bite. It unravels with its circle.
 			if not zones.any(func(z): return z.get("knot") == e):
@@ -701,7 +835,9 @@ func _update_enemies(dt: float) -> void:
 			continue
 		if immob(e):
 			# Freezing, lifting, pinning or stunning an enemy cancels its attack.
-			if e.st != "move":
+			if e.boss:
+				Phobetor.knocked(e)
+			elif e.st != "move":
 				e.st = "move"
 				e.slot = -1
 			continue
@@ -741,12 +877,23 @@ func _update_enemies(dt: float) -> void:
 			_old_hag(e, s, ux, uy, d, tg == P, dt)
 		elif e.type == "makura_gaeshi":
 			_makura(e, s, ux, uy, d, tg == P, dt)
+		elif e.boss:
+			Phobetor.update(self, e, s, ux, uy, d, tg, dt)
 		else:
 			e.x += ux * s * dt; e.y += uy * s * dt
 		if phase != "play":
 			return
+		# light cover: walkers can't pass through props (fliers and a leaping Phobetor can)
+		if arena != null and e.type != "oneiroi" and e.type != "knot" and not e.leap:
+			var pushed := arena.push_out(e.pos(), e.r)
+			if pushed != e.pos():
+				e.x = pushed.x; e.y = pushed.y
+				if e.type == "mare" and e.st == "act":
+					e.st = "rest"; e.wt = FOE.mare_rest # a charge stops on cover
 		var dp := dist(e, P)
 		var biting := not (e.type in NO_CONTACT) and not (e.type == "alp" and e.st == "rest")
+		if e.boss:
+			biting = Phobetor.biting(e)
 		if biting and dp < e.r + P.r:
 			hit_player()
 			if phase != "play":
@@ -948,7 +1095,7 @@ func _update_projectiles(dt: float) -> void:
 			for q in eproj:
 				if Vector2(q.x - p.x, q.y - p.y).length() < 10.0:
 					q.t = 0.0; p.t = 0.0
-	proj = proj.filter(func(p): return p.t > 0.0 and p.x > -40.0 and p.x < W + 40.0 and p.y > -40.0 and p.y < H + 40.0)
+	proj = proj.filter(func(p): return p.t > 0.0 and p.x > -40.0 and p.x < W + 40.0 and p.y > -40.0 and p.y < FL + 40.0)
 	# orbiting guards
 	for o in orbs:
 		o.t -= dt
@@ -968,6 +1115,10 @@ func _update_projectiles(dt: float) -> void:
 	# enemy projectiles
 	for q in eproj:
 		q.t -= dt; q.x += q.vx * dt; q.y += q.vy * dt
+		if q.t > 0.0 and arena != null and arena.blocks(Vector2(q.x, q.y), q.get("r", 4.0)):
+			q.t = 0.0 # light cover stops enemy shots (and pillows: no flip)
+			part(q.x, q.y, ArtPalette.c("fx_stone"), 50.0, 5)
+			continue
 		if q.t > 0.0 and Vector2(q.x - P.x, q.y - P.y).length() < P.r + 6.0:
 			if q.get("kind", "") == "pillow":
 				if P.inv > 0.0 or P.dt > 0.0:

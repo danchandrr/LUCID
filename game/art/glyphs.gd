@@ -15,6 +15,7 @@ const STATUS := {
 	"slowed": "Heavyfoot: crawling until the Loop ends",
 	"primed": "A card is primed: the next card reacts",
 	"slot_flipped": "This slot's next firing is inverted",
+	"steadfast": "Boss: just shook off crowd control; more slides off for a moment",
 }
 
 
@@ -67,6 +68,10 @@ static func shape(name: String) -> Array:
 		"slot_flipped":
 			return [_s([Vector2(-0.45, 1), Vector2(-0.45, -0.9)]), _s([Vector2(-0.8, -0.5), Vector2(-0.45, -0.95), Vector2(-0.1, -0.5)]),
 				_s([Vector2(0.45, -1), Vector2(0.45, 0.9)]), _s([Vector2(0.1, 0.5), Vector2(0.45, 0.95), Vector2(0.8, 0.5)])]
+		"steadfast":
+			# a shield with a bar across it
+			return [_s([Vector2(-0.8, -0.9), Vector2(0.8, -0.9), Vector2(0.8, 0.1), Vector2(0, 1), Vector2(-0.8, 0.1)], true),
+				_s([Vector2(-0.8, -0.2), Vector2(0.8, -0.2)])]
 	assert(false, "No glyph '%s'" % name)
 	return []
 
@@ -110,4 +115,6 @@ static func of_enemy(e) -> Array:
 		out.append("chilled")
 	if e.heavy:
 		out.append("slowed")
+	if e.get("guard") != null and e.guard > 0.0:
+		out.append("steadfast")
 	return out

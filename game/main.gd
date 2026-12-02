@@ -15,11 +15,22 @@ var _snap_camera := true
 var _size := Vector2.ZERO
 var _starting := false
 var _last_us := 0
+## Debug grayscale over everything (G, or the title button): checks markers don't rely on red.
+var gray_layer: CanvasLayer
+var _last_phase := ""
+var _cam_room := -1
+## The run log as of the last finished run (for the end screens).
+var run_book := {}
+var last_run := {}
 
 
 func _ready() -> void:
 	Bindings.apply()
 	world = World.new()
+	# the title screen sits over the Pursuit courtyard
+	world.use_arena(world.realms.arena(world.realms.realms[world.realms.run_realms[0]].rooms[0].arena))
+	world.reset()
+	run_book = RunLog.load_log()
 	router = InputRouter.new(world, layout)
 	router.device = _initial_device()
 	router.device_changed.connect(_on_device_changed)
@@ -44,7 +55,25 @@ func _ready() -> void:
 	bible.db = world.db
 	add_child(bible)
 	bible.closed.connect(func(): _sync_overlay(_size.y > _size.x))
+	gray_layer = CanvasLayer.new()
+	gray_layer.layer = 15
+	var gr := ColorRect.new()
+	gr.set_anchors_preset(Control.PRESET_FULL_RECT)
+	gr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sh := Shader.new()
+	sh.code = BiblePage.GRAY_SHADER
+	var mat := ShaderMaterial.new()
+	mat.shader = sh
+	gr.material = mat
+	gray_layer.add_child(gr)
+	gray_layer.visible = Settings.get_value("debug", "gray", false)
+	add_child(gray_layer)
 	_resize()
+
+
+func _toggle_gray() -> void:
+	gray_layer.visible = not gray_layer.visible
+	Settings.set_value("debug", "gray", gray_layer.visible)
 
 
 func _initial_device() -> String:
@@ -63,6 +92,11 @@ func _input(ev: InputEvent) -> void:
 func _unhandled_input(ev: InputEvent) -> void:
 	if router.handle(ev):
 		get_viewport().set_input_as_handled()
+	elif ev.is_action_pressed("toggle_gray"):
+		_toggle_gray()
+		if overlay.is_open():
+			overlay.show_overlay(overlay.key, _blocks(overlay.key), _size)
+		get_viewport().set_input_as_handled()
 
 
 func _process(_delta: float) -> void:
@@ -76,6 +110,14 @@ func _process(_delta: float) -> void:
 	if not portrait:
 		# The stick / keys point on screen; turn that into a ground direction for this camera.
 		world.update(rdt, view.screen_dir_to_ground(router.move_vector()))
+	if world.phase != _last_phase:
+		if (world.phase == "over" or world.phase == "cleared") and _last_phase == "play":
+			last_run = world.run_summary()
+			run_book = RunLog.record(last_run)
+		_last_phase = world.phase
+	if world.phase == "play" and world.room != _cam_room:
+		_cam_room = world.room
+		_snap_camera = true # a new room: start the camera at the entrance
 	view.update_camera(world.W, world.FL, world.P.pos(), rdt, _snap_camera)
 	_snap_camera = false
 	world.update_pops(rdt)
@@ -89,7 +131,9 @@ func _resize() -> void:
 	if s == _size or s.x < 1 or s.y < 1:
 		return
 	_size = s
-	world.resize(s.x, s.y)
+	# the arena keeps its own size; the camera frames it in the screen above the Loop strip
+	view.screen_size = Vector2(s.x, s.y - World.TUNING.floor_bar)
+	_snap_camera = true
 	layout.update(s.x, s.y, world.loop.slots.size())
 	if overlay != null and overlay.is_open():
 		overlay.show_overlay(overlay.key, _blocks(overlay.key), _size)
@@ -102,7 +146,7 @@ func _sync_overlay(portrait: bool) -> void:
 	if portrait:
 		k = "portrait"
 	elif world.phase != "play":
-		k = "%s:%d" % [world.phase, world.wave]
+		k = "%s:%d" % [world.phase, world.room]
 	if k == overlay.key:
 		return
 	router.cancel_all()
@@ -130,9 +174,13 @@ func _run_action(a: String) -> void:
 		get_tree().create_timer(0.12).timeout.connect(func():
 			_resize()
 			world.start()
+			_cam_room = -1
 			_starting = false)
 	elif a == "view":
 		_toggle_view()
+		overlay.show_overlay(overlay.key, _blocks(overlay.key), _size)
+	elif a == "gray":
+		_toggle_gray()
 		overlay.show_overlay(overlay.key, _blocks(overlay.key), _size)
 	elif a == "bible":
 		router.cancel_all()
@@ -157,15 +205,22 @@ func _blocks(k: String) -> Array:
 		]
 	var found: Array = w.forms.keys().map(func(f): return w.db.form(f).name if w.db.form(f) else f)
 	var found_text := ", ".join(found)
+	var gray := "Grayscale check: %s" % ("on" if gray_layer != null and gray_layer.visible else "off")
 	if w.phase == "title":
-		return [
+		var out := [
 			{"kind": "h1", "text": "Lucid"},
-			{"kind": "p", "text": "Feel test · %d cards · %d Dreamforms to find" % [w.db.card_ids.size(), w.form_count()]},
+			{"kind": "p", "text": "The Pursuit · 5 rooms, then Phobetor · %d cards · %d Dreamforms to find" % [w.db.card_ids.size(), w.form_count()]},
 			{"kind": "list", "items": _title_lines()},
 			{"kind": "button", "text": "Fall asleep", "action": "start"},
 			{"kind": "button", "text": "Camera: %s" % view.label(), "action": "view"},
 			{"kind": "button", "text": "Visual bible", "action": "bible"},
+			{"kind": "button", "text": gray, "action": "gray"},
 		]
+		if int(run_book.get("total", 0)) > 0:
+			out.insert(2, {"kind": "p", "size": 13, "text": "%d runs logged · where they ended: %s" % [run_book.total, RunLog.deaths_line(run_book, w.realms.run_rooms())]})
+		return out
+	if w.phase == "over" or w.phase == "cleared":
+		return _end_blocks(gray)
 	if w.phase == "reward" and w.reward != null:
 		var r: Dictionary = w.reward
 		var msg := "Your pick goes into your Pocket."
@@ -178,19 +233,43 @@ func _blocks(k: String) -> Array:
 			var c: Dictionary = w.db.card(id)
 			var t: Dictionary = CardText.TEXT[id]
 			picks.append({"title": c.name, "body": "%s · %s\nInverted: %s" % [c.kind, t.d, t.di], "color": Palette.KIND[c.kind], "action": "pick:" + id})
+		var next := "Next: Phobetor, the Pursuer." if w.room + 1 == w.rooms.size() else "Next: room %d of %d." % [w.room + 1, w.rooms.size()]
 		return [
-			{"kind": "h2", "text": "Wave %d cleared" % w.wave},
-			{"kind": "p", "text": msg},
+			{"kind": "h2", "text": "Room %d cleared" % w.room},
+			{"kind": "p", "text": msg + " " + next},
 			{"kind": "picks", "picks": picks},
 			{"kind": "p", "size": 14, "text": "Dreamforms found %d/%d: %s" % [found.size(), w.form_count(), found_text if found_text != "" else "none yet"]},
 		]
-	# game over
-	return [
-		{"kind": "h2", "text": "You almost woke up"},
-		{"kind": "p", "text": "Reached wave %d. Dreamforms found %d/%d%s." % [w.wave, found.size(), w.form_count(), (": " + found_text) if found_text != "" else ""]},
-		{"kind": "p", "text": "Final Loop: " + " › ".join(w.loop.slots.map(func(c): return w.db.card(c.id).name))},
-		{"kind": "button", "text": "Dream again", "action": "start"},
-	]
+	return []
+
+
+## Game over and Realm cleared: this run's time per room, and where every logged run ended.
+func _end_blocks(gray: String) -> Array:
+	var w := world
+	var found: Array = w.forms.keys().map(func(f): return w.db.form(f).name if w.db.form(f) else f)
+	var s: Dictionary = last_run if not last_run.is_empty() else w.run_summary()
+	var hits := 0
+	for r in s.rooms:
+		hits += r.hits
+	var out: Array = []
+	if w.phase == "cleared":
+		out.append({"kind": "h1", "text": "Realm cleared"})
+		out.append({"kind": "p", "text": "The Pursuit, in %s. Phobetor lost the trail. %d hit%s taken." % [RunLog.fmt_time(s.time), hits, "" if hits == 1 else "s"]})
+	else:
+		var where := "Phobetor" if w.is_boss_room() else "room %d of %d" % [w.room, w.rooms.size()]
+		out.append({"kind": "h2", "text": "You almost woke up"})
+		out.append({"kind": "p", "text": "Caught in %s after %s." % [where, RunLog.fmt_time(s.time)]})
+		var b := w.boss()
+		if b != null:
+			out.append({"kind": "p", "size": 14, "text": "Phobetor had %d%% left%s." % [roundi(100.0 * b.hp / b.max_hp), " (second phase)" if b.phase2 else ""]})
+	if not s.rooms.is_empty():
+		out.append({"kind": "p", "size": 13, "text": "This run: " + RunLog.rooms_line(s)})
+	if int(run_book.get("total", 0)) > 0:
+		out.append({"kind": "p", "size": 13, "text": "All %d runs, where they ended: %s" % [run_book.total, RunLog.deaths_line(run_book, w.rooms if not w.rooms.is_empty() else w.realms.run_rooms())]})
+	out.append({"kind": "p", "size": 13, "text": "Dreamforms %d/%d · Final Loop: %s" % [found.size(), w.form_count(), " › ".join(w.loop.slots.map(func(c): return w.db.card(c.id).name))]})
+	out.append({"kind": "button", "text": "Dream again", "action": "start"})
+	out.append({"kind": "button", "text": gray, "action": "gray"})
+	return out
 
 
 func _title_lines() -> Array:
@@ -198,6 +277,7 @@ func _title_lines() -> Array:
 		"Neighbors react. A card glows gold when it primes: the next card releases a Dreamform, or a dud where the second card fizzles.",
 		"Invert turns the next card into its opposite, and inverted cards never react.",
 		"Camera test: switch views with the View button (top right), V or Y. The arena and speeds stay the same.",
+		"Benches, lampposts, flower boxes and the notice board are light cover: they stop charges and enemy shots, never your Casts.",
 	]
 	match router.device:
 		"kbm":

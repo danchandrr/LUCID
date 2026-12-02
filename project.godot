@@ -1,5 +1,10 @@
 ; Engine configuration file.
-; Lucid: Godot 4 (standard, GDScript). See CLAUDE.md.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
 
 config_version=5
 
@@ -11,7 +16,6 @@ run/main_scene="res://game/main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 boot_splash/bg_color=Color(0.0784, 0.0627, 0.1647, 1)
 boot_splash/show_image=false
-config/icon=""
 
 [display]
 
@@ -19,8 +23,6 @@ window/size/viewport_width=844
 window/size/viewport_height=390
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
-window/handheld/orientation=0
-window/energy_saving/keep_screen_on=true
 
 [editor_plugins]
 
@@ -29,10 +31,6 @@ enabled=PackedStringArray("res://addons/gut/plugin.cfg")
 [gui]
 
 theme/custom_font="res://assets/fonts/Quicksand.ttf"
-
-[input_devices]
-
-pointing/emulate_mouse_from_touch=true
 
 [rendering]
 

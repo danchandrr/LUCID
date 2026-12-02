@@ -27,6 +27,26 @@ var copy := ""
 var slot := -1
 ## Wander angle
 var wa := 0.0
+# ---- Phobetor (sim/phobetor.gd) ----
+var boss := false
+## Current attack: lunge | pounce | sweep. Its tell, act and rest use the fields above.
+var atk := "lunge"
+## Where the attack started (the lunge wedge's base, the pounce take-off).
+var ox := 0.0
+var oy := 0.0
+## Attacks left to chain after this one (phase 2).
+var chain := 0
+var phase2 := false
+## Mid-leap: can't be hit or controlled.
+var leap := false
+## Seconds of "steadfast" left: crowd control slides off.
+var guard := 0.0
+## Was held in place last frame (to start the guard when it wears off).
+var held := false
+var resist_t := 0.0
+var hit_done := false
+## The last few attacks, so he doesn't repeat one three times.
+var recent: Array = []
 ## Attack cooldown
 var cd := 2.0
 # statuses (seconds left)
