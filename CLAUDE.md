@@ -59,7 +59,7 @@ Full design: `GAME_PLAN.md`. Card data: `design/cards.json`. Original approved p
   - Avalanche and Hallways always get at least 1 boulder or hop.
   - Hallways is a door-bolt that chains between enemies.
   - Enemy shots for the inverted shield cards to block now come from the Oneiroi (mimic shots) and Makura-gaeshi (pillows; blocking one cancels its flip). The placeholder Starer is gone.
-  - Reduced crowd control on bosses isn't built yet, because there are no bosses.
+  - Phobetor uses the reduced crowd control described under Session 5 below.
 - Still open: **readability**. There are a lot of status markers on a phone screen, so make them clear and check them in iPhone Safari.
 
 ## Tech decisions (decided Dec 2)
@@ -184,6 +184,13 @@ Lucid ships on iPhone, Android and Steam (Windows and Linux, including Steam Dec
 - **Camera:** the visual bible specifies a fixed orthographic three-quarter view (~40° pitch, 45° yaw). Session 3 added a camera toggle to the build so Daniel can compare: top-down, ¾ iso and ¾ straight (the View button, V, or pad Y; saved in settings). Only the drawing changes; collision and speeds stay the same. Claude recommends **¾ straight with a deeper arena (~440 units)**: ¾ iso shows only ~54% of the arena's depth and would need the camera to follow vertically. Daniel's environment reference (`env-isometric-v1-ai.png`) is an isometric view from above, which leans toward ¾ iso; the iso-vs-straight choice is still not confirmed.
 - **Live 3D vs sprites:** the bible says to test live 3D first; this file says pre-rendered sprites first. Keep placeholders flat and do the comparison when the first real model arrives.
 
+## Session 5 as built
+
+- The Pursuit currently plays one realm. Five single-wave combat rooms share a 720 × 440 courtyard. Clearing each offers three cards. Odd rooms send the pick to the Pocket, and even rooms add a Loop slot while space remains. Room 6 ends the run on defeating Phobetor. Door choices, the three Pursuit hazards and small Baku's intervention are still pending.
+- Phobetor is one body at twice the Sleeper's height. His lunge, pounce and sweep each mark the ground before impact. At half health he chains two attacks with a 0.6 s safe gap. Recovery takes 1.5× damage. Current playtest settings include 460 HP, airborne immunity during pounce and a 3 s steadfast guard after control. These are provisional.
+- The courtyard has mid-value stone, a square kawung inlay, low near-side rails, dim lamps and a parallax backdrop. Benches, lampposts, flower boxes and notice boards provide cover from enemy shots. Props fade when they obscure the Sleeper. The player's Casts pass through them.
+- The HUD shows room, elapsed time and boss health. End screens summarize room times, hits and deaths. The log keeps the latest 50 finished runs and lifetime counts in `user://run_log.json`. The G key and title/end-screen control toggle a saved grayscale setting. The visual bible includes the arena and boss poses.
+
 ## Tooling on Daniel's PC (Windows)
 
 - Node.js and git are **portable** installs in `D:\claude\tools`, not on the system PATH. `dev.ps1` adds them and runs the Phaser dev server. For other commands, prefix PATH with `D:\claude\tools\node-v26.14.0-win-x64;D:\claude\tools\mingit\cmd`.
@@ -201,6 +208,8 @@ Lucid ships on iPhone, Android and Steam (Windows and Linux, including Steam Dec
   - `game/view/view_projection.gd`: the camera modes. `game/bible/`: the visual-bible page (`bible_page.gd`) and the roster text (`roster.gd`).
   - `game/input/`: the one input layer. `bindings.json` (every binding), `bindings.gd` (loads it into InputMap), `input_router.gd` (devices to actions, tracks the last device), `loop_control.gd` (pick up, drop, swap, slow time).
   - `test/`: GUT tests mirroring `loop/`, `sim/` and `game/`.
+  - `sim/realm_db.gd` loads run and room definitions. `sim/arena.gd` owns footprints, spawn gaps and collision. `sim/phobetor.gd` owns the boss state machine and attack geometry.
+  - `game/art/env_art.gd` draws tiles, walls, props and backdrop through a painter registry. `game/run_log.gd` stores finished-run summaries.
 
 ## Working conventions
 

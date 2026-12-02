@@ -66,7 +66,7 @@ func test_families_use_their_vocabulary() -> void:
 
 
 func test_status_markers_have_distinct_shapes() -> void:
-	var want := ["soaked", "lit", "airborne", "pinned", "chilled", "slowed", "primed", "slot_flipped"]
+	var want := ["soaked", "lit", "airborne", "pinned", "chilled", "slowed", "primed", "slot_flipped", "steadfast"]
 	var seen := {}
 	for s in want:
 		assert_true(Glyphs.STATUS.has(s), s)
@@ -94,7 +94,7 @@ func test_enemy_statuses_map_to_markers() -> void:
 func test_relative_scale() -> void:
 	assert_almost_eq(Art.HEIGHT.baku / Art.HEIGHT.sleeper, 0.65, 0.001)
 	# CLAUDE.md roster scales, relative to the Sleeper
-	var want := {"mare": 1.1, "oneiroi": 0.4, "alp": 0.8, "old_hag": 1.0, "makura_gaeshi": 0.5}
+	var want := {"mare": 1.1, "oneiroi": 0.4, "alp": 0.8, "old_hag": 1.0, "makura_gaeshi": 0.5, "phobetor": 2.0}
 	for kind in want:
 		assert_almost_eq(Art.HEIGHT[kind] / Art.SLEEPER_H, want[kind], 0.001, kind)
 	var art := Art.new()
@@ -139,6 +139,40 @@ func test_attack_markers_do_not_rely_on_red_alone() -> void:
 	for kind in ["\"mare\":", "\"alp\":", "\"old_hag\":"]:
 		var branch := body.get_slice(kind, 1).get_slice("\n\t\t\"", 0)
 		assert_string_contains(branch, "TELL_EDGE", kind)
+	var boss_branch := body.get_slice("\"phobetor\":", 1)
+	assert_string_contains(boss_branch, "draw_boss_marker(self, Phobetor.marker(e), t, TELL_EDGE)")
+	var painter := src.get_slice("static func draw_boss_marker", 1).get_slice("\nfunc ", 0)
+	for shape in ["wedge", "circle", "arc"]:
+		var branch := painter.get_slice("\"%s\":" % shape, 1).get_slice("\n\t\t\"", 0)
+		assert_string_contains(branch, "ArtPalette.c(edge,", shape)
+
+
+func test_pursuit_environment_values_in_grayscale() -> void:
+	var floor_color := ArtPalette.c("env_floor")
+	for role in ["sleeper_trousers", "enemy_body", "backdrop_deep", "backdrop"]:
+		assert_gt(_lum(floor_color) - _lum(ArtPalette.c(role)), 0.1, role)
+	var lamp := floor_color.blend(ArtPalette.c("env_lamp", EnvArt.LAMP_ALPHA))
+	for role in [WorldView.TELL_EDGE, "sleeper_shirt", "sleeper_thread"]:
+		assert_lt(_lum(lamp), _lum(ArtPalette.c(role)), role)
+	var sky := ArtPalette.c("backdrop")
+	var backdrop_ink := sky.blend(ArtPalette.c("env_far", EnvArt.BACKDROP_ALPHA))
+	assert_lt(absf(_lum(backdrop_ink) - _lum(sky)), 0.1)
+
+
+func test_pursuit_arena_draws_every_environment_painter() -> void:
+	var renderer := WorldView.new()
+	renderer.world = World.new(1)
+	renderer.world.start()
+	var drawn := {}
+	for kind in renderer.env.painters:
+		var paint: Callable = renderer.env.painters[kind]
+		renderer.env.register(kind, func(ci, ctx):
+			paint.call(ci, ctx)
+			drawn[kind] = true)
+	add_child_autofree(renderer)
+	await wait_process_frames(2)
+	for kind in renderer.env.painters:
+		assert_has(drawn, kind)
 
 
 func test_no_decorative_red_on_the_roster() -> void:

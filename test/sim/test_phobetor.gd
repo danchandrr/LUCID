@@ -211,3 +211,26 @@ func test_dying_records_the_room() -> void:
 	var s := w.run_summary()
 	assert_eq(s.death_room, 1)
 	assert_true(s.rooms[0].died)
+
+
+func test_room_rewards_advance_once_and_pause_run_stats() -> void:
+	var w := World.new(1)
+	w.start()
+	for n in range(1, 6):
+		assert_eq(w.room, n)
+		step(w, 0.2)
+		w.room_cleared()
+		assert_eq(w.phase, "reward")
+		var snapshot := w.run_summary()
+		step(w, 1.0)
+		assert_eq(w.run_summary(), snapshot)
+		assert_almost_eq(float(snapshot.rooms.back().time), 0.2, 0.05)
+		assert_eq(w.reward.options.size(), 3)
+		var card: String = w.reward.options[0]
+		w.pick_reward(card)
+		var destination := w.loop.slots if n % 2 == 0 else w.loop.pocket
+		assert_eq(destination.back().id, card)
+		w.pick_reward(card)
+		assert_eq(w.room, n + 1)
+	assert_true(w.is_boss_room())
+	assert_eq(w.stats.size(), 6)

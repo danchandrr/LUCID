@@ -5,12 +5,21 @@ extends GutTest
 const MAIN := preload("res://game/main.tscn")
 
 var main: Node
+var previous_log_path: String
 
 
 func before_each() -> void:
+	previous_log_path = RunLog.path
+	RunLog.path = "user://gut_menu_log_%s.json" % ResourceUID.create_id()
 	main = MAIN.instantiate()
 	add_child_autofree(main)
 	await wait_process_frames(3)
+
+
+func after_each() -> void:
+	if FileAccess.file_exists(RunLog.path):
+		DirAccess.remove_absolute(RunLog.path)
+	RunLog.path = previous_log_path
 
 
 func push(ev: InputEvent) -> void:
