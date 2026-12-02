@@ -4,8 +4,6 @@ Claude (in claude.ai) appends decisions here. **Claude Code: at the start of eac
 
 ## Dec 2, 2026: art and Phase 2 roster
 
-*Merged into CLAUDE.md on Dec 2, 2026.*
-
 - **Proportions:** realistic, ~6.5 heads tall, for every human or humanoid character. Not chibi; ignore the chibi sprites on the v2 Sleeper sheet.
 - **Concept references** (AI-generated, for direction only; never ship them, since Steam requires disclosing AI art), all in `design/art/`:
   - `sleeper-concept-v2-ai.png`: the current Sleeper (v1 is superseded).
@@ -27,3 +25,15 @@ Claude (in claude.ai) appends decisions here. **Claude Code: at the start of eac
   - Shapes are distinct at game scale: tall pillar (Sleeper), wide trailing rider (Mare), dome with a hand (Alp), triangle with a diagonal spindle (Hag), a cluster (Oneiroi), a square (Makura), a giant (Phobetor). Keep these.
   - The dark parts of the enemies' bodies drop out on very dark floors, so keep walkable floors mid-value and add a modest rim light.
   - Mare and Phobetor share a bird-skull mask, which reads as "Phobetor's brood." Fine, as long as size keeps them apart.
+
+## Dec 2, 2026: environments
+
+- **Camera and layout reference:** `design/art/env-isometric-v1-ai.png` (left half, floating islands seen from above). The side-scroller sheets (`env-pursuit-sheet-v1-ai.png`, `env-home-sheet-v1-ai.png`) are rejected as layouts; use them only for props, motifs and doors.
+- **The Pursuit realm, approved:** `design/art/env-pursuit-v2-ai.png`. Dream logic: an endless corridor, an unending staircase, a repeating street. Familiar objects (benches, lampposts, flower boxes, notice boards) on mid-value stone floors, in a small walled arena. Modular tiles A01–A04 (floor) and B01–B04 (walls and gate). Hazards: Falling Memory (a marked zone), Unstable Floor (cracks, then erupts) and Chasing Shadow (a sweeping band).
+- **Crimson is reserved for attacks and hazards only.** No decorative red.
+- **Value check (`design/art/pursuit-arena-value-check.png`): attack markers must NOT rely on red alone.** In grayscale the lunge wedge almost vanishes, and red-blind players will lose it too. Every marker needs a bright edge or core plus a pattern or shape cue (e.g. chevrons inside the wedge, a pulsing bright ring, a fill that grows toward impact). Add a GUT/visual test or a debug grayscale toggle to check it.
+- **Decorative lamps are the brightest things on screen.** The bible reserves the strongest highlights for threats, the player and interactables, so dim the decorative lamps or make them interactable.
+- **Home base, approved: the Javanese Sanctuary** (`design/art/env-sanctuary-v2-ai.png`). A central pendopo pavilion with Big Baku, side pavilions (codex/library, card altar, sleeping alcove), batik curtains, frangipani and jasmine, oil lamps, a lotus pond, an exit portal, and warm amber with lavender. No crimson.
+  - **Interactive spots each get an icon in a diamond plus a label:** Codex, Cards (upgrade), Baku (rest), Exit (dream realms), Rest (sleeping alcove). Use this icon style for every interactable in the game.
+  - Notes for the final art pass: make the central roof a true **joglo** (tall, steep, stacked central roof), since the current roofs read as a generic Asian pavilion. Big Baku's saddle should be blue-grey per `baku-concept-v2-ai.png`, not deep purple. No Sleeper scale check on this sheet yet.
+  - **Not built in Phase 2.** It comes in Phase 3 (the Bedroom hub phase, now the Sanctuary).

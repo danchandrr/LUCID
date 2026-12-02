@@ -52,7 +52,7 @@ Full design: `GAME_PLAN.md`. Card data: `design/cards.json`. Original approved p
   - Echo before a primed pair carries over to the next card after the pair.
   - Avalanche and Hallways always get at least 1 boulder or hop.
   - Hallways is a door-bolt that chains between enemies.
-  - A ranged enemy, the Starer, was added so the inverted shield cards have shots to block.
+  - Enemy shots for the inverted shield cards to block now come from the Oneiroi (mimic shots) and Makura-gaeshi (pillows; blocking one cancels its flip). The placeholder Starer is gone.
   - Reduced crowd control on bosses isn't built yet, because there are no bosses.
 - Still open: **readability**. There are a lot of status markers on a phone screen, so make them clear and check them in iPhone Safari.
 
@@ -78,6 +78,20 @@ Full design: `GAME_PLAN.md`. Card data: `design/cards.json`. Original approved p
 - Use placeholder shapes for now, behind a sprite/animation layer, so placeholders can be swapped for sprite sheets without code changes. Plan each character's animation set: idle, run, dash, hit, death, and cast poses where needed.
 - Daniel will hire an artist **after Phase 2 passes its gate**. First comes a style test: the Sleeper (concept, model, 4 animations) plus one painted room. That art also becomes the Steam store image.
 - If any AI-generated art or audio ever ships, Steam requires a public disclosure on the store page. Ask Daniel before using any.
+
+## Environments (decided Dec 2)
+
+- **Camera and layout reference:** `design/art/env-isometric-v1-ai.png` (left half: floating islands seen from above). The side-scroller sheets (`env-pursuit-sheet-v1-ai.png`, `env-home-sheet-v1-ai.png`) are **rejected as layouts**; use them only for props, motifs and doors.
+- **The Pursuit realm, approved:** `design/art/env-pursuit-v2-ai.png`. Dream logic: an endless corridor, an unending staircase, a repeating street. Familiar objects (benches, lampposts, flower boxes, notice boards) on **mid-value stone floors**, in a small walled arena. Modular tiles A01–A04 (floor) and B01–B04 (walls and gate). Hazards: **Falling Memory** (a marked zone), **Unstable Floor** (cracks, then erupts) and **Chasing Shadow** (a sweeping band).
+- **Crimson is reserved for attacks and hazards only.** No decorative red. (Session 4: the roster painters use the threat red only on a tell; a GUT test checks this.)
+- **Attack markers must not rely on red alone** (`design/art/pursuit-arena-value-check.png`): in grayscale the lunge wedge almost vanishes, and red-blind players lose it too. Every marker needs a **bright edge or core** plus a **pattern or shape cue** (chevrons inside a wedge, a pulsing bright ring, a fill that grows toward impact).
+  - Session 4: every enemy tell follows this (`WorldView.TELL_EDGE` bright edge over the red fill: chevrons in the Mare's lane, a fill and bright arc growing to the Alp's cone tip, a pulsing stitched ring for the Old Hag), and so does the Falling Piano marker. `test_attack_markers_do_not_rely_on_red_alone` checks the edge's grayscale contrast against the floor and that every enemy telegraph draws it. The visual-bible page has a grayscale toggle; there's no in-game one yet.
+  - Phobetor's lunge wedge, pounce circle and claw arc must follow it when built.
+- **Decorative lamps must not be the brightest things on screen.** The bible reserves the strongest highlights for threats, the player and interactables, so dim decorative lamps or make them interactable.
+- **Home base, approved: the Javanese Sanctuary** (`design/art/env-sanctuary-v2-ai.png`). A central pendopo pavilion with Big Baku, side pavilions (codex/library, card altar, sleeping alcove), batik curtains, frangipani and jasmine, oil lamps, a lotus pond, an exit portal; warm amber with lavender. **No crimson.**
+  - **Every interactable in the game gets an icon in a diamond plus a label.** The Sanctuary's: Codex, Cards (upgrade), Baku (rest), Exit (dream realms), Rest (sleeping alcove).
+  - Final art pass: make the central roof a true **joglo** (tall, steep, stacked), since the current roofs read as a generic Asian pavilion; Big Baku's saddle is blue-grey per `baku-concept-v2-ai.png`, not deep purple. No Sleeper scale check on this sheet yet.
+  - **Not built in Phase 2.** It comes in Phase 3 (the Bedroom hub phase, now the Sanctuary).
 
 ## Input (decided Dec 2): touch, mouse + keyboard, and controller
 
@@ -114,7 +128,7 @@ Lucid ships on iPhone, Android and Steam (Windows and Linux, including Steam Dec
   - **Claw sweep:** a wide arc in front; punishes standing still.
   - Scale **2× the Sleeper** (~100 px). **No zone that slows the player.** The bestiary's three-form version (charger, flying hunter, serpent) is postponed.
   - It tests movement, dash timing and crowd control. Countered by Heavyfoot and Updraft.
-- **Enemies** (the current placeholders become these). Looks are **approved** from `design/art/enemies-concept-v2-ai.png` as silhouette and look references; behavior comes from this table, not from captions on the sheet:
+- **Enemies: built in session 4, replacing the placeholders** (`sim/world.gd`, art in `game/art/art.gd`). Looks are **approved** from `design/art/enemies-concept-v2-ai.png` as silhouette and look references; behavior comes from this table, not from captions on the sheet:
 
 | Current placeholder | Becomes | Look and scale (Sleeper = 1.0×) | Behavior |
 |---|---|---|---|
@@ -123,6 +137,15 @@ Lucid ships on iPhone, Android and Steam (Windows and Linux, including Steam Dec
 | Starer | **Alp, the Crouching Weight** | Low and wide, ~0.8× tall, with **one enormous flat hand**. | Presses the hand down and sends a **narrow pressure cone** forward, marked first. Move out of the cone; punish its recovery. |
 | Snorer | **Old Hag, the Spinner** | A faceless draped figure, ~1.0×, holding an **oversized spindle**. | Spins a **shadow circle** that slows movement until its **center knot** is struck. |
 | Shusher | **Makura-gaeshi** | A living pillow, ~0.5×. | Throws a spinning pillow. On hit it marks **one Loop slot with a flip symbol**, previewed on the slot, and that slot fires inverted once. An inverted card never reacts, so it can break a Dreamform; that's the point. **It never reverses movement controls.** |
+
+- **As built (session 4).** Every attack is move → tell (marked) → act → rest. Freezing, lifting, pinning or stunning an enemy cancels its tell. Timings live in `World.FOE`; starting values to tune:
+  - **Mare:** tell 0.7 s with the charge lane drawn on the ground; the charge (430 px/s for 0.35 s) never turns.
+  - **Oneiroi:** spawn in threes, 7 hp; hover ~150 px away; 0.9 s wind-up showing the copied Cast's icon, then a slow shot carrying that icon (a plain shard before you've cast). Any area damage kills one outright. Contact never hurts.
+  - **Alp:** 1.0 s tell with the cone marked (170 px long, ±14°); the press hits only inside it. Then 1.2 s of recovery: it can't move, doesn't bite, and takes ×1.5 damage.
+  - **Old Hag:** 0.9 s tell with the circle stitching around where you stood. The circle (radius 85) slows walking to 55%; dashing isn't slowed. It never deals damage. Striking the knot (1 hp) unravels it; otherwise it fades after 10 s. One circle per Hag.
+  - **Makura-gaeshi:** keeps ~200 px away; 1.0 s tell. Its target slot pulses with a dashed frame on the Loop strip during the tell and while the pillow flies. On a hit the slot shows the flip symbol and its inverted icon until it fires; the HUD status line says so too. Never targets the slot about to fire or a Shaper. Dashing through the pillow, or a shield card blocking it, avoids the flip. The pillow does no damage.
+  - **Claude's choices; confirm with Daniel:** (1) the flip mark stays with the **slot**, not the card, so moving the card out is counterplay; (2) a card never primes into a flipped slot (the inverted card couldn't react anyway); (3) the Oneiroi mimic is a shot showing the copied icon, not a scaled-down copy of the Cast's real effect; (4) the Old Hag's circle is centered where the Sleeper stood when the tell began; (5) wave 1 is Mares and Alps, wave 2 introduces one of each, later waves are random.
+  - `LoopEngine.silence_next()` (the old Shusher effect) is kept and tested, but no enemy uses it.
 
 - **Ally: Baku, in two forms (decided Dec 2):**
   - **Small Baku, the companion:** 0.65× the Sleeper's shoulder height. Travels with the Sleeper and eats one cursed dream hazard per encounter, or removes one negative slot modifier. This is the only form in Phase 2.
@@ -136,7 +159,7 @@ Lucid ships on iPhone, Android and Steam (Windows and Linux, including Steam Dec
   - **Proportions (decided Dec 2): realistic, ~6.5 heads tall,** as in the turnaround and the character sheet. **Not chibi:** ignore the small chibi sprites at the bottom of the v2 sheet. Readability at ~50 px comes from the silhouette (knee coat, left tail, legs and boots), the cyan wrist thread and clear animation poses, not from an enlarged head. The same rule applies to every human or humanoid character.
   - Charcoal trousers almost vanish on very dark floors, and so do the dark parts of the enemies' bodies, so keep walkable floors mid-value (as the bible says) and give characters a modest rim light.
 - **Readability (from the lineup test):** the shapes are distinct at game scale. Keep them: tall pillar (Sleeper), wide trailing rider (Mare), dome with a hand (Alp), triangle with a diagonal spindle (Hag), a cluster (Oneiroi), a square (Makura), a giant (Phobetor). Mare and Phobetor share a bird-skull mask, which reads as "Phobetor's brood"; fine, as long as size keeps them apart.
-- Each enemy keeps "one exaggerated feature" per the visual bible. The approved looks above replace Claude's session 3 proposals on the visual-bible page (`game/bible/proposals.gd`) wherever they differ (e.g. Alp's hand, not a hat; Mare's shadow, not a mane).
+- Each enemy keeps "one exaggerated feature" per the visual bible. The approved looks replaced Claude's session 3 proposals; the visual-bible page shows them from `game/bible/roster.gd`.
 
 **Decided Dec 2 (Daniel):**
 - **Final boss: the Red King** (Carroll, *Through the Looking-Glass*, original text only): a false awakening, where you might exist only in his dream. Hypnos is no longer the final boss; whether Hypnos appears at all is undecided, so don't build him.
@@ -148,7 +171,7 @@ Lucid ships on iPhone, Android and Steam (Windows and Linux, including Steam Dec
 - **Add Tindihan** (Javanese: the crushing weight of sleep paralysis) to the bestiary as an Indonesian pressure enemy for a later realm. It must stay distinct from Mare (charge), Alp (cone) and Old Hag (circle). Proposed: it crawls slowly toward the Sleeper with a visible trail; if it reaches you, it settles on your shoulders and makes your **dash cooldown twice as long** until you dash-break it free (3 dashes) or Baku eats it, with a clear weight icon on the Sleeper the whole time. Confirm with Daniel before building; it isn't in Phase 2.
 
 **Still open (ask Daniel; don't build around them yet):**
-- **Camera:** the visual bible specifies a fixed orthographic three-quarter view (~40° pitch, 45° yaw). Claude recommends adopting it before more placeholder work, since it changes collision and spacing. Not yet confirmed by Daniel.
+- **Camera:** the visual bible specifies a fixed orthographic three-quarter view (~40° pitch, 45° yaw). Session 3 added a camera toggle to the build so Daniel can compare: top-down, ¾ iso and ¾ straight (the View button, V, or pad Y; saved in settings). Only the drawing changes; collision and speeds stay the same. Claude recommends **¾ straight with a deeper arena (~440 units)**: ¾ iso shows only ~54% of the arena's depth and would need the camera to follow vertically. Daniel's environment reference (`env-isometric-v1-ai.png`) is an isometric view from above, which leans toward ¾ iso; the iso-vs-straight choice is still not confirmed.
 - **Live 3D vs sprites:** the bible says to test live 3D first; this file says pre-rendered sprites first. Keep placeholders flat and do the comparison when the first real model arrives.
 
 ## Tooling on Daniel's PC (Windows)
@@ -163,7 +186,9 @@ Lucid ships on iPhone, Android and Steam (Windows and Linux, including Steam Dec
 - **Code layout:**
   - `loop/`: the Loop engine (`CardDb`, `LoopEngine`). Pure `RefCounted`, no scenes; a test enforces this.
   - `sim/`: the arena (`World`, `SimPlayer`, `SimEnemy`, `SeededRng`), plus `Effects` (registries of Cast, Payoff and Dreamform behavior keyed by id) and `CardText` (short on-screen text).
-  - `game/`: scenes only. `main.gd` steps the world; `world_view.gd` and `hud.gd` draw; `ui/` holds the menus; `art/art.gd` is the sprite/animation layer (placeholder painters today); `ui_layout.gd` is shared by drawing and hit-testing.
+  - `game/`: scenes only. `main.gd` steps the world; `world_view.gd` (ground pass, then depth-sorted upright pass; enemy telegraphs) and `hud.gd` draw; `ui/` holds the menus and `ui/card_tile.gd` (one card tile for the HUD and the bible page); `ui_layout.gd` is shared by drawing and hit-testing; `settings.gd` saves options to `user://`.
+  - `game/art/`: `art.gd` is the sprite/animation layer (code-drawn painters today, swappable for sprite sheets per kind); `card_icons.gd` (icon grammar), `glyphs.gd` (status markers), `art_palette.gd` (color roles from `design/art/palette.tres`; code calls `ArtPalette.c("role")`, and a test bans raw color literals in `game/` and `sim/`).
+  - `game/view/view_projection.gd`: the camera modes. `game/bible/`: the visual-bible page (`bible_page.gd`) and the roster text (`roster.gd`).
   - `game/input/`: the one input layer. `bindings.json` (every binding), `bindings.gd` (loads it into InputMap), `input_router.gd` (devices to actions, tracks the last device), `loop_control.gd` (pick up, drop, swap, slow time).
   - `test/`: GUT tests mirroring `loop/`, `sim/` and `game/`.
 
