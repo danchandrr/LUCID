@@ -61,7 +61,7 @@ func _draw() -> void:
 	var now := Time.get_ticks_msec() / 1000.0
 
 	# ---- over the world: joystick, flash, slow motion ----
-	if router.joy.id >= 0:
+	if router.joy.id != null:
 		var o: Vector2 = router.joy.o
 		var d: Vector2 = (router.joy.p - o).clamp(Vector2(-48, -48), Vector2(48, 48))
 		draw_arc(o, 48.0, 0, TAU, 48, Color(Palette.INK, 0.25), 2.0)

@@ -250,7 +250,20 @@ func test_touch_joystick_and_keyboard_move() -> void:
 	touch_drag(0, Vector2(100 + 27.5, 200))
 	assert_almost_eq(router.move_vector().x, 0.5, 0.001)
 	touch(0, false, Vector2(127.5, 200))
-	assert_eq(router.joy.id, -1)
+	assert_null(router.joy.id)
+
+
+func test_web_touch_identifiers_keep_their_own_joystick() -> void:
+	var origin := Vector2(90, 190)
+	for id in [-1, -1738566069, 1738566069, 1000]:
+		touch(id, true, origin)
+		touch_drag(id, origin + Vector2.RIGHT * InputRouter.JOY_FULL)
+		mouse_move(origin)
+		touch(42, true, layout.dash_c)
+		touch(42, false, layout.dash_c)
+		assert_eq(router.move_vector(), Vector2.RIGHT, "touch %d stays held" % id)
+		touch(id, false, origin)
+		assert_eq(router.move_vector(), Vector2.ZERO)
 
 
 func test_controller_cursor_moves_between_loop_and_pocket() -> void:

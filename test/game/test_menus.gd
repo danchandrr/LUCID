@@ -107,9 +107,10 @@ func test_joystick_moves_sleeper_and_survives_second_finger_dash() -> void:
 	main.view.set_mode("top")
 	var origin: Vector2 = main.layout.bar.position + Vector2(8, 8)
 	var start_x: float = main.world.P.x
-	_finger(0, true, origin)
+	var stick_id := -1738566069
+	_finger(stick_id, true, origin)
 	var motion := InputEventScreenDrag.new()
-	motion.index = 0
+	motion.index = stick_id
 	motion.position = origin + Vector2.RIGHT * InputRouter.JOY_FULL
 	get_viewport().push_input(motion, true)
 	await wait_process_frames(3)
@@ -118,7 +119,7 @@ func test_joystick_moves_sleeper_and_survives_second_finger_dash() -> void:
 	assert_gt(main.world.P.dcd, 0.0)
 	_finger(1, false, main.layout.dash_c)
 	assert_eq(main.router.move_vector(), Vector2.RIGHT)
-	_finger(0, false, motion.position)
+	_finger(stick_id, false, motion.position)
 	assert_eq(main.router.move_vector(), Vector2.ZERO)
 
 

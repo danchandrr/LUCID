@@ -9,7 +9,7 @@ signal device_changed(device: String)
 ## The player asked for the next camera view (pill, V key or pad Y).
 signal view_toggled
 
-const MOUSE_ID := 1000
+const MOUSE_ID := 1 << 32 # Outside the signed 32-bit ScreenTouch.index range.
 const EMULATED := -1 # InputEvent device id for mouse events Godot emulates from touch
 const JOY_FULL := 55.0 # joystick deflection for full speed (reference build)
 const CURSOR := {
@@ -21,8 +21,8 @@ var world: World
 var layout: UiLayout
 var control: LoopControl
 var device := "touch"
-## Floating joystick: id -1 when inactive; o = origin, p = finger.
-var joy := {"id": -1, "o": Vector2.ZERO, "p": Vector2.ZERO}
+## Web touch identifiers are opaque signed integers. Only null means released.
+var joy := {"id": null, "o": Vector2.ZERO, "p": Vector2.ZERO}
 ## Card being dragged: { id, zone, i, p } or null.
 var drag = null
 var _pad_slow := false
@@ -131,7 +131,7 @@ func handle(ev: InputEvent) -> bool:
 
 ## Movement for this frame: the touch joystick when it's active, else keys / left stick.
 func move_vector() -> Vector2:
-	if joy.id >= 0:
+	if joy.id != null:
 		return ((joy.p - joy.o) / JOY_FULL).limit_length(1.0)
 	return Input.get_vector("move_left", "move_right", "move_up", "move_down")
 
@@ -139,7 +139,7 @@ func move_vector() -> Vector2:
 ## Let go of everything (a menu opened, the phone rotated).
 func cancel_all() -> void:
 	drag = null
-	joy.id = -1
+	joy.id = null
 	_pad_slow = false
 	_hold_slow = false
 	control.reset()
@@ -175,7 +175,7 @@ func _pointer_down(id: int, p: Vector2, touch: bool) -> void:
 		return
 	# Left half: floating joystick. Right half: dash. (The mouse works like a finger here too.)
 	if p.x < layout.W * 0.5:
-		if joy.id < 0:
+		if joy.id == null:
 			joy = {"id": id, "o": p, "p": p}
 	elif not layout.in_cards_area(p):
 		world.dash()
@@ -190,7 +190,7 @@ func _pointer_move(id: int, p: Vector2) -> void:
 
 func _pointer_up(id: int, p: Vector2) -> void:
 	if id == joy.id:
-		joy.id = -1
+		joy.id = null
 	if drag != null and id == drag.id:
 		drag = null
 		control.end_drag(layout.card_at(p))
