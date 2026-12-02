@@ -24,11 +24,11 @@ const START_LOOP := ["rain", "frost", "moth_swarm", "avalanche"]
 const START_POCKET := ["lamp", "updraft", "falling_piano"]
 
 const TYPES := {
-	"wisp": {"hp": 18.0, "sp": 72.0, "r": 12.0, "col": Color("#9ff0ff")},
-	"charger": {"hp": 26.0, "sp": 55.0, "r": 13.0, "col": Color("#ff8a8a")},
-	"shusher": {"hp": 30.0, "sp": 48.0, "r": 13.0, "col": Color("#c9a3ff")},
-	"snorer": {"hp": 14.0, "sp": 34.0, "r": 12.0, "col": Color("#ffe08a")},
-	"starer": {"hp": 22.0, "sp": 50.0, "r": 13.0, "col": Color("#ffb36b")},
+	"wisp": {"hp": 18.0, "sp": 72.0, "r": 12.0, "role": "enemy_smoke"},
+	"charger": {"hp": 26.0, "sp": 55.0, "r": 13.0, "role": "enemy_accent"},
+	"shusher": {"hp": 30.0, "sp": 48.0, "r": 13.0, "role": "enemy_cloth"},
+	"snorer": {"hp": 14.0, "sp": 34.0, "r": 12.0, "role": "enemy_glint"},
+	"starer": {"hp": 22.0, "sp": 50.0, "r": 13.0, "role": "enemy_body"},
 }
 
 var W := 844.0
@@ -49,6 +49,8 @@ var pianos: Array = []
 var rings: Array = []
 var parts: Array = []
 var pops: Array = []
+## Loop-strip feedback for the HUD: { type: pulse | fire | dud, slot, t, ... }. Presentation only.
+var ui_events: Array = []
 var doors: Array = []
 var lines: Array = []
 var allies: Array = []
@@ -109,7 +111,7 @@ func reset() -> void:
 	P.hp = TUNING.hearts
 	loop = LoopEngine.new(db, START_LOOP, START_POCKET)
 	enemies = []; proj = []; eproj = []; orbs = []; haz = []
-	zones = []; pianos = []; rings = []; parts = []; pops = []
+	zones = []; pianos = []; rings = []; parts = []; pops = []; ui_events = []
 	doors = []; lines = []; allies = []; queue = []; spawn_q = []
 	trail = []; last_trail = []
 	prev_cast = null; origin = null; origin_t = false; refl = null
@@ -164,8 +166,10 @@ func part(x: float, y: float, col: Color, sp := 80.0, n := 1) -> void:
 		parts.append({"x": x, "y": y, "vx": cos(a) * s, "vy": sin(a) * s, "t": rnd(0.3, 0.7), "col": col})
 
 
-func pop(x: float, y: float, text: String, col := Color("#efe9ff"), big := false) -> void:
-	pops.append({"x": x, "y": y, "text": text, "col": col, "big": big, "t": 1.7 if big else 0.9})
+func pop(x: float, y: float, text: String, col = null, big := false) -> void:
+	if col == null:
+		col = ArtPalette.c("fx_text")
+	pops.append({"x": x, "y": y, "rise": 0.0, "text": text, "col": col, "big": big, "t": 1.7 if big else 0.9})
 
 
 func nearest(from = null, filter: Callable = Callable()):
@@ -202,7 +206,7 @@ func hurt(e: SimEnemy, d: float, area := false) -> void:
 		e.wet = 0.0
 	e.hp -= d
 	e.flash = 0.1
-	pop(e.x + rnd(-6, 6), e.y - e.r - 6.0 - (14.0 if e.air > 0.0 else 0.0), str(roundi(d)), Color.WHITE)
+	pop(e.x + rnd(-6, 6), e.y - e.r - 6.0 - (14.0 if e.air > 0.0 else 0.0), str(roundi(d)), ArtPalette.c("fx_text"))
 	if e.hp <= 0.0:
 		kill(e)
 
@@ -218,7 +222,7 @@ func kill(e: SimEnemy) -> void:
 
 
 func explode(e: SimEnemy) -> void:
-	ring(e.x, e.y, 85.0, 25.0, Color("#ffe08a"))
+	ring(e.x, e.y, 85.0, 25.0, ArtPalette.c("threat"))
 	if dist(e, P) < 85.0 + P.r:
 		hit_player()
 	shake = 0.25
@@ -239,12 +243,12 @@ func hit_player() -> void:
 		P.shield = 0
 		P.shield_t = 0.0
 		P.inv = 0.4
-		pop(P.x, P.y - 24, "shield!", Color("#bfe9ff"))
+		pop(P.x, P.y - 24, "shield!", ArtPalette.c("lucid"))
 		return
 	P.hp -= 1
 	P.inv = 0.9
 	shake = 0.3
-	part(P.x, P.y, Color("#ff86b0"), 140.0, 12)
+	part(P.x, P.y, ArtPalette.c("fx_hurt"), 140.0, 12)
 	if P.hp <= 0:
 		game_over()
 
@@ -280,7 +284,7 @@ func shoot(x: float, y: float, tx: float, ty: float, o: Dictionary) -> void:
 	var d := Vector2(tx - x, ty - y).length()
 	if d == 0.0:
 		d = 1.0
-	var p := {"x": x, "y": y, "vx": (tx - x) / d * sp, "vy": (ty - y) / d * sp, "t": 1.6, "hit": {}, "r": 5.0, "col": Color.WHITE}
+	var p := {"x": x, "y": y, "vx": (tx - x) / d * sp, "vy": (ty - y) / d * sp, "t": 1.6, "hit": {}, "r": 5.0, "col": ArtPalette.c("fx_ivory")}
 	p.merge(o, true)
 	p.erase("sp")
 	proj.append(p)
@@ -302,7 +306,7 @@ func dash() -> void:
 	P.dt = TUNING.dash_time
 	P.dcd = TUNING.dash_cooldown
 	P.inv = maxf(P.inv, 0.25)
-	part(P.x, P.y, Color.WHITE, 60.0, 8)
+	part(P.x, P.y, ArtPalette.c("sleeper_thread"), 60.0, 8)
 
 
 ## Slow time if there's Lucidity to spend.
@@ -320,32 +324,35 @@ func handle(ev: Dictionary) -> void:
 	match ev.type:
 		"pulse":
 			last_trail = trail # Footfall path since the previous firing
+			ui_events.append({"type": "pulse", "slot": ev.slot, "t": 0.3})
 			trail = [Vector2(P.x, P.y)]
 		"cycle":
 			# Dec 2: effects that lasted "until the next card fires" now last until the Loop ends.
 			for e in enemies:
 				e.heavy = 0
 		"card":
+			ui_events.append({"type": "fire", "slot": ev.slot, "inverted": ev.inverted, "t": 0.45})
 			if ev.delay > 0.0:
 				queue.append({"t": ev.delay, "f": do_card.bind(ev)})
 			else:
 				do_card(ev)
 		"prime":
-			pop(P.x, P.y - 26, db.card(ev.card).name + " primes…", Color("#ffd166"))
+			pop(P.x, P.y - 26, db.card(ev.card).name + " primes…", ArtPalette.c("fx_dreamform"))
 		"shaper":
-			pop(P.x, P.y - 26, db.card(ev.card).name + "…", Color("#ffd166"))
+			pop(P.x, P.y - 26, db.card(ev.card).name + "…", ArtPalette.c("fx_dreamform"))
 		"silenced":
-			pop(P.x, P.y - 28, db.card(ev.card).name + " silenced", Color("#c9a3ff"))
+			pop(P.x, P.y - 28, db.card(ev.card).name + " silenced", ArtPalette.c("fx_shush"))
 		"dud":
+			ui_events.append({"type": "dud", "slot": ev.slot, "primed_slot": ev.primed_slot, "t": 0.9})
 			if ev.refund > 0.0:
 				luc = minf(100.0, luc + ev.refund)
-				pop(P.x, P.y - 14, "+%d Lucidity" % roundi(ev.refund), Color("#b59cff"))
-			pop(P.x, P.y - 32, "%s fizzled: %s" % [db.card(ev.second).name, str(ev.reason).trim_suffix(".")], Color("#c9a3ff"))
-			part(P.x, P.y, Color("#8a80b8"), 50.0, 8)
+				pop(P.x, P.y - 14, "+%d Lucidity" % roundi(ev.refund), ArtPalette.c("lucid_text"))
+			pop(P.x, P.y - 32, "%s fizzled: %s" % [db.card(ev.second).name, str(ev.reason).trim_suffix(".")], ArtPalette.c("fx_shush"))
+			part(P.x, P.y, ArtPalette.c("fx_dud"), 50.0, 8)
 		"dreamform":
 			var is_new := not forms.has(ev.form)
 			forms[ev.form] = true
-			pop(W / 2.0, FL * 0.3, ("New Dreamform: " if is_new else "") + str(ev.name), Color("#ffd166"), true)
+			pop(W / 2.0, FL * 0.3, ("New Dreamform: " if is_new else "") + str(ev.name), ArtPalette.c("fx_dreamform"), true)
 			var o := take_origin("")
 			assert(fx.forms.has(ev.form), "No Dreamform behavior registered for %s" % ev.form)
 			var res = fx.forms[ev.form].call(self, o)
@@ -381,7 +388,7 @@ func do_card(ev: Dictionary) -> void:
 		if res != null:
 			prev_cast = res
 		if inv and not ev.echo:
-			pop(P.x, P.y - 40, "Inverted " + db.card(id).name, Color("#ffd166"))
+			pop(P.x, P.y - 40, "Inverted " + db.card(id).name, ArtPalette.c("fx_dreamform"))
 	else:
 		assert(fx.payoffs.has(id), "No Payoff behavior registered for %s" % id)
 		fx.payoffs[id].call(self, inv, k, ev)
@@ -426,7 +433,7 @@ func spawn(type: String, at_pos = null) -> SimEnemy:
 		y = at_pos.y
 	var hp: float = roundf(T.hp * (1.0 + 0.12 * (maxi(1, wave) - 1)))
 	var e := SimEnemy.new()
-	e.type = type; e.x = x; e.y = y; e.r = T.r; e.sp = T.sp; e.col = T.col
+	e.type = type; e.x = x; e.y = y; e.r = T.r; e.sp = T.sp; e.col = ArtPalette.c(T.role)
 	e.hp = hp; e.max_hp = hp
 	e.life = rnd(6, 9); e.wa = rnd(0, 6.28); e.cd = rnd(1.5, 2.5)
 	enemies.append(e)
@@ -518,7 +525,7 @@ func update(rdt: float, mv: Vector2) -> void:
 	P.y = clamp_y(P.y + dy * sp * dt)
 	if P.dt > 0.0:
 		P.dt -= dt
-		part(P.x, P.y, Color(1, 1, 1, 0.33), 10.0)
+		part(P.x, P.y, ArtPalette.c("sleeper_thread", 0.33), 10.0)
 	P.lurch = maxf(0.0, P.lurch - dt)
 	P.dcd = maxf(0.0, P.dcd - dt)
 	P.inv = maxf(0.0, P.inv - dt)
@@ -546,9 +553,9 @@ func update(rdt: float, mv: Vector2) -> void:
 		if p.t <= 0.0:
 			for e in within(p, p.r):
 				hurt(e, p.dmg * (2.0 if immob(e) else 1.0), true)
-			rings.append({"x": p.x, "y": p.y, "r": p.r, "t": 0.35, "col": Color("#e8e0ff")})
+			rings.append({"x": p.x, "y": p.y, "r": p.r, "t": 0.35, "col": ArtPalette.c("fx_stone")})
 			shake = 0.2
-			part(p.x, p.y, Color("#e8e0ff"), 160.0, 14)
+			part(p.x, p.y, ArtPalette.c("fx_stone"), 160.0, 14)
 		else:
 			keep_p.append(p)
 	pianos = keep_p
@@ -581,10 +588,11 @@ func update_pops(rdt: float) -> void:
 	var keep: Array = []
 	for p in pops:
 		p.t -= rdt
-		p.y -= (8.0 if p.big else 28.0) * rdt
+		p.rise += (8.0 if p.big else 28.0) * rdt
 		if p.t > 0.0:
 			keep.append(p)
 	pops = keep
+	ui_events = _tick_list(ui_events, rdt)
 
 
 ## Count down each item's "t" and drop the expired ones.
@@ -678,7 +686,7 @@ func _update_enemies(dt: float) -> void:
 				if e.sh > 1.0 and not loop.silenced:
 					loop.silence_next()
 					e.sh = -2.0
-					pop(e.x, e.y - 20, "shh!", Color("#c9a3ff"))
+					pop(e.x, e.y - 20, "shh!", ArtPalette.c("fx_shush"))
 			else:
 				e.sh = maxf(0.0, e.sh - dt)
 		elif e.type == "snorer":
@@ -777,7 +785,7 @@ func _update_projectiles(dt: float) -> void:
 				o.hp -= 1
 				if o.hp <= 0:
 					o.t = 0.0
-				part(o.x, o.y, Color.WHITE, 60.0, 4)
+				part(o.x, o.y, ArtPalette.c("fx_ivory"), 60.0, 4)
 	orbs = orbs.filter(func(o): return o.t > 0.0)
 	# enemy projectiles
 	for q in eproj:
@@ -797,7 +805,7 @@ func _update_projectiles(dt: float) -> void:
 					hurt(e, h.dmg); h.t = 0.0
 					break
 		elif h.type == "foot" and h.t <= 0.0:
-			ring(h.x, h.y, 40.0, h.dmg, Color("#ffb36b"))
+			ring(h.x, h.y, 40.0, h.dmg, ArtPalette.c("fx_light"))
 		elif h.type == "whirl":
 			for e in enemies:
 				if not live(e):
@@ -851,5 +859,5 @@ func _update_projectiles(dt: float) -> void:
 				if t != null:
 					a.cd = 0.35
 					t.expo = maxf(t.expo, 1.0)
-					shoot(a.x, a.y, t.x, t.y, {"kind": "shard", "dmg": 10.0, "col": Color("#fff6c2"), "sp": 420.0})
+					shoot(a.x, a.y, t.x, t.y, {"kind": "shard", "dmg": 10.0, "col": ArtPalette.c("fx_light"), "sp": 420.0})
 	allies = allies.filter(func(a): return a.t > 0.0)

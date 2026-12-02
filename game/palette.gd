@@ -1,19 +1,23 @@
-## Colors and fonts shared by the scenes (same palette as the reference build).
+## Shortcuts to the art palette roles the UI uses most, plus the shared font.
+## Colors come from design/art/palette.tres via ArtPalette; never write hex values here.
 class_name Palette
 extends RefCounted
 
-const BG := Color("#14102a")
-const BAR := Color("#1d1838")
-const LINE := Color("#352d63")
-const INK := Color("#efe9ff")
-const MUTE := Color("#a99fd6")
-const CAST := Color("#8fb0ff")
-const SHAPER := Color("#ffd166")
-const PAYOFF := Color("#ff86b0")
-const LUC := Color("#b59cff")
-const CARD := Color("#2b2452")
-const SHUSH := Color("#c9a3ff")
-const KIND := {"cast": CAST, "shaper": SHAPER, "payoff": PAYOFF}
+static var BG: Color = ArtPalette.c("ui_backdrop")
+static var BAR: Color = ArtPalette.c("ui_panel")
+static var LINE: Color = ArtPalette.c("ui_line")
+static var INK: Color = ArtPalette.c("ui_ink")
+static var MUTE: Color = ArtPalette.c("ui_mute")
+static var CAST: Color = ArtPalette.c("kind_cast")
+static var SHAPER: Color = ArtPalette.c("kind_shaper")
+static var PAYOFF: Color = ArtPalette.c("kind_payoff")
+## Lucid cyan: Lucidity, lucid feedback and the Sleeper's thread only.
+static var LUC: Color = ArtPalette.c("lucid")
+static var CARD: Color = ArtPalette.c("ui_card")
+static var SHUSH: Color = ArtPalette.c("fx_shush")
+static var BUTTON: Color = ArtPalette.c("ui_button")
+static var BUTTON_INK: Color = ArtPalette.c("ui_button_ink")
+static var KIND := {"cast": CAST, "shaper": SHAPER, "payoff": PAYOFF}
 
 const FONT_PATH := "res://assets/fonts/Quicksand.ttf"
 static var _fonts := {}

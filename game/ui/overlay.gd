@@ -22,7 +22,7 @@ func _ready() -> void:
 	root.visible = false
 	add_child(root)
 	var dim := ColorRect.new()
-	dim.color = Color("#0b0818", 0.9)
+	dim.color = ArtPalette.c("ui_dim", 0.92)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(dim)
@@ -98,15 +98,15 @@ func _button(text: String, act: String) -> Button:
 	b.add_theme_font_override("font", Palette.font(700))
 	b.add_theme_font_size_override("font_size", 17)
 	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
-		b.add_theme_color_override(c, Palette.BG)
+		b.add_theme_color_override(c, Palette.BUTTON_INK)
 	var normal := StyleBoxFlat.new()
-	normal.bg_color = Palette.LUC
+	normal.bg_color = Palette.BUTTON
 	normal.set_corner_radius_all(12)
 	normal.anti_aliasing = true
 	var hover := normal.duplicate()
-	hover.bg_color = Palette.LUC.lightened(0.12)
+	hover.bg_color = Palette.BUTTON.lightened(0.12)
 	var pressed := normal.duplicate()
-	pressed.bg_color = Palette.LUC.darkened(0.12)
+	pressed.bg_color = Palette.BUTTON.darkened(0.12)
 	var focus := StyleBoxFlat.new()
 	focus.draw_center = false
 	focus.set_corner_radius_all(14)

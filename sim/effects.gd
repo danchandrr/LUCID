@@ -17,7 +17,7 @@ const FALLBACK := {
 	"catchup_floor": {"min": 0.15},                  # Catchup at the end where it would refill 0%
 }
 
-const C_FALLBACK := Color("#b8b0d8")
+var C_FALLBACK: Color = ArtPalette.c("fx_dud")
 
 var casts := {}
 var payoffs := {}
@@ -77,7 +77,7 @@ func moth_swarm(w: World, inv: bool, k: float, o: Vector2):
 			tg.append(t)
 		var ang := w.rnd(0, 6.28)
 		w.proj.append({"kind": "moth", "x": o.x, "y": o.y, "vx": cos(ang) * 120.0, "vy": sin(ang) * 120.0, "t": 3.0,
-			"hit": {}, "dmg": 8.0 * k, "r": 4.0, "col": Color("#fff3b0"), "homing": true, "home": t})
+			"hit": {}, "dmg": 8.0 * k, "r": 4.0, "col": ArtPalette.c("fx_light"), "homing": true, "home": t})
 	return _res(tg[0] if not tg.is_empty() else null, _at(tg[0]) if not tg.is_empty() else o, tg)
 
 
@@ -86,11 +86,11 @@ func rain(w: World, inv: bool, k: float, o: Vector2):
 		var wet := w.enemies.filter(func(e): return w.live(e) and e.wet > 0.0 and World.dist(e, o) < 240.0)
 		if wet.is_empty():
 			# Fallback: a steam puff around the origin.
-			return _fallback_burst(w, o, FALLBACK.rain_steam.dmg * k, FALLBACK.rain_steam.r, "steam puff", Color("#e6e6f0"))
+			return _fallback_burst(w, o, FALLBACK.rain_steam.dmg * k, FALLBACK.rain_steam.r, "steam puff", ArtPalette.c("fx_ivory"))
 		for e in wet:
 			e.wet = 0.0
 			w.hurt(e, 14.0 * k)
-			w.part(e.x, e.y, Color("#e6e6f0"), 60.0, 6)
+			w.part(e.x, e.y, ArtPalette.c("fx_ivory"), 60.0, 6)
 		return _res(wet[0], _at(wet[0]), wet)
 	var t = w.nearest(o)
 	var pt: Vector2 = _at(t) if t != null else o
@@ -106,14 +106,14 @@ func frost(w: World, inv: bool, k: float, o: Vector2):
 		var f := w.enemies.filter(func(e): return w.live(e) and e.fr > 0.0 and World.dist(e, o) < 260.0)
 		if f.is_empty():
 			# Fallback: a cold burst with a brief chill.
-			var res := _fallback_burst(w, o, FALLBACK.frost_burst.dmg * k, FALLBACK.frost_burst.r, "cold burst", Color("#bfe9ff"))
+			var res := _fallback_burst(w, o, FALLBACK.frost_burst.dmg * k, FALLBACK.frost_burst.r, "cold burst", ArtPalette.c("fx_ice"))
 			for e in res.affected:
 				e.chill = maxf(e.chill, FALLBACK.frost_burst.chill)
 			return res
 		for e in f:
 			e.fr = 0.0
 			w.hurt(e, 22.0 * k)
-			w.part(e.x, e.y, Color("#bfe9ff"), 130.0, 10)
+			w.part(e.x, e.y, ArtPalette.c("fx_ice"), 130.0, 10)
 		return _res(f[0], _at(f[0]), f)
 	var hit := w.within(o, 110.0)
 	for e in hit:
@@ -122,14 +122,14 @@ func frost(w: World, inv: bool, k: float, o: Vector2):
 			e.wet = 0.0
 			e.fr = 1.5
 		w.hurt(e, 3.0 * k)
-	w.rings.append({"x": o.x, "y": o.y, "r": 110.0, "t": 0.35, "col": Color("#bfe9ff")})
+	w.rings.append({"x": o.x, "y": o.y, "r": 110.0, "t": 0.35, "col": ArtPalette.c("fx_ice")})
 	return _res(hit[0] if not hit.is_empty() else null, o, hit)
 
 
 func lamp(w: World, inv: bool, k: float, o: Vector2):
 	if inv:
 		w.P.hidden = maxf(w.P.hidden, 1.5 * k)
-		w.pop(w.P.x, w.P.y - 26, "hidden", Color("#8a80b8"))
+		w.pop(w.P.x, w.P.y - 26, "hidden", ArtPalette.c("fx_dud"))
 		return null
 	var t = w.nearest(o)
 	var pt: Vector2 = _at(t) if t != null else o
@@ -143,7 +143,7 @@ func lamp(w: World, inv: bool, k: float, o: Vector2):
 func falling_piano(w: World, inv: bool, k: float, o: Vector2):
 	var t = w.nearest(o)
 	if t == null:
-		w.pop(w.P.x, w.P.y - 26, "no target", Color("#e8e0ff"))
+		w.pop(w.P.x, w.P.y - 26, "no target", ArtPalette.c("fx_text"))
 		return null
 	var pt := _at(t)
 	if inv:
@@ -151,7 +151,7 @@ func falling_piano(w: World, inv: bool, k: float, o: Vector2):
 		for e in hit:
 			e.air = 1.2
 			w.hurt(e, 10.0 * k)
-		w.rings.append({"x": pt.x, "y": pt.y, "r": 60.0, "t": 0.35, "col": Color("#e8e0ff")})
+		w.rings.append({"x": pt.x, "y": pt.y, "r": 60.0, "t": 0.35, "col": ArtPalette.c("fx_stone")})
 		return _res(t, pt, hit)
 	w.pianos.append({"x": pt.x, "y": pt.y, "t": 0.4, "max": 0.4, "dmg": 30.0 * k, "r": 55.0})
 	return _res(t, pt, w.within(pt, 55.0))
@@ -161,14 +161,14 @@ func mirror_step(w: World, inv: bool, _k: float, _o: Vector2):
 	var P := w.P
 	if inv:
 		w.origin_t = true
-		w.pop(P.x, P.y - 26, "next Cast fires from its target", Color("#cfd8ff"))
+		w.pop(P.x, P.y - 26, "next Cast fires from its target", ArtPalette.c("fx_door"))
 		return null
 	var m := Vector2(P.fx, P.fy).length()
 	if m == 0.0:
 		m = 1.0
 	w.origin = Vector2(w.clamp_x(P.x + P.fx / m * 130.0), w.clamp_y(P.y + P.fy / m * 130.0))
 	w.refl = w.origin
-	w.part(w.origin.x, w.origin.y, Color("#cfd8ff"), 60.0, 8)
+	w.part(w.origin.x, w.origin.y, ArtPalette.c("fx_door"), 60.0, 8)
 	return null
 
 
@@ -179,7 +179,7 @@ func updraft(w: World, inv: bool, k: float, o: Vector2):
 			# Fallback: pin the nearest enemy briefly.
 			var n = w.nearest(w.P)
 			if n == null:
-				w.pop(w.P.x, w.P.y - 26, "nothing airborne", Color("#ccffee"))
+				w.pop(w.P.x, w.P.y - 26, "nothing airborne", ArtPalette.c("fx_wind"))
 				return null
 			n.pin = maxf(n.pin, FALLBACK.updraft_pin.pin * k)
 			w.pop(w.P.x, w.P.y - 26, "pinned", C_FALLBACK)
@@ -199,7 +199,7 @@ func updraft(w: World, inv: bool, k: float, o: Vector2):
 	for e in hit:
 		e.air = 1.3
 		w.hurt(e, 6.0 * k)
-	w.part(t.x, t.y, Color("#e8f4ff"), 100.0, 10)
+	w.part(t.x, t.y, ArtPalette.c("fx_wind"), 100.0, 10)
 	return _res(t, _at(t), hit)
 
 
@@ -212,13 +212,13 @@ func freefall(w: World, inv: bool, k: float, o: Vector2):
 	var a := w.enemies.filter(func(e): return w.live(e) and e.air > 0.0)
 	if a.is_empty():
 		# Fallback: a slam around the Sleeper.
-		var res := _fallback_burst(w, _at(w.P), FALLBACK.freefall_slam.dmg * k, FALLBACK.freefall_slam.r, "slam", Color("#e8e0ff"))
+		var res := _fallback_burst(w, _at(w.P), FALLBACK.freefall_slam.dmg * k, FALLBACK.freefall_slam.r, "slam", ArtPalette.c("fx_stone"))
 		w.shake = maxf(w.shake, 0.1)
 		return res
 	for e in a:
 		e.air = 0.0
 		w.hurt(e, 25.0 * k)
-		w.ring(e.x, e.y, 60.0, 10.0 * k, Color("#e8e0ff"))
+		w.ring(e.x, e.y, 60.0, 10.0 * k, ArtPalette.c("fx_stone"))
 	w.shake = 0.25
 	return _res(a[0], _at(a[0]), a)
 
@@ -247,7 +247,7 @@ func spit(w: World, inv: bool, k: float, o: Vector2):
 		for a in 10:
 			var ang := a * 0.628
 			w.proj.append({"kind": "shard", "x": P.x, "y": P.y, "vx": cos(ang) * 300.0, "vy": sin(ang) * 300.0, "t": 0.8,
-				"hit": {}, "dmg": 6.0 * k, "r": 4.0, "col": Color("#f5f1e6"), "block": true})
+				"hit": {}, "dmg": 6.0 * k, "r": 4.0, "col": ArtPalette.c("fx_ivory"), "block": true})
 		return null
 	var tg := w.prev_targets()
 	if tg.is_empty():
@@ -258,7 +258,7 @@ func spit(w: World, inv: bool, k: float, o: Vector2):
 		return null
 	for a in 6:
 		var t = tg[a % tg.size()]
-		w.shoot(o.x, o.y, t.x + w.rnd(-8, 8), t.y + w.rnd(-8, 8), {"kind": "shard", "dmg": 6.0 * k, "col": Color("#f5f1e6"), "sp": 380.0})
+		w.shoot(o.x, o.y, t.x + w.rnd(-8, 8), t.y + w.rnd(-8, 8), {"kind": "shard", "dmg": 6.0 * k, "col": ArtPalette.c("fx_ivory"), "sp": 380.0})
 	return _res(tg[0], _at(tg[0]), tg)
 
 
@@ -325,7 +325,7 @@ func heavyfoot(w: World, inv: bool, _k: float, _o: Vector2):
 	var hit := w.within(P, 170.0)
 	for e in hit:
 		e.heavy = 1
-	w.rings.append({"x": P.x, "y": P.y, "r": 170.0, "t": 0.35, "col": Color("#8a80b8")})
+	w.rings.append({"x": P.x, "y": P.y, "r": 170.0, "t": 0.35, "col": ArtPalette.c("fx_heavy")})
 	return _res(hit[0] if not hit.is_empty() else null, _at(P), hit)
 
 
@@ -333,7 +333,7 @@ func pursuit(w: World, inv: bool, k: float, o: Vector2):
 	var P := w.P
 	if inv:
 		w.allies.append({"type": "decoy", "x": P.x, "y": P.y, "t": 2.5})
-		w.pop(P.x, P.y - 26, "decoy!", Color("#cfd8ff"))
+		w.pop(P.x, P.y - 26, "decoy!", ArtPalette.c("fx_text"))
 		return null
 	var t = w.prev_target(o)
 	w.allies.append({"type": "shadow", "x": o.x, "y": o.y, "t": 3.0, "target": t, "dmg": 10.0 * k})
@@ -347,7 +347,7 @@ func footfall(w: World, inv: bool, k: float, _o: Vector2):
 	if inv:
 		if moved:
 			w.give_shield(0.0)
-			w.pop(P.x, P.y - 26, "shield", Color("#bfe9ff"))
+			w.pop(P.x, P.y - 26, "shield", ArtPalette.c("lucid"))
 		else:
 			# Fallback: a brief shield even after standing still.
 			w.give_shield(FALLBACK.footfall_shield.time * k)
@@ -369,8 +369,8 @@ func avalanche(w: World, inv: bool, k: float, ev: Dictionary) -> void:
 		var t = al[w.rng.int_n(al.size())] if not al.is_empty() else null
 		var ang: float = atan2(t.y - P.y, t.x - P.x) + w.rnd(-0.25, 0.25) if t != null else w.rnd(0, 6.28)
 		w.proj.append({"kind": "boulder", "x": P.x, "y": P.y, "vx": cos(ang) * 300.0, "vy": sin(ang) * 300.0, "t": 1.6,
-			"hit": {}, "dmg": 12.0 * k, "r": 9.0, "col": Color("#b8a58a"), "pierce": true})
-	w.pop(P.x, P.y - 30, "Avalanche ×%d" % c, Color("#ff86b0"))
+			"hit": {}, "dmg": 12.0 * k, "r": 9.0, "col": ArtPalette.c("fx_stone"), "pierce": true})
+	w.pop(P.x, P.y - 30, "Avalanche ×%d" % c, ArtPalette.c("kind_payoff"))
 	w.shake = 0.12
 
 
@@ -381,14 +381,14 @@ func first_light(w: World, inv: bool, k: float, ev: Dictionary) -> void:
 	if inv:
 		var d := (3.0 if i == n - 1 else 1.0) * k
 		P.hidden = maxf(P.hidden, d)
-		w.pop(P.x, P.y - 30, "Darkness %.1fs" % d, Color("#8a80b8"))
+		w.pop(P.x, P.y - 30, "Darkness %.1fs" % d, ArtPalette.c("fx_dud"))
 		return
 	var d := 5.0 if i == 0 else 2.0
 	for e in w.within(P, 240.0):
 		e.expo = d
 		w.hurt(e, 5.0 * k, true)
 	w.flash = 0.25
-	w.pop(P.x, P.y - 30, "First Light %ds" % int(d), Color("#fff6c2"))
+	w.pop(P.x, P.y - 30, "First Light %ds" % int(d), ArtPalette.c("fx_light"))
 
 
 func hallways(w: World, inv: bool, k: float, ev: Dictionary) -> void:
@@ -402,11 +402,11 @@ func hallways(w: World, inv: bool, k: float, ev: Dictionary) -> void:
 		if t == null:
 			break
 		hit[t] = true
-		w.lines.append({"x1": from.x, "y1": from.y, "x2": t.x, "y2": t.y, "t": 0.4, "col": Color("#cfd8ff")})
+		w.lines.append({"x1": from.x, "y1": from.y, "x2": t.x, "y2": t.y, "t": 0.4, "col": ArtPalette.c("fx_door")})
 		w.door(t.x, t.y)
 		w.hurt(t, 10.0 * k)
 		from = _at(t)
-	w.pop(P.x, P.y - 30, "Hallways ×%d" % hops, Color("#ff86b0"))
+	w.pop(P.x, P.y - 30, "Hallways ×%d" % hops, ArtPalette.c("kind_payoff"))
 
 
 func catchup(w: World, inv: bool, k: float, ev: Dictionary) -> void:
@@ -419,13 +419,13 @@ func catchup(w: World, inv: bool, k: float, ev: Dictionary) -> void:
 	# Fallback: never refill 0% at the "wrong" end of the Loop.
 	f = maxf(f, FALLBACK.catchup_floor.min)
 	P.dcd = maxf(0.0, P.dcd - 1.5 * f * k)
-	w.pop(P.x, P.y - 30, "Dash %d%%" % roundi(f * 100.0), Color("#ff86b0"))
+	w.pop(P.x, P.y - 30, "Dash %d%%" % roundi(f * 100.0), ArtPalette.c("kind_payoff"))
 
 
 # ================= DREAMFORMS =================
 func ice_rink(w: World, o: Vector2):
 	w.zones.append({"type": "ice", "x": o.x, "y": o.y, "r": 125.0, "t": 3.0, "max": 3.0})
-	var hit := w.ring(o.x, o.y, 125.0, 10.0, Color("#dff6ff"))
+	var hit := w.ring(o.x, o.y, 125.0, 10.0, ArtPalette.c("fx_ice"))
 	return _res(hit[0] if not hit.is_empty() else null, o, hit)
 
 
@@ -468,7 +468,7 @@ func skyfall(w: World, o: Vector2):
 				continue
 			e.air = 0.0
 			w.hurt(e, 30.0)
-			w.ring(e.x, e.y, 70.0, 15.0, Color("#e8e0ff"))
+			w.ring(e.x, e.y, 70.0, 15.0, ArtPalette.c("fx_stone"))
 		w.shake = 0.3
 	})
 	return _res(t, _at(t), hit)
@@ -487,7 +487,7 @@ func ivory_hail(w: World, o: Vector2):
 		for b in 4:
 			var ang := w.rnd(0, 6.28)
 			w.proj.append({"kind": "shard", "x": x, "y": y, "vx": cos(ang) * 320.0, "vy": sin(ang) * 320.0, "t": 0.7,
-				"hit": {}, "dmg": 9.0, "r": 4.0, "col": Color("#dff6ff"), "pierce": true, "chill": 1.5})
+				"hit": {}, "dmg": 9.0, "r": 4.0, "col": ArtPalette.c("fx_ice"), "pierce": true, "chill": 1.5})
 	return _res(null, p, w.within(p, 80.0))
 
 
