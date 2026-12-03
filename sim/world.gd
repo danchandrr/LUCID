@@ -206,27 +206,54 @@ func reset() -> void:
 	baku.place_near(P)
 
 
-## Walk-up anchors for the central pavilion and dream portal.
-const SANCTUARY_SIZE := Vector2(640, 300)
-const BIG_BAKU := Vector2(320, 157)
-const PORTAL := Vector2(545, 174)
+## Ground anchors shared by collision, architecture and walk-up interactions.
+const SANCTUARY_SIZE := Vector2(1400, 800)
+const ISLAND := [Vector2(40,225), Vector2(180,65), Vector2(1060,40), Vector2(1340,150),
+	Vector2(1370,510), Vector2(1230,690), Vector2(840,775), Vector2(310,745), Vector2(45,620)]
+const BIG_BAKU := Vector2(680,320)
+const PORTAL := Vector2(947,150)
+const STATIONS := {
+	"baku": BIG_BAKU, "codex": Vector2(320,305), "workshop": Vector2(1040,400),
+	"alcove": Vector2(370,580), "shop": Vector2(1110,610), "portal": PORTAL,
+}
+const POND := Vector2(724,626)
+const POND_RADII := Vector2(160,78)
 var sanctuary_contact := ""
 
 
+static func stone(index: int) -> Vector2:
+	return POND + Vector2((index - 3) * 49, sin(index * 0.85) * 12)
+
+
+static func sanctuary_walkable(p: Vector2, radius: float) -> bool:
+	for i in ISLAND.size():
+		var a: Vector2 = ISLAND[i]
+		var edge: Vector2 = ISLAND[(i + 1) % ISLAND.size()] - a
+		if edge.normalized().cross(p - a) < radius:
+			return false
+	if ((p - POND) / (POND_RADII + Vector2.ONE * radius)).length_squared() < 1.0:
+		for i in 7:
+			if ((p - stone(i)) / Vector2(31,20)).length_squared() <= 1.0:
+				return true
+		return false
+	return true
+
+
 func enter_sanctuary() -> void:
+	var arrival_hp := maxi(1, P.hp)
 	resize(SANCTUARY_SIZE.x, SANCTUARY_SIZE.y + TUNING.floor_bar)
 	reset()
 	phase = "sanctuary"
+	P.hp = arrival_hp
 	P.x = BIG_BAKU.x
-	P.y = 245
+	P.y = BIG_BAKU.y + 125
 	sanctuary_contact = ""
 
 
 func nearby_sanctuary_marker() -> String:
-	if P.pos().distance_to(BIG_BAKU) <= 42:
-		return "baku"
-	if P.pos().distance_to(PORTAL) <= 32:
-		return "portal"
+	for id: String in STATIONS:
+		if P.pos().distance_to(STATIONS[id]) <= 33:
+			return id
 	return ""
 
 
@@ -846,7 +873,12 @@ func _move_player(dt: float, mv: Vector2) -> void:
 	var previous_pos := P.pos()
 	P.x = clamp_x(P.x + dx * sp * dt)
 	P.y = clamp_y(P.y + dy * sp * dt)
-	if arena != null:
+	if phase == "sanctuary":
+		if not sanctuary_walkable(Vector2(P.x, previous_pos.y), P.r):
+			P.x = previous_pos.x
+		if not sanctuary_walkable(P.pos(), P.r):
+			P.y = previous_pos.y
+	elif arena != null:
 		var pushed := arena.push_out(P.pos(), P.r) # props are solid
 		P.x = clamp_x(pushed.x)
 		P.y = clamp_y(pushed.y)

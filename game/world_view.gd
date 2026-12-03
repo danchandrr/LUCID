@@ -23,6 +23,7 @@ var env := EnvArt.new()
 var backdrop := Node2D.new()
 var courtyard := Node2D.new()
 var ground_view := ViewProjection.new()
+var cached_sanctuary := false
 var cached_arena: Arena
 var backdrop_camera := Vector2.INF
 var backdrop_size := Vector2.ZERO
@@ -45,7 +46,9 @@ func _ready() -> void:
 func _sync_environment() -> void:
 	if world == null:
 		return
-	var changed := world.arena != cached_arena
+	var sanctuary := world.phase == "sanctuary"
+	var changed := world.arena != cached_arena or sanctuary != cached_sanctuary
+	cached_sanctuary = sanctuary
 	if changed or ground_view.mode != view.mode or ground_view.zoom != view.zoom:
 		cached_arena = world.arena
 		wall_segments = EnvArt.wall_segments(cached_arena) if cached_arena != null else []
@@ -63,11 +66,16 @@ func _sync_environment() -> void:
 func _paint_backdrop() -> void:
 	var scr := screen_rect()
 	backdrop.draw_rect(scr.grow(40.0), ArtPalette.c("backdrop"))
-	if cached_arena != null:
+	if cached_sanctuary:
+		backdrop.draw_rect(scr.grow(40.0), ArtPalette.c("env_trim", 0.6))
+	elif cached_arena != null:
 		env.draw(backdrop, "backdrop", {"view": view, "rect": scr.grow(20.0), "alpha": 1.0})
 
 
 func _paint_courtyard() -> void:
+	if cached_sanctuary:
+		SanctuaryArt.ground(courtyard, ground_view)
+		return
 	if cached_arena == null:
 		return
 	var ctx := {"view": ground_view, "arena": cached_arena, "alpha": 1.0}
@@ -472,15 +480,25 @@ func _draw_exit(ex: Dictionary, t: float) -> void:
 
 ## The diamond-plus-label marker for an interactable (static, so other screens can reuse it).
 ## The label sits above the diamond unless label_at gives its baseline center.
-static func draw_exit_marker(ci: CanvasItem, c: Vector2, kind: String, label: String, z := 1.0, pulse := 1.0, label_at := Vector2.INF) -> void:
+static func draw_exit_marker(ci: CanvasItem, c: Vector2, kind: String, label: String, z := 1.0, pulse := 1.0, label_at := Vector2.INF, edge_role := "lucid") -> void:
 	var r := 11.0 * z
 	var dia := PackedVector2Array([c + Vector2(0, -r), c + Vector2(r, 0), c + Vector2(0, r), c + Vector2(-r, 0)])
 	ci.draw_colored_polygon(dia, ArtPalette.c("ui_panel"))
 	dia.append(dia[0])
-	ci.draw_polyline(dia, ArtPalette.c("lucid", 0.7 + 0.3 * pulse), 2.0 * z)
+	ci.draw_polyline(dia, ArtPalette.c(edge_role, 0.7 + 0.3 * pulse), 2.0 * z)
 	var ink := ArtPalette.c("fx_text")
 	var g := 4.5 * z
 	match kind:
+		"book":
+			ci.draw_rect(Rect2(c-Vector2(g,g*0.7),Vector2(2*g,g*1.4)),ink,false,1.4*z)
+			ci.draw_line(c-Vector2(0,g*0.8),c+Vector2(0,g),ink,1.4*z)
+		"bag":
+			ci.draw_rect(Rect2(c-Vector2(g,g*0.4),Vector2(g*2,g*1.4)),ink,false,1.4*z)
+			ci.draw_arc(c-Vector2(0,g*0.4),g*0.5,PI,TAU,10,ink,1.4*z)
+		"bed":
+			ci.draw_rect(Rect2(c-Vector2(g,g*0.4),Vector2(2*g,g*0.9)),ink)
+			for side in [-1,1]:
+				ci.draw_line(c+Vector2(side*g,-g*0.8),c+Vector2(side*g,g),ink,1.5*z)
 		"card":
 			ci.draw_rect(Rect2(c.x - g * 0.7, c.y - g, g * 1.4, g * 2.0), ink, false, 1.5 * z)
 		"portal":

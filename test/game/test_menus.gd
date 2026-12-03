@@ -356,7 +356,7 @@ func test_victory_return_reopens_and_portal_starts_fresh() -> void:
 	_title_button("Stand up").pressed.emit()
 	await wait_process_frames(3)
 	assert_false(main.overlay.is_open())
-	for frame in 120:
+	for frame in 220:
 		var toward := World.PORTAL - Vector2(main.world.P.x, main.world.P.y)
 		main.world.update(0.016, toward.normalized())
 		if main.world.nearby_sanctuary_marker() == "portal":
@@ -372,3 +372,35 @@ func test_victory_return_reopens_and_portal_starts_fresh() -> void:
 	assert_eq(main.world.loop.order("pocket"), World.START_POCKET)
 	assert_false(Settings.get_value("progress", "sanctuary", true))
 	assert_eq(int(main.run_book.total), 1)
+
+
+func test_sanctuary_stations_open_and_return_focus_to_the_court() -> void:
+	main._run_action("sanctuary")
+	for id: String in World.STATIONS:
+		var at: Vector2 = World.STATIONS[id]
+		main.world.P.x = at.x
+		main.world.P.y = at.y
+		main.world.P.hp = 1
+		await wait_process_frames(3)
+		assert_eq(main.menu_page, id)
+		assert_true(focused() is Button)
+		if id == "baku":
+			assert_eq(main.world.P.hp, World.TUNING.hearts)
+		if id in ["portal", "alcove"]:
+			await press_key(KEY_ESCAPE)
+		elif id in ["codex","shop"]:
+			await press_pad(JOY_BUTTON_A)
+		else:
+			await press_key(KEY_ENTER)
+		assert_false(main.overlay.is_open(), id + " releases the menu until re-entered")
+
+
+func test_sanctuary_rim_water_and_stepping_stones() -> void:
+	var r := 10.0
+	assert_false(World.sanctuary_walkable(Vector2(48,48),r))
+	assert_false(World.sanctuary_walkable(World.POND+Vector2(0,45),r))
+	for j in 6:
+		for k in 10:
+			assert_true(World.sanctuary_walkable(World.stone(j).lerp(World.stone(j+1), k/10.0),r))
+	for id: String in World.STATIONS:
+		assert_true(World.sanctuary_walkable(World.STATIONS[id],r))

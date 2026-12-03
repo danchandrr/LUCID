@@ -131,6 +131,8 @@ func _process(_delta: float) -> void:
 		if nearby != world.sanctuary_contact:
 			world.sanctuary_contact = nearby
 			menu_page = nearby
+			if nearby == "baku":
+				world.P.hp = World.TUNING.hearts
 	if world.phase != _last_phase:
 		if (world.phase == "over" or world.phase == "cleared") and _last_phase == "play":
 			last_run = world.run_summary()
@@ -257,7 +259,25 @@ func _blocks(k: String) -> Array:
 	if k == "baku":
 		return [
 			{"kind": "h2", "text": "Rest with Big Baku"},
+			{"kind": "p", "text": "All hearts restored."},
 			{"kind": "button", "text": "Stand up", "action": "resume"},
+		]
+	if k in ["codex", "workshop", "shop"]:
+		var descriptions := {
+			"codex": ["Codex", "Baku · In Japanese folklore, Baku devours nightmares. In the Pursuit, small Baku can eat a dream hazard."],
+			"workshop": ["Card Workshop", "The Weaver’s loom is waiting for its first card."],
+			"shop": ["Shop", "The shelves are being stocked. Dream Shards will be accepted here."],
+		}
+		return [
+			{"kind": "h2", "text": descriptions[k][0]},
+			{"kind": "p", "text": descriptions[k][1]},
+			{"kind": "button", "text": "Return to the court", "action": "resume"},
+		]
+	if k == "alcove":
+		return [
+			{"kind": "h2", "text": "Sleeping alcove"},
+			{"kind": "button", "text": "Start a new night", "action": "start"},
+			{"kind": "button", "text": "Stay here", "action": "resume"},
 		]
 	if k == "portal":
 		return [

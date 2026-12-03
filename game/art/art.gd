@@ -19,7 +19,7 @@ extends RefCounted
 ## Planned animation set per character (CLAUDE.md: idle, run, dash, hit, death, cast where needed).
 const ANIMS := {
 	"sleeper": ["idle", "run", "dash", "hit", "death", "cast"],
-	"baku": ["idle", "walk", "eat"],
+	"baku": ["idle", "walk", "eat", "rest"],
 	# the Phase 2 roster (approved looks, CLAUDE.md)
 	"mare": ["idle", "run", "tell", "charge", "hit", "death"],
 	"oneiroi": ["idle", "tell", "hit", "death"],
@@ -189,6 +189,9 @@ func _paint_sleeper(ci: CanvasItem, a0: Dictionary) -> void:
 ## Round compact quadruped: curled trunk, rounded ears, broad paws, cream and blue-grey quilt,
 ## lavender mane, crescent charm, amber throat glow.
 func _paint_baku(ci: CanvasItem, a: Dictionary) -> void:
+	if a.get("anim") == "rest":
+		_paint_resting_baku(ci,a)
+		return
 	var t: float = a.get("t", 0.0)
 	var walk: bool = a.get("anim", "idle") == "walk"
 	var ph := sin(t * 8.0) if walk else 0.0
@@ -220,6 +223,23 @@ func _paint_baku(ci: CanvasItem, a: Dictionary) -> void:
 		gr = 4.0 + sin(t * 14.0) * 0.8
 	_circ(ci, a, 14, 13.5, gr, "baku_glow", false, glow)
 	_line(ci, a, _ell(9, 12, 2.2, 2.2, 8, PI * 0.35, PI * 1.65), "baku_cream", 1.3)
+
+
+## Sanctuary pose: folded paws, lowered trunk and a blue-grey saddle that rises with each breath.
+func _paint_resting_baku(ci: CanvasItem, a: Dictionary) -> void:
+	var breath := sin(float(a.t)*1.6)*0.5
+	_poly(ci,a,_ell(-3,10+breath,19,10,24),"baku_cream")
+	_poly(ci,a,_ell(-7,12+breath,13,9,20),"baku_coat")
+	for k in 3:
+		var x := -16+k*7
+		_line(ci,a,[Vector2(x,15+breath),Vector2(x+3,11),Vector2(x,7)],"baku_glow",0.75)
+	_poly(ci,a,_ell(5,13+breath,6,7,14),"baku_mane")
+	_poly(ci,a,_ell(12,9,8.5,7,18),"baku_cream")
+	_poly(ci,a,_ell(7,15,3.5,4,12),"baku_coat")
+	_line(ci,a,[Vector2(13,10),Vector2(15,9),Vector2(17,10)],"shadow",0.9)
+	_line(ci,a,[Vector2(18,8),Vector2(22,5),Vector2(23,2),Vector2(19,1),Vector2(17,3)],"baku_cream",3)
+	_poly(ci,a,_ell(-9,2,6,2,12),"baku_cream")
+	_poly(ci,a,_ell(5,2,5,2,12),"baku_cream")
 
 
 # ---------------- the Phase 2 roster (approved looks) ----------------
