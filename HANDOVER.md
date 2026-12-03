@@ -1,13 +1,13 @@
 ## NOW
-Holder: codex
+Holder: none
 Since: 2026-12-03 12:57
 Task: Sanctuary lotus pond foliage.
 Done: Baked and placed the far-bank tree and two flowering bushes. Moved a foreground tree clear of the exit. All 226 tests passed and the web export succeeded.
-Next step: Obtain explicit approval to push main to https://github.com/danchandrr/LUCID and trigger Pages deployment. Then tag the pushed build and check physical iPhone Safari.
-Release: Local web build only. playtest-024 is still published. Local three-quarter screenshot in build/foliage/crossing-iso.png.
+Next step: Playtest the pond crossing on physical iPhone Safari.
+Release: Foliage build pushed to main for playtest-025. Local three-quarter screenshot in build/foliage/crossing-iso.png.
 Unverified: Physical iPhone performance.
 
-# Latest handover · local foliage build
+# Latest handover · playtest-025
 
 Quaternius’s CommonTree_1 stands on the far bank. Two instances of Bush_Common_Flowers frame the stone path. The Standard pack dedicates the models to CC0 1.0 and requires no attribution. Only the two baked sprite sheets and their Godot import settings ship. Verified the seven-stone crossing in each camera at 844 × 390 in desktop Godot.
 
