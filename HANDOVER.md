@@ -1,13 +1,13 @@
 ## NOW
-Holder: codex
+Holder: none
 Since: 2026-12-03 07:08
 Task: First playable Phase 3 Sanctuary round trip.
 Done: Normal defeat and victory results lead to a saved Sanctuary. Walk to Big Baku to rest or to Exit to begin a fresh Pursuit. Both practice modes retain direct retries.
-Next step: Publish the green build as playtest-020 and check it on iPhone.
-Pushed: no. Includes local gate approval 49914bd, verified before edits with all 214 inherited tests.
-Unverified: Physical iPhone Safari and Pages deployment.
+Next step: Daniel to play the round trip and check save/reopen in landscape Safari.
+Pushed: playtest-020 at 794c129 on main. All 215 GUT tests passed. GitHub Pages deployed successfully.
+Unverified: Physical iPhone Safari.
 
-# Latest handover · Sanctuary
+# Latest handover · playtest-020
 
 From a normal result, choose **Return to Sanctuary**. Walk to Big Baku under the joglo roof and choose **Stand up** after resting. Reopening the game here starts at the pavilion approach. Walk to **Exit** and choose **Enter the dream** for room 1 with fresh hearts, Loop and Pocket. The checkpoint saves the location only. Daniel retains ally dialogue.
 
