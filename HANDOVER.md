@@ -1,13 +1,13 @@
 ## NOW
-Holder: codex
+Holder: none
 Since: 2026-12-03 11:53
 Task: Seeded template rooms for Pursuit, retaining the fixed Phobetor fight.
 Done: Four authored templates, seeded variations, four-tile wave clearance and seed reporting. Fixed boss and practice courtyard retained.
-Next step: Publish the green build as playtest-021 and check Pages.
-Pushed: No. All 219 GUT tests passed locally.
+Next step: Daniel to play a Pursuit run on landscape Safari, check obstacle silhouettes during a dash, and report the room number and seed for any issue.
+Pushed: playtest-021 at 009abe8 on main. All 219 GUT tests passed locally. GitHub Pages deployed successfully.
 Unverified: Physical iPhone Safari.
 
-# Latest handover · seeded Pursuit
+# Latest handover · playtest-021
 
 Choose **Fall asleep** or enter from the Sanctuary. The first four fights draw each layout once in seed order. Room five starts a new draw. Low stonework marks the corridor, switchback landing, street junction and arcade hall. Enemies arrive at least four tiles from the Sleeper, including late arrivals and the Oneiroi flock. The original courtyard hosts Phobetor. Report the **Run seed** and room number from the result screen to reproduce the layout.
 
