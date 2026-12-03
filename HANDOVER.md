@@ -1,11 +1,11 @@
 ## NOW
-Holder: codex
+Holder: none
 Since: 2026-12-03 12:11
 Task: Author actual Pursuit floor outlines and matching collision.
 Done: Six seeded outlines, matching walls, flat stair treads, room names in the run log, and shape-weighted enemy picks after the two teaching waves. Room six uses the fixed Phobetor courtyard.
 Camera: Kept the existing bounded follow. An axis that fits stays centered; longer axes scroll at normal gameplay scale. Checked a 667 × 375 landscape viewport above the Loop strip in all three projections.
 Next step: Play a Pursuit on iPhone Safari. Check the inside corner of the bend and the ring's inner wall while dashing; include the run seed and room number in feedback.
-Pushed: Pending the final local test gate and release.
+Pushed: playtest-022 at 1f4abcd on main. All 219 local GUT tests passed, including 48 layouts per template and delayed wave spawns across 24 runs.
 Unverified: Physical iPhone Safari.
 
 # Latest handover · playtest-022
