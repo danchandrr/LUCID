@@ -71,3 +71,52 @@ Claude (in claude.ai) appends decisions here. **Claude Code: at the start of eac
   2. In CLAUDE.md, "Working with Daniel": change "Claude writes the code" to say that Claude Code or Codex writes the code, one at a time, per AGENT_PROTOCOL.md.
   3. Add the **NOW block** (template in AGENT_PROTOCOL.md) at the top of **HANDOVER.md**, above "Latest handover", filled in with the current state.
   4. Commit as `[<agent>] adopt AGENT_PROTOCOL for Claude Code + Codex handoffs`, run `.\godot.ps1 test`, then push.
+
+## Dec 3, 2026 · Sanctuary decisions for Daniel
+
+**Proposed by Codex. Awaiting Daniel’s approval.** The playtest-023 Workshop and Shop are walk-up previews. Choose one upgrade model and one stock model independently.
+
+### Card upgrades
+
+At the loom, select an owned card from the Loop or Pocket, preview the exact benefit, price and balance, then confirm. Save rank per profile and card ID. Every copy uses that rank, including a copy found later. Charge once per confirmed rank. Dreamforms, duds and practice use their existing values.
+
+| Choice | Maximum | Cost in Dream Shards | Change per card |
+| --- | --- | --- | --- |
+| U1 · Single stitch (recommended) | +1 | 8 | Apply one increment from the table below. One purchase gives a noticeable change and is easy to compare in playtests. |
+| U2 · Two stitches | +2 | 5 for +1, then 10 for +2 | Each rank gives half the listed increment, added to the base value. Rank +2 reaches the same ceiling as U1. |
+
+The proposed stat applies to the normal firing unless specified. Echo and Invert stay at rank 0 and are explicitly marked ineligible at the loom. Their fixed shaping rules are part of the approved Loop design.
+
+| Card | Full increment at maximum rank |
+| --- | --- |
+| Moth Swarm | +15% moth hit damage |
+| Rain | +0.6 s Wet |
+| Frost | +0.4 s chill |
+| Lamp | +0.5 s exposure |
+| Falling Piano | +15% impact damage |
+| Mirror Step | +20 ground units of reflection reach |
+| Echo | Ineligible. Repeat strength stays at 60%. |
+| Invert | Ineligible. The next eligible card already flips completely. |
+| Avalanche | +15% boulder damage |
+| First Light | +0.5 s exposure on a first-slot cast |
+| Updraft | +12 ground units of launch radius |
+| Freefall | +12 ground units of splash radius on a successful slam |
+| Milktooth | +15% tooth hazard damage |
+| Spit | +15% shard damage |
+| Wrongway | +15 ground units of inverted doorway selection radius |
+| Hallways | +15% damage per hop |
+| Heavyfoot | +18 ground units of slow radius |
+| Pursuit | +0.5 s shadow lifetime |
+| Footfall | +6 ground units of footprint radius |
+| Catchup | +15% cooldown recovery, retaining the existing slot multiplier |
+
+### Dream Shards and shop stock
+
+Proposed wallet for either stock model: begin with 8 Shards to try one purchase immediately. Bank 2 per completed normal Pursuit room plus 4 for defeating Phobetor, once per finished run. Losses keep earnings for cleared rooms. Practice and abandoned runs award zero. Save the payout with its run record so reopening a result cannot pay twice.
+
+| Choice | Card stock | Relic stock |
+| --- | --- | --- |
+| S1 · Fixed shelves (recommended) | Mirror Step or Milktooth, 6 Shards each. Both stay on display until bought. | Lotus Purse, 12 Shards. Grants 1 extra Shard per finished normal run that cleared at least one room. |
+| S2 · Night market | Two distinct unowned cards from Mirror Step, Milktooth, First Light and Footfall, 6 Shards each. Advance stock on completion of a normal run and preserve it on reload. | Lotus Purse at 12, or Weaver’s Bobbin at 14 (1 Shard off each future upgrade, minimum price 1). Alternate the displayed relic each finished run while both are unowned. |
+
+A card purchase permanently unlocks it for the starting deck. At the stall choose an unlocked card and one of the three starting Pocket slots to replace. The replaced card stays available to equip again. Relics are permanent, unique and take effect automatically. Both choices give Shards a use without adding enemy drops or changing room rewards.

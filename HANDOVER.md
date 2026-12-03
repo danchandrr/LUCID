@@ -1,13 +1,17 @@
 ## NOW
-Holder: codex
+Holder: none
 Since: 2026-12-03 12:34
 Task: Rebuild the Javanese Sanctuary in four ordered features.
 Done: Six walk-up stations, resting Baku and healing, a sleeping alcove that starts a new night, side pavilions, lotus crossing and a floating island with projected depth. Camera settings preserved.
-Next step: Record upgrade and shop options for Daniel. Implement upgrades, shop and Weaver in order after approval.
-Pushed: playtest-022 at 1f4abcd.
+Next step: Daniel chooses U1 or U2 and S1 or S2 in design/decisions-from-chat.md. Implement card upgrades, then shop and Dream Shards, then Weaver in separate commits.
+Pushed: playtest-023 at 319e55f. All 221 GUT tests passed. Checked the layout in all three camera modes.
 Unverified: Physical iPhone Safari and gamepad. Concept art remains untracked.
 
-# Latest handover · playtest-022
+# Latest handover · playtest-023
+
+Return to the Sanctuary from a normal result. Walk to Big Baku to heal, visit the left pavilion for the Codex, or cross the lotus pond on its stones. The right pavilion previews the Weaver’s Workshop and the stall previews the Shop. The sleeping alcove and rear portal both offer a fresh Pursuit. The checkpoint reopens at the pavilion approach.
+
+## Previous build · playtest-022
 
 Choose **Fall asleep**. The first five rooms draw five distinct plans from six: corridor, bent passage, stair landing, crossroads, courtyard circuit and rectangular hall. The seed varies the dimensions, orientation, furnishing and spawn sequence. After the two teaching waves, corridors favour Mare and bends favour Alp. Each finished run records the template name for every room reached.
 
