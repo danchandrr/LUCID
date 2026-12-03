@@ -26,6 +26,68 @@ var props: Array = []
 ## when the room is cleared. One door uses the middle at the first spot's depth; two doors use
 ## the first two spots.
 var exits: Array = []
+## Generated floors only. Maximal floor rectangles overlap at bends, so an
+## inset by the actor radius gives continuous clearance across tile seams.
+var floor_cells := {}
+var floor_rects: Array[Rect2] = []
+var outline: Array = []
+var central_block := false
+var treads := false
+var favoured_enemy := ""
+
+
+func build_walls(cells: Vector2i) -> void:
+	for cell: Vector2i in floor_cells:
+		for dir: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			if floor_cells.has(cell + dir):
+				continue
+			var normal := Vector2(dir)
+			var mid := (Vector2(cell) + Vector2.ONE * 0.5 + normal * 0.5) * tile
+			var half := normal.orthogonal() * tile * 0.5
+			outline.append({"a": mid - half, "b": mid + half, "n": normal})
+	# Intersect successive rows. Keep horizontal runs only when neither
+	# adjacent row can extend the entire run.
+	for top in cells.y:
+		var columns := PackedByteArray()
+		columns.resize(cells.x + 1)
+		columns.fill(1)
+		columns[cells.x] = 0
+		for bottom in range(top, cells.y):
+			var left := 0
+			for x in cells.x + 1:
+				if not floor_cells.has(Vector2i(x, bottom)):
+					columns[x] = 0
+				if columns[x] == 1:
+					continue
+				if left < x and not _row_covers(top - 1, left, x) and not _row_covers(bottom + 1, left, x):
+					floor_rects.append(Rect2(left * tile, top * tile, (x - left) * tile, (bottom - top + 1) * tile))
+				left = x + 1
+
+
+func _row_covers(y: int, left: int, right: int) -> bool:
+	for x in range(left, right):
+		if not floor_cells.has(Vector2i(x, y)):
+			return false
+	return true
+
+
+func constrain_to_floor(c: Vector2, radius: float) -> Vector2:
+	if floor_rects.is_empty():
+		return c
+	var nearest := c
+	var distance := INF
+	for rect in floor_rects:
+		var inset := rect.grow(-radius)
+		if inset.size.x < 0 or inset.size.y < 0:
+			continue
+		var point := c.clamp(inset.position, inset.end)
+		if point == c:
+			return c
+		var d := point.distance_squared_to(c)
+		if d < distance:
+			distance = d
+			nearest = point
+	return nearest
 
 
 static func from_dict(arena_id: String, d: Dictionary) -> Arena:
@@ -57,9 +119,20 @@ static func rect_of(p: Dictionary) -> Rect2:
 
 ## Push a circle (center c, radius r) out of every prop. Returns the corrected center.
 func push_out(c: Vector2, r: float) -> Vector2:
-	var out := c
+	var out := constrain_to_floor(c, r)
 	for p in props:
-		out = push_out_of(p, out, r)
+		var moved := push_out_of(p, out, r)
+		if constrain_to_floor(moved, r) != moved:
+			# Furniture against a wall can only eject onto a floor-facing side.
+			var rect := rect_of(p).grow(r)
+			var best := INF
+			for candidate: Vector2 in [Vector2(rect.position.x, out.y), Vector2(rect.end.x, out.y),
+					Vector2(out.x, rect.position.y), Vector2(out.x, rect.end.y)]:
+				var dist := candidate.distance_squared_to(out)
+				if dist < best and constrain_to_floor(candidate, r) == candidate:
+					best = dist
+					moved = candidate
+		out = moved
 	return out
 
 
@@ -97,6 +170,8 @@ static func push_out_of(p: Dictionary, c: Vector2, r: float) -> Vector2:
 
 ## Does a circle at c (radius r) touch any prop? (Enemy shots stop on light cover.)
 func blocks(c: Vector2, r: float) -> bool:
+	if constrain_to_floor(c, r) != c:
+		return true
 	for p in props:
 		if push_out_of(p, c, r) != c:
 			return true

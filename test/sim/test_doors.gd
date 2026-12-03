@@ -69,7 +69,7 @@ func test_only_a_card_door_when_nothing_else_helps() -> void:
 		w.loop.add_slot("lamp")
 	w.room_cleared()
 	assert_eq(kinds(w), ["card"])
-	assert_eq(w.exits[0].x, w.W / 2.0, "a single door sits mid-wall")
+	assert_eq(w.exits[0].x, (w.arena.exits[0].x + w.arena.exits[1].x) / 2.0, "a single door sits between the authored thresholds")
 
 
 func test_every_door_can_be_walked_into_straight_from_the_south() -> void:
@@ -77,7 +77,8 @@ func test_every_door_can_be_walked_into_straight_from_the_south() -> void:
 		var w := cleared()
 		w.exits = [{"kind": "card", "x": spot.x, "y": spot.y, "label": "Card"}]
 		w.P.x = spot.x
-		w.P.y = w.FL - 20.0
+		w.P.y = spot.y + w.arena.tile * 2
+		assert_false(w.arena.blocks(w.P.pos(), w.P.r), "clear southern approach")
 		step(w, w.FL / World.TUNING.move_speed + DT, Vector2.UP)
 		assert_eq(w.phase, "reward", "no prop blocks the lane to the door at %s" % spot)
 

@@ -100,3 +100,22 @@ func test_depth_sort_is_by_feet() -> void:
 	assert_lt(far, near)
 	# a tall thing behind a short thing still sorts behind it
 	assert_lt(v.ground(Vector2(300, 100)).y, v.ground(Vector2(310, 110)).y)
+
+
+func test_generated_corridor_ends_stay_visible_at_landscape_phone_size() -> void:
+	var db := RealmDb.get_default()
+	var a := db.build_template(db.realms.pursuit.templates[0], SeededRng.new(41))
+	for mode in ViewProjection.MODES:
+		var v := ViewProjection.new(mode)
+		v.screen_size = Vector2(667, 375 - World.TUNING.floor_bar)
+		var viewport := v.view_rect(a.size.x, a.size.y)
+		for cell: Vector2i in a.floor_cells:
+			var focus := (Vector2(cell) + Vector2.ONE * 0.5) * a.tile
+			v.update_camera(a.size.x, a.size.y, focus, 1.0, true)
+			assert_true(viewport.has_point(v.ground(focus)), mode)
+			var bounds := v.arena_bounds(a.size.x, a.size.y)
+			bounds.position += v.cam
+			for axis in 2:
+				if bounds.size[axis] > viewport.size[axis]:
+					assert_lte(bounds.position[axis], viewport.position[axis] + 0.001)
+					assert_gte(bounds.end[axis], viewport.end[axis] - 0.001)

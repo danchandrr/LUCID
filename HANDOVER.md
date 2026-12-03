@@ -1,13 +1,18 @@
 ## NOW
-Holder: none
-Since: 2026-12-03 11:53
-Task: Seeded template rooms for Pursuit, retaining the fixed Phobetor fight.
-Done: Four authored templates, seeded variations, four-tile wave clearance and seed reporting. Fixed boss and practice courtyard retained.
-Next step: Daniel to play a Pursuit run on landscape Safari, check obstacle silhouettes during a dash, and report the room number and seed for any issue.
-Pushed: playtest-021 at 009abe8 on main. All 219 GUT tests passed locally. GitHub Pages deployed successfully.
+Holder: codex
+Since: 2026-12-03 12:11
+Task: Author actual Pursuit floor outlines and matching collision.
+Done: Six seeded outlines, matching walls, flat stair treads, room names in the run log, and shape-weighted enemy picks after the two teaching waves. Room six uses the fixed Phobetor courtyard.
+Camera: Kept the existing bounded follow. An axis that fits stays centered; longer axes scroll at normal gameplay scale. Checked a 667 × 375 landscape viewport above the Loop strip in all three projections.
+Next step: Play a Pursuit on iPhone Safari. Check the inside corner of the bend and the ring's inner wall while dashing; include the run seed and room number in feedback.
+Pushed: Pending the final local test gate and release.
 Unverified: Physical iPhone Safari.
 
-# Latest handover · playtest-021
+# Latest handover · playtest-022
+
+Choose **Fall asleep**. The first five rooms draw five distinct plans from six: corridor, bent passage, stair landing, crossroads, courtyard circuit and rectangular hall. The seed varies the dimensions, orientation, furnishing and spawn sequence. After the two teaching waves, corridors favour Mare and bends favour Alp. Each finished run records the template name for every room reached.
+
+## Previous build · playtest-021
 
 Choose **Fall asleep** or enter from the Sanctuary. The first four fights draw each layout once in seed order. Room five starts a new draw. Low stonework marks the corridor, switchback landing, street junction and arcade hall. Enemies arrive at least four tiles from the Sleeper, including late arrivals and the Oneiroi flock. The original courtyard hosts Phobetor. Report the **Run seed** and room number from the result screen to reproduce the layout.
 

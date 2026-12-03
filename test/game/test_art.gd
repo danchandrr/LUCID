@@ -200,7 +200,7 @@ func test_pursuit_arena_draws_every_environment_painter() -> void:
 			drawn[kind] = int(drawn.get(kind, 0)) + 1)
 	add_child_autofree(renderer)
 	await wait_process_frames(2)
-	assert_has(drawn, "prop_plinth")
+	assert_has(drawn, "prop_" + str(renderer.world.arena.props[0].kind))
 	renderer.view.cam += Vector2(30, 10)
 	renderer.refresh()
 	await wait_process_frames(2)

@@ -5,20 +5,14 @@
     "pursuit": {
       "name": "The Pursuit",
       "boss": "phobetor",
-      "_template_units": "Tile coordinates. Blocks are solid rectangles [left, top, width, depth]. Furniture and entries are alternative cell indices. The middle cross connects the two arcade entrances.",
+      "_template_units": "Floor is a union of tile rectangles [left, top, width, depth]. Anchors are cell indices. Each plan can stretch its middle column by 0-2 tiles and middle row by 0-1 tile.",
       "templates": [
-        {"id":"corridor","name":"Receding corridor","size":[13,17],
-         "blocks":[[0,0,3,6],[10,0,3,6],[0,11,3,6],[10,11,3,6]],
-         "furniture":[[3,4],[9,12]],"entries":[5,6,7]},
-        {"id":"landing","name":"Switchback landing","size":[17,13],
-         "blocks":[[0,0,6,3],[0,3,4,1],[12,9,5,4]],
-         "furniture":[[13,3],[3,10]],"entries":[7,8,9]},
-        {"id":"junction","name":"Street junction","size":[17,15],
-         "blocks":[[0,0,6,5],[11,0,6,5],[0,10,6,5],[11,10,6,5]],
-         "furniture":[[5,5],[11,9]],"entries":[7,8,9]},
-        {"id":"hall","name":"Arcade hall","size":[23,11],
-         "blocks":[[5,2,2,2],[16,2,2,2],[5,7,2,2],[16,7,2,2]],
-         "furniture":[[2,2],[20,8]],"entries":[10,11,12]}
+        {"id":"corridor","name":"Receding corridor","floor":[[0,0,19,6]],"spawns":[[1,2],[17,2]],"entries":[[8,4],[10,4]],"exits":[[8,1],[10,1]],"furniture":[[0,5],[18,5]],"favour":"mare"},
+        {"id":"bend","name":"Crooked passage","floor":[[0,0,16,6],[10,0,6,14]],"spawns":[[1,2],[13,12]],"entries":[[12,10],[13,10]],"exits":[[4,1],[6,1]],"furniture":[[0,5],[15,13]],"favour":"alp"},
+        {"id":"landing","name":"Switchback landing","floor":[[0,0,10,6],[4,3,11,7],[9,7,11,6]],"spawns":[[1,2],[18,10]],"entries":[[12,8],[13,8]],"exits":[[4,1],[6,1]],"furniture":[[0,5],[19,12]],"treads":true},
+        {"id":"junction","name":"Repeating crossroads","floor":[[0,4,19,6],[6,0,7,14]],"spawns":[[1,6],[17,6]],"entries":[[8,12],[10,12]],"exits":[[8,1],[10,1]],"furniture":[[0,9],[18,9]]},
+        {"id":"loop","name":"Courtyard circuit","central_block":true,"floor":[[0,0,19,5],[0,5,5,4],[14,5,5,4],[0,9,19,5]],"spawns":[[2,6],[16,6]],"entries":[[8,11],[10,11]],"exits":[[8,1],[10,1]],"furniture":[[0,0],[18,13]]},
+        {"id":"hall","name":"Arcade hall","floor":[[0,0,16,11]],"spawns":[[1,5],[14,5]],"entries":[[7,9],[9,9]],"exits":[[7,1],[9,1]],"furniture":[[0,0],[15,10]]}
       ],
       "rooms": [
         {"kind": "combat", "tier": 1, "arena": "pursuit_square", "hazards": []},

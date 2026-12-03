@@ -62,36 +62,52 @@ func generate_room(realm_theme: String, run_seed: int, room_index: int) -> Arena
 		pool.remove_at(draw.int_n(pool.size()))
 	var template: Dictionary = draw.pick(pool)
 	var layout := SeededRng.new(("%s/%d/room/%d" % [realm_theme, run_seed, room_index]).hash())
-	return build_template(template, layout.pick([40, 44]), layout.int_n(2) == 1,
-		layout.int_n(template.furniture.size()), layout.pick(template.entries), layout.int_n(2))
+	return build_template(template, layout)
 
 
-## Reflect the authored plan and scale its tile pitch uniformly. All solid footprints
-## stay on tile boundaries, including the single furnishing selected for the room.
-func build_template(plan: Dictionary, pitch: int, mirror: bool, furnishing: int, entry: int, arcade: int) -> Arena:
-	var width := int(plan.size[0])
-	var depth := int(plan.size[1])
-	var center := width * 0.5
-	var furniture: Array = plan.furniture[furnishing]
-	var blocks: Array = plan.blocks.duplicate()
-	blocks.append([furniture[0], furniture[1], 1, 1])
-	var props := []
-	for i in blocks.size():
-		var b: Array = blocks[i]
-		var x := float(b[0]) + float(b[2]) / 2
-		var kind := "plinth"
-		if i == blocks.size() - 1:
-			kind = "bench" if furnishing == 0 else "flower_box"
-		props.append({"kind": kind, "x": (width - x if mirror else x) * pitch,
-			"y": (float(b[1]) + float(b[3]) / 2) * pitch, "w": b[2] * pitch, "d": b[3] * pitch})
-	var gap_y := (depth * 0.5 + (0.5 if arcade else -0.5)) * pitch
-	return Arena.from_dict(plan.id, {
-		"name": plan.name, "size": [width * pitch, depth * pitch], "tile": pitch,
-		"start": [(entry + 0.5) * pitch, (depth - 1.5) * pitch],
-		"edges": {"north": ["B01","B02","B04","B02","B01"], "west": ["B03"], "east": ["B03"], "south": ["edge"]},
-		"exits": [[(center - 1) * pitch, 1.5 * pitch], [(center + 1) * pitch, 1.5 * pitch]],
-		"spawns": [{"x": 1.5 * pitch, "y": gap_y, "via": "B03"}, {"x": (width - 1.5) * pitch, "y": gap_y, "via": "B03"}],
-		"props": props})
+## Repeat the middle row/column, then mirror the entire plan, anchors included.
+func build_template(plan: Dictionary, layout: SeededRng) -> Arena:
+	var base := Vector2i.ZERO
+	for rect in plan.floor:
+		base = base.max(Vector2i(rect[0] + rect[2], rect[1] + rect[3]))
+	var extra := Vector2i(layout.int_n(3), layout.int_n(2))
+	var size := base + extra
+	var mirror := layout.int_n(2) == 1
+	var pitch := 40
+	var boundary := func(x: int, y: int) -> Vector2i:
+		return Vector2i(x + (extra.x if x > base.x / 2 else 0),
+			y + (extra.y if y > base.y / 2 else 0))
+	var anchor := func(point: Array) -> Vector2:
+		var cell: Vector2i = boundary.call(point[0], point[1])
+		if mirror:
+			cell.x = size.x - 1 - cell.x
+		return (Vector2(cell) + Vector2.ONE * 0.5) * pitch
+	var a := Arena.new()
+	a.id = plan.id
+	a.name = plan.name
+	a.size = Vector2(size) * pitch
+	a.tile = pitch
+	a.favoured_enemy = plan.get("favour", "")
+	a.central_block = plan.get("central_block", false)
+	a.treads = plan.get("treads", false)
+	for rect in plan.floor:
+		var lo: Vector2i = boundary.call(rect[0], rect[1])
+		var hi: Vector2i = boundary.call(rect[0] + rect[2], rect[1] + rect[3])
+		for y in range(lo.y, hi.y):
+			for x in range(lo.x, hi.x):
+				a.floor_cells[Vector2i(size.x - 1 - x if mirror else x, y)] = true
+	a.build_walls(size)
+	a.start = anchor.call(layout.pick(plan.entries))
+	for spot in plan.exits:
+		a.exits.append(anchor.call(spot))
+	for spot in plan.spawns:
+		var pos: Vector2 = anchor.call(spot)
+		a.spawns.append({"x": pos.x, "y": pos.y, "via": "B03"})
+	var prop: Vector2 = anchor.call(layout.pick(plan.furniture))
+	var kind: String = layout.pick(["bench", "flower_box"])
+	a.props.append({"kind": kind, "x": prop.x, "y": prop.y, "w": pitch, "d": pitch,
+		"r": 0.0, "h": Arena.PROP_H[kind]})
+	return a
 
 
 func boss_rooms() -> Dictionary:

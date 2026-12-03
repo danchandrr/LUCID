@@ -18,7 +18,7 @@ extends RefCounted
 
 const TILES := ["A01", "A02", "A03", "A04"]
 const WALLS := ["B01", "B02", "B03", "B04"]
-const PROPS := ["bench", "lamppost", "flower_box", "notice_board", "plinth"]
+const PROPS := ["bench", "lamppost", "flower_box", "notice_board"]
 const WALL_H := 64.0
 const WALL_T := 16.0
 const RAIL_H := 9.0
@@ -50,7 +50,6 @@ func _init() -> void:
 	register("prop_lamppost", _paint_lamppost)
 	register("prop_flower_box", _paint_flower_box)
 	register("prop_notice_board", _paint_notice_board)
-	register("prop_plinth", _paint_plinth)
 
 
 func register(kind: String, painter: Callable) -> void:
@@ -200,6 +199,9 @@ static func _face_arch(ci: CanvasItem, ctx: Dictionary, a: Vector2, b: Vector2, 
 ## Floor tiles, drawn in ground space (the caller sets the ground transform).
 func _paint_floor(ci: CanvasItem, ctx: Dictionary) -> void:
 	var ar: Arena = ctx.arena
+	if not ar.floor_cells.is_empty():
+		_paint_mask(ci, ctx, ar)
+		return
 	var T := ar.tile
 	var W := ar.size.x
 	var D := ar.size.y
@@ -259,6 +261,32 @@ func _paint_floor(ci: CanvasItem, ctx: Dictionary) -> void:
 	ci.draw_rect(whole, _c(ctx, "env_floor_hi", 0.7), false, 2.0)
 
 
+## Ground-space walls follow every exposed tile edge, including interior courtyards.
+func _paint_mask(ci: CanvasItem, ctx: Dictionary, ar: Arena) -> void:
+	if ar.central_block:
+		# The ring surrounds a solid masonry block. Its cap occupies exactly the
+		# missing tiles, leaving the same inner rim the player collides with.
+		var cells := Vector2i(ar.size / ar.tile)
+		for y in cells.y:
+			for x in cells.x:
+				if not ar.floor_cells.has(Vector2i(x, y)):
+					var cap := Rect2(Vector2(x, y) * ar.tile, Vector2.ONE * ar.tile)
+					ci.draw_rect(cap, _c(ctx, "env_wall_dark"))
+					ci.draw_rect(cap.grow(-2), _c(ctx, "env_trim", 0.4), false, 2.0)
+	for cell: Vector2i in ar.floor_cells:
+		var rect := Rect2(Vector2(cell) * ar.tile, Vector2.ONE * ar.tile)
+		ci.draw_rect(rect, _c(ctx, "env_floor"))
+		ci.draw_rect(rect, _c(ctx, "env_grout", 0.5), false, 1.0)
+		if ar.treads:
+			for fraction in [0.33, 0.67]:
+				var start := rect.position + Vector2(0, fraction * ar.tile)
+				ci.draw_line(start, start + Vector2.RIGHT * ar.tile, _c(ctx, "env_inlay", 0.45), 2.0)
+	for edge in ar.outline:
+		ci.draw_line(edge.a, edge.b, _c(ctx, "env_cliff"), 6.0)
+		var inset: Vector2 = edge.n * 2.0
+		ci.draw_line(edge.a - inset, edge.b - inset, _c(ctx, "env_wall_top"), 2.0)
+
+
 ## Soft light under a lamppost (ground space). Barely there: lamps are decoration.
 func _paint_lamp_pool(ci: CanvasItem, ctx: Dictionary) -> void:
 	var p: Dictionary = ctx.prop
@@ -269,6 +297,15 @@ func _paint_lamp_pool(ci: CanvasItem, ctx: Dictionary) -> void:
 func _paint_island(ci: CanvasItem, ctx: Dictionary) -> void:
 	var v: ViewProjection = ctx.view
 	var ar: Arena = ctx.arena
+	if not ar.floor_cells.is_empty():
+		if v.mode != "top":
+			var drop := Vector2.DOWN * DROP * v.hs
+			for edge in ar.outline:
+				if is_near(v, edge.n):
+					var a := v.ground(edge.a)
+					var b := v.ground(edge.b)
+					ci.draw_colored_polygon(PackedVector2Array([a, b, b + drop, a + drop]), _c(ctx, "env_cliff"))
+		return
 	var W := ar.size.x
 	var D := ar.size.y
 	var g := WALL_T
@@ -427,19 +464,6 @@ func _paint_rail(ci: CanvasItem, ctx: Dictionary) -> void:
 	for k in posts + 1:
 		var q := a.lerp(b, float(k) / posts) + n * 3.0
 		box(ci, ctx, [q + Vector2(-3, -3), q + Vector2(3, -3), q + Vector2(3, 3), q + Vector2(-3, 3)], 0.0, RAIL_H + 4.0, "env_wall_top", "env_wall", "env_trim")
-
-
-## Low masonry with a projecting cap. The rim traces the collision outline in every view.
-func _paint_plinth(ci: CanvasItem, ctx: Dictionary) -> void:
-	var p: Dictionary = ctx.prop
-	var foot := footprint(p)
-	box(ci, ctx, foot, 0, p.h - 3, "env_wall_top", "env_wall_dark", "env_trim")
-	box(ci, ctx, foot, p.h - 3, p.h, "env_wall_top", "env_metal", "env_metal")
-	var rim := PackedVector2Array()
-	for point in foot:
-		rim.append(ctx.view.point(point, p.h))
-	rim.append(rim[0])
-	ci.draw_polyline(rim, _c(ctx, "env_paper", 0.52), 1.5)
 
 
 ## Bench: a wooden seat on an iron frame, backrest on the far long side.

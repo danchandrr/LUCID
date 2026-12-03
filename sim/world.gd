@@ -306,7 +306,7 @@ func start_room() -> void:
 	baku.hungry = practice_enemy != "makura_gaeshi" # let the first practice pillow demonstrate the flip
 	baku.eat_t = 0.0
 	baku.place_near(P)
-	stats.append({"room": room, "realm": spec.realm, "kind": spec.kind, "time": 0.0, "hits": 0, "died": false})
+	stats.append({"room": room, "realm": spec.realm, "template": arena.name, "kind": spec.kind, "time": 0.0, "hits": 0, "died": false})
 	if practice_enemy != "":
 		spawn(practice_enemy, P.pos() + Vector2(-145, -45))
 		if practice_enemy == "oneiroi":
@@ -610,7 +610,8 @@ func start_wave() -> void:
 	spawn_q = []
 	for k in cnt:
 		var t := "mare"
-		var r := rng.next()
+		var roster_rng := _room_spawns if _room_spawns != null else rng
+		var r := roster_rng.next()
 		if n == 1:
 			# Wave 1 teaches the two ground tells: the Mare's lane and the Alp's cone.
 			t = "alp" if k == 3 or k == 5 else "mare"
@@ -623,6 +624,8 @@ func start_wave() -> void:
 			elif r < 0.66: t = "alp"
 			elif r < 0.82: t = "old_hag"
 			else: t = "makura_gaeshi"
+			if arena != null and not arena.favoured_enemy.is_empty() and roster_rng.next() < 0.2:
+				t = arena.favoured_enemy
 		spawn_q.append({"t": k * 0.45, "type": t})
 	between = -1.0
 
@@ -762,7 +765,7 @@ func open_exits() -> void:
 	var spots: Array = arena.exits if arena != null and arena.exits.size() >= 2 else [Vector2(W * 0.3, 72.0), Vector2(W * 0.7, 72.0)]
 	exits = []
 	for i in kinds.size():
-		var at: Vector2 = spots[i] if kinds.size() > 1 else Vector2(W / 2.0, spots[0].y)
+		var at: Vector2 = spots[i] if kinds.size() > 1 else spots[0].lerp(spots[1], 0.5)
 		exits.append({"kind": kinds[i], "x": at.x, "y": at.y, "label": EXIT_LABELS[kinds[i]]})
 	pop(W / 2.0, FL * 0.3, "Choose a door", ArtPalette.c("fx_text"), true)
 
@@ -819,7 +822,7 @@ func run_summary() -> Dictionary:
 		"time": snappedf(run_time, 0.1),
 		"death_room": death_room,
 		"death_kind": room_spec().get("kind", "") if death_room > 0 else "",
-		"rooms": stats.map(func(s): return {"room": s.room, "kind": s.kind, "time": snappedf(s.time, 0.1), "hits": s.hits, "died": s.died}),
+		"rooms": stats.map(func(s): return {"room": s.room, "kind": s.kind, "template": s.template, "time": snappedf(s.time, 0.1), "hits": s.hits, "died": s.died}),
 	}
 
 
@@ -1117,6 +1120,11 @@ func _update_enemies(dt: float) -> void:
 				e.x = pushed.x; e.y = pushed.y
 				if e.type == "mare" and e.st == "act":
 					e.st = "rest"; e.wt = FOE.mare_rest # a charge stops on cover
+		elif arena != null and e.type == "oneiroi" and not arena.floor_cells.is_empty():
+			# A flier clears furniture, but still belongs inside the room outline.
+			var feet := arena.constrain_to_floor(e.pos(), e.r)
+			e.x = feet.x
+			e.y = feet.y
 		var dp := dist(e, P)
 		var biting := not (e.type in NO_CONTACT) and not (e.type == "alp" and e.st == "rest")
 		if e.boss:

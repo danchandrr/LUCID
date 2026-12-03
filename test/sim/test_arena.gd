@@ -24,7 +24,10 @@ func check_floor(a: Arena, tile_aligned := true) -> String:
 	for y in cells.y:
 		for x in cells.x:
 			var cell := Vector2i(x, y)
-			if not a.blocks((Vector2(cell) + Vector2.ONE * 0.5) * a.tile, radius):
+			var pos := (Vector2(cell) + Vector2.ONE * 0.5) * a.tile
+			if tile_aligned and (a.constrain_to_floor(pos, radius) == pos) != a.floor_cells.has(cell):
+				return "collision disagrees with the painted floor at %s" % cell
+			if not a.blocks(pos, radius):
 				open[cell] = true
 	var entry := Vector2i(a.start / a.tile)
 	if not open.has(entry) or a.blocks(a.start, radius):
@@ -64,22 +67,62 @@ func check_floor(a: Arena, tile_aligned := true) -> String:
 	if seen.size() != open.size():
 		return "disconnected floor"
 	var exits := a.exits.duplicate()
-	exits.append(Vector2(a.size.x / 2, a.exits[0].y))
+	exits.append(a.exits[0].lerp(a.exits[1], 0.5))
 	for spot: Vector2 in exits:
 		if not seen.has(Vector2i(spot / a.tile)) or a.blocks(spot, radius):
 			return "unreachable door"
 	return ""
 
 
-func test_every_authored_layout_variant_is_connected_and_leaves_two_tile_lanes() -> void:
+## Every walkable tile belongs to a square broad enough for one whole dash
+## plus both ends of the Sleeper's footprint. This also checks blind pockets.
+func check_dash_clearance(a: Arena) -> String:
+	var side := ceili((World.TUNING.dash_speed * World.TUNING.dash_time + 2 * SimPlayer.new().r) / a.tile)
+	var covered := {}
+	var clear := a.floor_cells.duplicate()
+	for prop in a.props:
+		clear.erase(Vector2i(Vector2(prop.x, prop.y) / a.tile))
+	for origin: Vector2i in clear:
+		var fits := true
+		for y in side:
+			for x in side:
+				if not clear.has(origin + Vector2i(x, y)):
+					fits = false
+					break
+			if not fits:
+				break
+		if fits:
+			for y in side:
+				for x in side:
+					covered[origin + Vector2i(x, y)] = true
+	if covered.size() != clear.size():
+		return "sub-dash pocket"
+	return ""
+
+
+func test_each_shape_across_seeds() -> void:
 	var db := RealmDb.get_default()
 	for plan in db.realms.pursuit.templates:
-		for pitch in [40, 44]:
-			for mirror in [false, true]:
-				for furniture in plan.furniture.size():
-					for entry in plan.entries:
-						var a := db.build_template(plan, pitch, mirror, furniture, entry, 0)
-						assert_eq(check_floor(a), "", "%s %d mirror=%s furniture=%d entry=%d" % [a.id, pitch, mirror, furniture, entry])
+		var sizes := {}
+		for layout_seed in 48:
+			var a := db.build_template(plan, SeededRng.new(layout_seed))
+			var label := "%s seed %d" % [a.id, layout_seed]
+			sizes[a.size] = true
+			assert_eq(check_floor(a), "", label)
+			assert_eq(check_dash_clearance(a), "", label)
+			var spread := Vector2.ONE.length() * World.FLOCK_SPREAD
+			var gaps: Array[Vector2] = []
+			for gap in a.spawns:
+				var pos := Vector2(gap.x, gap.y)
+				gaps.append(pos)
+				assert_false(a.blocks(pos, spread + World.TYPES.oneiroi.r), label)
+			# For any player position at least one mouth clears four tiles,
+			# even after accounting for the furthest diagonal flock member.
+			assert_gt(gaps[0].distance_to(gaps[1]), 2 * (World.MIN_SPAWN_TILES * a.tile + spread), label)
+			for edge in a.outline:
+				var mid: Vector2 = (edge.a + edge.b) * 0.5
+				assert_ne(a.constrain_to_floor(mid + edge.n, 1), mid + edge.n, label)
+		assert_gt(sizes.size(), 1, plan.id)
 
 
 func test_seed_replays_rooms_independently_of_combat_draws_and_preserves_boss() -> void:
@@ -88,16 +131,16 @@ func test_seed_replays_rooms_independently_of_combat_draws_and_preserves_boss() 
 		var b := World.new(run_seed)
 		a.start()
 		b.start()
-		var first_four := {}
+		var first_five := {}
 		for i in 5:
-			if i < 4:
-				first_four[a.arena.id] = true
+			first_five[a.arena.id] = true
 			assert_eq([a.arena.id, a.arena.size, a.arena.start, a.arena.exits, a.arena.spawns, a.arena.props],
 				[b.arena.id, b.arena.size, b.arena.start, b.arena.exits, b.arena.spawns, b.arena.props])
+			assert_eq(a.run_summary().rooms.back().template, a.arena.name)
 			a.spawn_entry("oneiroi")
 			a.start_room()
 			b.start_room()
-		assert_eq(first_four.size(), 4)
+		assert_eq(first_five.size(), 5)
 		assert_same(a.arena, a.realms.arena("pursuit_square"))
 		assert_eq(check_floor(a.arena, false), "")
 		assert_eq(Art.HEIGHT.phobetor, 2.0 * Art.HEIGHT.sleeper)
@@ -113,32 +156,20 @@ func test_seed_replays_rooms_independently_of_combat_draws_and_preserves_boss() 
 
 
 func test_delayed_wave_spawns_clear_the_current_player_including_flock_members() -> void:
-	var w := World.new(51)
-	w.start()
-	for i in 5:
-		for gap in w.arena.spawns:
-			w.P.x = gap.x
-			w.P.y = gap.y
-			for foe in World.DODGE_ENEMIES:
-				w.enemies.clear()
-				w.spawn_entry(foe)
-				for e in w.enemies:
-					assert_gte(e.pos().distance_to(w.P.pos()), World.MIN_SPAWN_TILES * w.arena.tile)
-					assert_false(w.arena.blocks(e.pos(), e.r))
-		w.start_room()
-
-
-func test_both_arcade_variants_always_have_a_safe_mouth_even_for_a_full_flock() -> void:
-	var db := RealmDb.get_default()
-	var spread := Vector2.ONE.length() * World.FLOCK_SPREAD
-	for plan in db.realms.pursuit.templates:
-		for pitch in [40, 44]:
-			for mirror in [false, true]:
-				for furniture in plan.furniture.size():
-					for arcade in [0, 1]:
-						var a := db.build_template(plan, pitch, mirror, furniture, plan.entries[0], arcade)
-						var left := Vector2(a.spawns[0].x, a.spawns[0].y)
-						var right := Vector2(a.spawns[1].x, a.spawns[1].y)
-						assert_gt(left.distance_to(right), 2 * (World.MIN_SPAWN_TILES * pitch + spread))
-						for gap in [left, right]:
-							assert_false(a.blocks(gap, spread + World.TYPES.oneiroi.r))
+	var seen := {}
+	for run_seed in 24:
+		var w := World.new(run_seed)
+		w.start()
+		for i in 5:
+			seen[w.arena.id] = true
+			for gap in w.arena.spawns:
+				w.P.x = gap.x
+				w.P.y = gap.y
+				for foe in World.DODGE_ENEMIES:
+					w.enemies.clear()
+					w.spawn_entry(foe)
+					for e in w.enemies:
+						assert_gte(e.pos().distance_to(w.P.pos()), World.MIN_SPAWN_TILES * w.arena.tile)
+						assert_false(w.arena.blocks(e.pos(), e.r))
+			w.start_room()
+	assert_eq(seen.size(), RealmDb.get_default().realms.pursuit.templates.size())
