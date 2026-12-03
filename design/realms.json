@@ -5,6 +5,21 @@
     "pursuit": {
       "name": "The Pursuit",
       "boss": "phobetor",
+      "_template_units": "Tile coordinates. Blocks are solid rectangles [left, top, width, depth]. Furniture and entries are alternative cell indices. The middle cross connects the two arcade entrances.",
+      "templates": [
+        {"id":"corridor","name":"Receding corridor","size":[13,17],
+         "blocks":[[0,0,3,6],[10,0,3,6],[0,11,3,6],[10,11,3,6]],
+         "furniture":[[3,4],[9,12]],"entries":[5,6,7]},
+        {"id":"landing","name":"Switchback landing","size":[17,13],
+         "blocks":[[0,0,6,3],[0,3,4,1],[12,9,5,4]],
+         "furniture":[[13,3],[3,10]],"entries":[7,8,9]},
+        {"id":"junction","name":"Street junction","size":[17,15],
+         "blocks":[[0,0,6,5],[11,0,6,5],[0,10,6,5],[11,10,6,5]],
+         "furniture":[[5,5],[11,9]],"entries":[7,8,9]},
+        {"id":"hall","name":"Arcade hall","size":[23,11],
+         "blocks":[[5,2,2,2],[16,2,2,2],[5,7,2,2],[16,7,2,2]],
+         "furniture":[[2,2],[20,8]],"entries":[10,11,12]}
+      ],
       "rooms": [
         {"kind": "combat", "tier": 1, "arena": "pursuit_square", "hazards": []},
         {"kind": "combat", "tier": 2, "arena": "pursuit_square", "hazards": ["falling_memory"]},

@@ -87,6 +87,7 @@ func game_over_with(confirm: Callable) -> void:
 	main.world.game_over()
 	await wait_process_frames(4)
 	assert_true(main.overlay.is_open(), "game over screen is showing")
+	assert_true(main._end_blocks("").any(func(block): return block.text == "Run seed %d" % main.world.rng.seed_value))
 	assert_true(focused() is Button, "Sanctuary return has focus")
 	await confirm.call()
 	await wait_seconds(0.25)

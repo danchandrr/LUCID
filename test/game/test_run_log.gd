@@ -24,6 +24,7 @@ func test_record_reloads_room_stats_and_retains_lifetime_totals() -> void:
 	RunLog.record(death)
 	assert_false(death.has("date"))
 	var saved := RunLog.load_log()
+	assert_eq(int(saved.runs[0].seed), 1)
 	assert_true(saved.runs[0].rooms[0].died)
 	assert_eq(int(saved.runs[0].rooms[0].hits), 1)
 	var clear := {"result": "cleared", "death_room": 0}

@@ -74,6 +74,10 @@ var run_time := 0.0
 ## The room the Sleeper fell in (0 = still going, or cleared).
 var death_room := 0
 var rng: SeededRng
+var _requested_seed: int
+var _room_spawns: SeededRng
+const MIN_SPAWN_TILES := 4
+const FLOCK_SPREAD := 18.0
 var fx: Effects
 
 var loop: LoopEngine
@@ -145,6 +149,7 @@ var baku: SmallBaku
 func _init(seed_in: int = -1, card_db: CardDb = null) -> void:
 	db = card_db if card_db != null else CardDb.get_default()
 	realms = RealmDb.get_default()
+	_requested_seed = seed_in
 	rng = SeededRng.new(seed_in)
 	fx = Effects.new()
 	reset()
@@ -156,6 +161,7 @@ func form_count() -> int:
 
 ## An open arena the size of a w x h screen (minus the Loop strip), with no walls or props.
 func resize(w: float, h: float) -> void:
+	_room_spawns = null
 	arena = null
 	W = w
 	H = h
@@ -167,6 +173,7 @@ func resize(w: float, h: float) -> void:
 
 ## Use a room's arena: its size becomes the playfield.
 func use_arena(a: Arena) -> void:
+	_room_spawns = null
 	arena = a
 	W = a.size.x
 	FL = a.size.y
@@ -174,6 +181,7 @@ func use_arena(a: Arena) -> void:
 
 
 func reset() -> void:
+	_room_spawns = null
 	practice_enemy = ""
 	practice_boss = ""
 	P = SimPlayer.new()
@@ -225,6 +233,7 @@ func nearby_sanctuary_marker() -> String:
 ## Start a fresh run: the realm's rooms in order (design/realms.json).
 func start() -> void:
 	reset()
+	rng = SeededRng.new(_requested_seed)
 	rooms = realms.run_rooms()
 	phase = "play"
 	start_room()
@@ -279,7 +288,11 @@ func start_room() -> void:
 	if spec.is_empty():
 		start_wave() # outside a run (tests, tools): one more open-ended wave
 		return
-	use_arena(realms.arena(spec.arena))
+	if spec.kind == "combat" and realms.realms[spec.realm].has("templates"):
+		use_arena(realms.generate_room(spec.realm, rng.seed_value, room - 1))
+		_room_spawns = SeededRng.new(("%s/%d/spawns/%d" % [spec.realm, rng.seed_value, room]).hash())
+	else:
+		use_arena(realms.arena(spec.arena))
 	P.x = arena.start.x
 	P.y = arena.start.y
 	trail = []; last_trail = []
@@ -619,16 +632,36 @@ func spawn_entry(type: String) -> void:
 	var lead := spawn(type)
 	if type == "oneiroi":
 		for k in FOE.oneiroi_group - 1:
-			spawn(type, Vector2(lead.x + rnd(-18, 18), lead.y + rnd(-18, 18)))
+			var placement := _room_spawns if _room_spawns != null else rng
+			spawn(type, lead.pos() + Vector2(placement.range_f(-FLOCK_SPREAD, FLOCK_SPREAD),
+				placement.range_f(-FLOCK_SPREAD, FLOCK_SPREAD)))
 
 
 func spawn(type: String, at_pos = null) -> SimEnemy:
 	var T: Dictionary = TYPES[type]
 	var x: float
 	var y: float
-	if arena != null and not arena.spawns.is_empty():
+	if at_pos != null:
+		x = at_pos.x
+		y = at_pos.y
+	elif _room_spawns != null:
+		# Opposite arcade mouths are more than two exclusion radii apart.
+		# Reserve room for even the furthest diagonal member of a flock.
+		var clearance := arena.tile * MIN_SPAWN_TILES
+		if type == "oneiroi":
+			clearance += Vector2.ONE.length() * FLOCK_SPREAD
+		var eligible := arena.spawns.filter(func(s): return P.pos().distance_to(Vector2(s.x, s.y)) >= clearance)
+		var gap: Dictionary = _room_spawns.pick(eligible)
+		x = gap.x
+		y = gap.y
+	elif arena != null and not arena.spawns.is_empty():
 		# walls: enemies walk in through the doors, gate and arches
 		var gaps := arena.spawns_via("B04") if type == "phobetor" else arena.spawns
+		if type == "phobetor":
+			var safe_gap := func(s): return P.pos().distance_to(Vector2(s.x, s.y)) >= arena.tile * MIN_SPAWN_TILES + 14.0
+			gaps = gaps.filter(safe_gap)
+			if gaps.is_empty():
+				gaps = arena.spawns.filter(safe_gap)
 		var s: Dictionary = gaps[rng.int_n(gaps.size())]
 		var along := rnd(-14, 14)
 		x = s.x + (along if s.y < 0.0 or s.y > FL else 0.0)
@@ -643,9 +676,6 @@ func spawn(type: String, at_pos = null) -> SimEnemy:
 			x = rnd(0, W); y = FL + 10.0
 		else:
 			x = -14.0; y = rnd(0, FL)
-	if at_pos != null:
-		x = at_pos.x
-		y = at_pos.y
 	var hp: float = T.hp if type == "knot" else roundf(T.hp * (1.0 + 0.12 * (maxi(1, wave) - 1)))
 	var e := SimEnemy.new()
 	e.type = type; e.x = x; e.y = y; e.r = T.r; e.sp = T.sp; e.col = ArtPalette.c(T.role)
@@ -783,6 +813,7 @@ func run_summary() -> Dictionary:
 	var spec := room_spec()
 	return {
 		"result": "cleared" if phase == "cleared" else ("died" if phase == "over" else "quit"),
+		"seed": rng.seed_value,
 		"realm": spec.get("realm", ""),
 		"rooms_reached": room,
 		"time": snappedf(run_time, 0.1),

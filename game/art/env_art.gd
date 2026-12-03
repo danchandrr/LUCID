@@ -18,7 +18,7 @@ extends RefCounted
 
 const TILES := ["A01", "A02", "A03", "A04"]
 const WALLS := ["B01", "B02", "B03", "B04"]
-const PROPS := ["bench", "lamppost", "flower_box", "notice_board"]
+const PROPS := ["bench", "lamppost", "flower_box", "notice_board", "plinth"]
 const WALL_H := 64.0
 const WALL_T := 16.0
 const RAIL_H := 9.0
@@ -50,6 +50,7 @@ func _init() -> void:
 	register("prop_lamppost", _paint_lamppost)
 	register("prop_flower_box", _paint_flower_box)
 	register("prop_notice_board", _paint_notice_board)
+	register("prop_plinth", _paint_plinth)
 
 
 func register(kind: String, painter: Callable) -> void:
@@ -426,6 +427,19 @@ func _paint_rail(ci: CanvasItem, ctx: Dictionary) -> void:
 	for k in posts + 1:
 		var q := a.lerp(b, float(k) / posts) + n * 3.0
 		box(ci, ctx, [q + Vector2(-3, -3), q + Vector2(3, -3), q + Vector2(3, 3), q + Vector2(-3, 3)], 0.0, RAIL_H + 4.0, "env_wall_top", "env_wall", "env_trim")
+
+
+## Low masonry with a projecting cap. The rim traces the collision outline in every view.
+func _paint_plinth(ci: CanvasItem, ctx: Dictionary) -> void:
+	var p: Dictionary = ctx.prop
+	var foot := footprint(p)
+	box(ci, ctx, foot, 0, p.h - 3, "env_wall_top", "env_wall_dark", "env_trim")
+	box(ci, ctx, foot, p.h - 3, p.h, "env_wall_top", "env_metal", "env_metal")
+	var rim := PackedVector2Array()
+	for point in foot:
+		rim.append(ctx.view.point(point, p.h))
+	rim.append(rim[0])
+	ci.draw_polyline(rim, _c(ctx, "env_paper", 0.52), 1.5)
 
 
 ## Bench: a wooden seat on an iron frame, backrest on the far long side.

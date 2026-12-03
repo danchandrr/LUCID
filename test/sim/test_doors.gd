@@ -73,12 +73,12 @@ func test_only_a_card_door_when_nothing_else_helps() -> void:
 
 
 func test_every_door_can_be_walked_into_straight_from_the_south() -> void:
-	for spot: Vector2 in World.new(1).realms.arena("pursuit_square").exits:
+	for spot: Vector2 in cleared().arena.exits:
 		var w := cleared()
 		w.exits = [{"kind": "card", "x": spot.x, "y": spot.y, "label": "Card"}]
 		w.P.x = spot.x
 		w.P.y = w.FL - 20.0
-		step(w, 3.0, Vector2.UP)
+		step(w, w.FL / World.TUNING.move_speed + DT, Vector2.UP)
 		assert_eq(w.phase, "reward", "no prop blocks the lane to the door at %s" % spot)
 
 

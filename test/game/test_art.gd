@@ -200,8 +200,7 @@ func test_pursuit_arena_draws_every_environment_painter() -> void:
 			drawn[kind] = int(drawn.get(kind, 0)) + 1)
 	add_child_autofree(renderer)
 	await wait_process_frames(2)
-	for kind in renderer.env.painters:
-		assert_has(drawn, kind)
+	assert_has(drawn, "prop_plinth")
 	renderer.view.cam += Vector2(30, 10)
 	renderer.refresh()
 	await wait_process_frames(2)
@@ -211,6 +210,11 @@ func test_pursuit_arena_draws_every_environment_painter() -> void:
 	renderer.refresh()
 	await wait_process_frames(2)
 	assert_eq(drawn.get("floor"), 2, "switching projection repaints the floor")
+	renderer.world.start_boss_practice("phobetor")
+	renderer.refresh()
+	await wait_process_frames(2)
+	for kind in renderer.env.painters:
+		assert_has(drawn, kind)
 
 
 func test_no_decorative_red_on_the_roster() -> void:

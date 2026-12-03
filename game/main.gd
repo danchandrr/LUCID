@@ -376,6 +376,7 @@ func _end_blocks(gray: String) -> Array:
 		var b := w.boss()
 		if b != null:
 			out.append({"kind": "p", "size": 14, "text": "Phobetor had %d%% left%s." % [roundi(100.0 * b.hp / b.max_hp), " (second phase)" if b.phase2 else ""]})
+	out.append({"kind": "p", "size": 14, "text": "Run seed %d" % s.seed})
 	if not s.rooms.is_empty():
 		out.append({"kind": "p", "size": 13, "text": "This run: " + RunLog.rooms_line(s)})
 	if int(run_book.get("total", 0)) > 0:
