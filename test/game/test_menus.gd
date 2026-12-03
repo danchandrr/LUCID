@@ -430,6 +430,7 @@ func test_workshop_previews_and_confirms_a_card_upgrade() -> void:
 	assert_eq(int(main.run_book.shards), 8)
 	await press_key(KEY_ENTER)
 	assert_eq(main.menu_page, "workshop")
+	assert_true(main._blocks("workshop").any(func(row): return row.text.contains("That stitch will hold")))
 	assert_eq(int(RunLog.load_log().shards), 0)
 	main._run_action("start")
 	await wait_seconds(0.25)

@@ -1,13 +1,17 @@
 ## NOW
-Holder: codex
+Holder: none
 Since: 2026-12-03 12:34
 Task: Rebuild the Javanese Sanctuary in four ordered features.
-Done: Six walk-up stations, resting Baku and healing, a sleeping alcove that starts a new night, side pavilions, lotus crossing and a floating island with projected depth. Camera settings preserved.
-Next step: The U1 Workshop and S2 night market are implemented. Add the Weaver sprite, idle and placeholder dialogue at the Workshop.
-Pushed: Workshop at b35528e with 222 tests green. Night market in progress.
+Done: The island and six stations, U1 permanent upgrades, S2 rotating shop, saved Shard payouts and loadouts, and the Weaver with an animated shuttle and provisional dialogue.
+Next step: Playtest on iPhone. Try a stitch or shop card with the starting 8 Shards, choose a Pocket slot, then finish a Pursuit to check payout and rotation. Daniel can replace the two Weaver service lines.
+Release: playtest-024 includes all four Sanctuary features. All 226 GUT tests passed.
 Unverified: Physical iPhone Safari and gamepad. Concept art remains untracked.
 
-# Latest handover · playtest-023
+# Latest handover · playtest-024
+
+Visit the Weaver in the right pavilion to preview a card’s exact upgrade and spend 8 Dream Shards on one permanent rank. The shop rotates on every finished normal run. Its cards cost 6 Shards and can replace a starting Pocket slot. Lotus Purse adds a Shard after clearing a room, and Weaver’s Bobbin reduces the upgrade price to 7. A new profile starts with 8 Shards. Finished normal runs bank 2 per cleared regular room and another 4 for Phobetor.
+
+## Previous build · playtest-023
 
 Return to the Sanctuary from a normal result. Walk to Big Baku to heal, visit the left pavilion for the Codex, or cross the lotus pond on its stones. The right pavilion previews the Weaver’s Workshop and the stall previews the Shop. The sleeping alcove and rear portal both offer a fresh Pursuit. The checkpoint reopens at the pavilion approach.
 

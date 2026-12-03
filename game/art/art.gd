@@ -20,6 +20,7 @@ extends RefCounted
 const ANIMS := {
 	"sleeper": ["idle", "run", "dash", "hit", "death", "cast"],
 	"baku": ["idle", "walk", "eat", "rest"],
+	"weaver": ["idle"],
 	# the Phase 2 roster (approved looks, CLAUDE.md)
 	"mare": ["idle", "run", "tell", "charge", "hit", "death"],
 	"oneiroi": ["idle", "tell", "hit", "death"],
@@ -35,7 +36,7 @@ const ANIMS := {
 ## Baku = 0.65x at the shoulder (character sheet). Roster scales are from CLAUDE.md.
 const SLEEPER_H := 40.0
 const HEIGHT := {
-	"sleeper": SLEEPER_H, "baku": SLEEPER_H * 0.65,
+	"sleeper": SLEEPER_H, "weaver": SLEEPER_H * 0.98, "baku": SLEEPER_H * 0.65,
 	"mare": SLEEPER_H * 1.1, "oneiroi": SLEEPER_H * 0.4, "alp": SLEEPER_H * 0.8,
 	"old_hag": SLEEPER_H * 1.0, "makura_gaeshi": SLEEPER_H * 0.5, "knot": 10.0,
 	"phobetor": SLEEPER_H * 2.0,
@@ -48,6 +49,7 @@ var painters := {}
 func _init() -> void:
 	register("sleeper", _paint_sleeper)
 	register("baku", _paint_baku)
+	register("weaver", _paint_weaver)
 	register("mare", _paint_mare)
 	register("oneiroi", _paint_oneiroi)
 	register("alp", _paint_alp)
@@ -223,6 +225,30 @@ func _paint_baku(ci: CanvasItem, a: Dictionary) -> void:
 		gr = 4.0 + sin(t * 14.0) * 0.8
 	_circ(ci, a, 14, 13.5, gr, "baku_glow", false, glow)
 	_line(ci, a, _ell(9, 12, 2.2, 2.2, 8, PI * 0.35, PI * 1.65), "baku_cream", 1.3)
+
+
+## The Weaver at a backstrap loom. The shuttle carries the warm weft across the pale warp.
+func _paint_weaver(ci: CanvasItem, a: Dictionary) -> void:
+	var phase := sin(float(a.t)*2.2)
+	var shuttle := Vector2(13+phase*4,18+phase*0.8)
+	# Woven wrap, sash and a high knot distinguish this silhouette from the Sleeper's coat.
+	_poly(ci,a,[Vector2(-6,23),Vector2(4,23),Vector2(8,2),Vector2(-9,2)],"baku_coat")
+	for y in [5,8,11]:
+		_line(ci,a,[Vector2(-7,y),Vector2(0,y-1),Vector2(6,y+1)],"baku_mane",0.8)
+	_poly(ci,a,[Vector2(-4,33),Vector2(3,32),Vector2(5,24),Vector2(2,18),Vector2(-6,22)],"env_wall")
+	_line(ci,a,[Vector2(-5,24),Vector2(4,21)],"baku_glow",1.7)
+	_poly(ci,a,_ell(0,34,3.2,4,14),"fx_stone")
+	_poly(ci,a,[Vector2(-4,32),Vector2(-3,38),Vector2(1,39),Vector2(4,36),Vector2(0,36)],"env_cliff")
+	_circ(ci,a,-3,39,2.5,"env_cliff")
+	_line(ci,a,[Vector2(-6,38),Vector2(0,40)],"baku_glow",0.8)
+	# The angled frame stands forward of the hands; only the shuttle hand travels.
+	_poly(ci,a,[Vector2(6,14),Vector2(19,15),Vector2(22,24),Vector2(9,23)],"env_wood")
+	for i in 6:
+		var x := 8+i*2.0
+		_line(ci,a,[Vector2(x,15),Vector2(x+2,23)],"env_paper",0.45)
+	_line(ci,a,[Vector2(0,29),Vector2(4,21),Vector2(9,21)],"fx_stone",2)
+	_line(ci,a,[Vector2(3,29),Vector2(7,23),shuttle],"fx_stone",1.8)
+	_line(ci,a,[shuttle-Vector2(2,0),shuttle+Vector2(2,1)],"baku_glow",1.4)
 
 
 ## Sanctuary pose: folded paws, lowered trunk and a blue-grey saddle that rises with each breath.

@@ -118,6 +118,10 @@ static func draw(canvas: WorldView, t: float) -> void:
 	var baku := canvas._pose("baku",base("baku")+Vector2.DOWN*4,0,Vector2.LEFT,"rest",t)
 	baku.s = 2.15
 	items.append([baku.feet.y,canvas.art.draw.bind(canvas,baku)])
+	var loom := base("workshop") + Vector2(-22,31)
+	var weaver := canvas._pose("weaver",loom,0,Vector2.RIGHT,"idle",t)
+	weaver.s = 1.35
+	items.append([weaver.feet.y,canvas.art.draw.bind(canvas,weaver)])
 	var sleeper := canvas._pose("sleeper",p.pos(),0,Vector2(p.fx,p.fy),"run" if p.velocity.length()>1 else "idle",t)
 	sleeper.s = 1.45
 	items.append([sleeper.feet.y,canvas.art.draw.bind(canvas,sleeper)])

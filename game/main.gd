@@ -15,6 +15,7 @@ var _snap_camera := true
 var _size := Vector2.ZERO
 var _starting := false
 var menu_page := ""
+var weaver_finished := false
 var _last_us := 0
 ## Debug grayscale over everything (G, or the title button): checks markers don't rely on red.
 var gray_layer: CanvasLayer
@@ -132,6 +133,8 @@ func _process(_delta: float) -> void:
 		if nearby != world.sanctuary_contact:
 			world.sanctuary_contact = nearby
 			menu_page = nearby
+			if nearby == "workshop":
+				weaver_finished = false
 			if nearby == "baku":
 				world.P.hp = World.TUNING.hearts
 	if world.phase != _last_phase:
@@ -204,6 +207,7 @@ func _run_action(a: String) -> void:
 	elif world.phase == "sanctuary" and a.begins_with("upgrade:"):
 		var id := a.trim_prefix("upgrade:")
 		if menu_page == "stitch:" + id and RunLog.upgrade(run_book, id):
+			weaver_finished = true
 			menu_page = "workshop"
 		_sync_overlay(false)
 	elif world.phase == "sanctuary" and (a in ["shop","wardrobe"] or a.begins_with("offer:") or a.begins_with("equip:")):
@@ -290,6 +294,8 @@ func _blocks(k: String) -> Array:
 		]
 	if k == "workshop":
 		var rows := [{"kind": "h2", "text": "Card Workshop · %d Dream Shards" % int(run_book.shards)}]
+		var line := "That stitch will hold through the next night." if weaver_finished else "Choose a card. I’ll show you where the thread can go."
+		rows.append({"kind": "p", "text": "The Weaver · “%s”" % line})
 		rows.append({"kind": "button", "text": "Return to the court", "action": "resume"})
 		var seen := []
 		for id in run_book.deck + World.START_LOOP + run_book.pocket:
