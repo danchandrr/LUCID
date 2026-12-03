@@ -108,6 +108,9 @@ func _draw() -> void:
 		return
 	var v := view
 	var t := Time.get_ticks_msec() / 1000.0
+	if w.phase == "sanctuary":
+		SanctuaryArt.draw(self, t)
+		return
 	var W := w.W
 	var FL := w.FL
 	var P := w.P
@@ -480,6 +483,8 @@ static func draw_exit_marker(ci: CanvasItem, c: Vector2, kind: String, label: St
 	match kind:
 		"card":
 			ci.draw_rect(Rect2(c.x - g * 0.7, c.y - g, g * 1.4, g * 2.0), ink, false, 1.5 * z)
+		"portal":
+			ci.draw_polyline(PackedVector2Array([c + Vector2(-g, g), c + Vector2(-g, -g), c + Vector2(g, -g), c + Vector2(g, g)]), ink, 1.7 * z)
 		"slot":
 			ci.draw_line(c - Vector2(g, 0), c + Vector2(g, 0), ink, 2.0 * z)
 			ci.draw_line(c - Vector2(0, g), c + Vector2(0, g), ink, 2.0 * z)

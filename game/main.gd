@@ -32,6 +32,8 @@ func _ready() -> void:
 	world.use_arena(world.realms.arena(world.realms.realms[world.realms.run_realms[0]].rooms[0].arena))
 	world.reset()
 	run_book = RunLog.load_log()
+	if Settings.get_value("progress", "sanctuary", false):
+		world.enter_sanctuary()
 	router = InputRouter.new(world, layout)
 	router.device = _initial_device()
 	router.device_changed.connect(_on_device_changed)
@@ -89,7 +91,7 @@ func _initial_device() -> String:
 func _input(ev: InputEvent) -> void:
 	# Capture gameplay fingers before GUI dispatch, including drags across the HUD.
 	# Menus still receive normal touch-to-mouse events for their Godot buttons.
-	if (ev is InputEventScreenTouch or ev is InputEventScreenDrag) and world.phase == "play" and not overlay.is_open() and not bible.is_open() and _size.x >= _size.y:
+	if (ev is InputEventScreenTouch or ev is InputEventScreenDrag) and world.phase in ["play", "sanctuary"] and not overlay.is_open() and not bible.is_open() and _size.x >= _size.y:
 		router.handle(ev)
 		get_viewport().set_input_as_handled()
 		return
@@ -98,7 +100,7 @@ func _input(ev: InputEvent) -> void:
 
 
 func _unhandled_input(ev: InputEvent) -> void:
-	if ev.is_action_pressed("run_menu") and world.phase in ["play", "reward"] and _size.x >= _size.y:
+	if ev.is_action_pressed("run_menu") and world.phase in ["play", "reward", "sanctuary"] and _size.x >= _size.y:
 		_run_action("resume" if menu_page == "pause" else "pause")
 		get_viewport().set_input_as_handled()
 	elif ev.is_action_pressed("back") and menu_page != "":
@@ -121,9 +123,14 @@ func _process(_delta: float) -> void:
 	_resize()
 	layout.update(_size.x, _size.y, world.loop.slots.size())
 	var portrait := _size.y > _size.x
-	if not portrait and menu_page not in ["pause", "dodge_menu"]:
+	if not portrait and menu_page.is_empty():
 		# The stick / keys point on screen; turn that into a ground direction for this camera.
 		world.update(rdt, view.screen_dir_to_ground(router.move_vector()))
+	if world.phase == "sanctuary" and menu_page.is_empty() and not portrait:
+		var nearby := world.nearby_sanctuary_marker()
+		if nearby != world.sanctuary_contact:
+			world.sanctuary_contact = nearby
+			menu_page = nearby
 	if world.phase != _last_phase:
 		if (world.phase == "over" or world.phase == "cleared") and _last_phase == "play":
 			last_run = world.run_summary()
@@ -163,7 +170,7 @@ func _sync_overlay(portrait: bool) -> void:
 		k = "portrait"
 	elif menu_page != "":
 		k = menu_page
-	elif world.phase != "play":
+	elif world.phase not in ["play", "sanctuary"]:
 		k = "%s:%d" % [world.phase, world.room]
 	if k == overlay.key:
 		return
@@ -184,6 +191,12 @@ func _run_action(a: String) -> void:
 	if a in ["help", "options", "pause", "resume", "dodge_menu"]:
 		menu_page = "" if a == "resume" else a
 		_sync_overlay(_size.y > _size.x)
+	elif a == "sanctuary":
+		Settings.set_value("progress", "sanctuary", true)
+		world.enter_sanctuary()
+		_snap_camera = true
+		menu_page = ""
+		_sync_overlay(false)
 	elif a == "start" or a.begins_with("practice:") or a.begins_with("dodge:"):
 		if _starting:
 			return
@@ -196,6 +209,8 @@ func _run_action(a: String) -> void:
 		get_tree().create_timer(0.12).timeout.connect(func():
 			_resize()
 			if a == "start":
+				if Settings.get_value("progress", "sanctuary", false):
+					Settings.set_value("progress", "sanctuary", false)
 				world.start()
 			elif a.begins_with("dodge:"):
 				world.start_dodge_practice(a.trim_prefix("dodge:"))
@@ -205,6 +220,7 @@ func _run_action(a: String) -> void:
 			_starting = false)
 	elif a == "title":
 		menu_page = ""
+		world.use_arena(world.realms.arena(world.realms.run_rooms()[0].arena))
 		world.reset()
 		world.phase = "title"
 		_sync_overlay(false)
@@ -238,6 +254,22 @@ func _blocks(k: String) -> Array:
 	var found: Array = w.forms.keys().map(func(f): return w.db.form(f).name if w.db.form(f) else f)
 	var found_text := ", ".join(found)
 	var gray := "Grayscale check: %s" % ("on" if gray_layer != null and gray_layer.visible else "off")
+	if k == "baku":
+		return [
+			{"kind": "h2", "text": "Rest with Big Baku"},
+			{"kind": "button", "text": "Stand up", "action": "resume"},
+		]
+	if k == "portal":
+		return [
+			{"kind": "h2", "text": "The Pursuit"},
+			{"kind": "button", "text": "Enter the dream", "action": "start"},
+			{"kind": "button", "text": "Stay here", "action": "resume"},
+		]
+	if k == "pause" and w.phase == "sanctuary":
+		return [
+			{"kind": "button", "text": "Resume", "action": "resume"},
+			{"kind": "button", "text": "Title screen", "action": "title"},
+		]
 	if k == "pause":
 		if w.practice_enemy != "":
 			return [
@@ -349,7 +381,7 @@ func _end_blocks(gray: String) -> Array:
 	if int(run_book.get("total", 0)) > 0:
 		out.append({"kind": "p", "size": 13, "text": "All %d runs, where they ended: %s" % [run_book.total, RunLog.deaths_line(run_book, w.rooms if not w.rooms.is_empty() else w.realms.run_rooms())]})
 	out.append({"kind": "p", "size": 13, "text": "Dreamforms %d/%d · Final Loop: %s" % [found.size(), w.form_count(), " › ".join(w.loop.slots.map(func(c): return w.db.card(c.id).name))]})
-	out.append({"kind": "button", "text": "Dream again", "action": "start"})
+	out.append({"kind": "button", "text": "Return to Sanctuary", "action": "sanctuary"})
 	out.append({"kind": "button", "text": "Main menu", "action": "title"})
 	out.append({"kind": "button", "text": gray, "action": "gray"})
 	return out

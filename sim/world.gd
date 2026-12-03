@@ -198,6 +198,30 @@ func reset() -> void:
 	baku.place_near(P)
 
 
+## Walk-up anchors for the central pavilion and dream portal.
+const SANCTUARY_SIZE := Vector2(640, 300)
+const BIG_BAKU := Vector2(320, 157)
+const PORTAL := Vector2(545, 174)
+var sanctuary_contact := ""
+
+
+func enter_sanctuary() -> void:
+	resize(SANCTUARY_SIZE.x, SANCTUARY_SIZE.y + TUNING.floor_bar)
+	reset()
+	phase = "sanctuary"
+	P.x = BIG_BAKU.x
+	P.y = 245
+	sanctuary_contact = ""
+
+
+func nearby_sanctuary_marker() -> String:
+	if P.pos().distance_to(BIG_BAKU) <= 42:
+		return "baku"
+	if P.pos().distance_to(PORTAL) <= 32:
+		return "portal"
+	return ""
+
+
 ## Start a fresh run: the realm's rooms in order (design/realms.json).
 func start() -> void:
 	reset()
@@ -769,8 +793,36 @@ func run_summary() -> Dictionary:
 
 
 # ---------------- update ----------------
-## mv: { x, y, m } with |(x, y)| <= 1
+## Share movement and facing between rooms and the Sanctuary.
+func _move_player(dt: float, mv: Vector2) -> void:
+	# player
+	var m := mv.length()
+	if m > 0.15:
+		P.fx = mv.x / m
+		P.fy = mv.y / m
+	var sp: float = TUNING.move_speed
+	var dx := mv.x
+	var dy := mv.y
+	if P.dt > 0.0:
+		sp = TUNING.dash_speed; dx = P.fx; dy = P.fy
+	elif P.lurch > 0.0:
+		sp = TUNING.lurch_speed; dx = P.lx; dy = P.ly
+	elif in_hag_circle(P):
+		sp *= FOE.hag_slow # walking only: a dash still carries you out
+	var previous_pos := P.pos()
+	P.x = clamp_x(P.x + dx * sp * dt)
+	P.y = clamp_y(P.y + dy * sp * dt)
+	if arena != null:
+		var pushed := arena.push_out(P.pos(), P.r) # props are solid
+		P.x = clamp_x(pushed.x)
+		P.y = clamp_y(pushed.y)
+	P.observe_walk((P.pos() - previous_pos) / dt if dt > 0.0 else Vector2.ZERO, dt)
+
+
 func update(rdt: float, mv: Vector2) -> void:
+	if phase == "sanctuary":
+		_move_player(rdt, mv)
+		return
 	if phase != "play":
 		return
 	if slow:
@@ -816,28 +868,7 @@ func update(rdt: float, mv: Vector2) -> void:
 			if phase != "play":
 				return
 
-	# player
-	var m := mv.length()
-	if m > 0.15:
-		P.fx = mv.x / m
-		P.fy = mv.y / m
-	var sp: float = TUNING.move_speed
-	var dx := mv.x
-	var dy := mv.y
-	if P.dt > 0.0:
-		sp = TUNING.dash_speed; dx = P.fx; dy = P.fy
-	elif P.lurch > 0.0:
-		sp = TUNING.lurch_speed; dx = P.lx; dy = P.ly
-	elif in_hag_circle(P):
-		sp *= FOE.hag_slow # walking only: a dash still carries you out
-	var previous_pos := P.pos()
-	P.x = clamp_x(P.x + dx * sp * dt)
-	P.y = clamp_y(P.y + dy * sp * dt)
-	if arena != null:
-		var pushed := arena.push_out(P.pos(), P.r) # props are solid
-		P.x = clamp_x(pushed.x)
-		P.y = clamp_y(pushed.y)
-	P.observe_walk((P.pos() - previous_pos) / dt if dt > 0.0 else Vector2.ZERO, dt)
+	_move_player(dt, mv)
 	if P.dt > 0.0:
 		P.dt -= dt
 		part(P.x, P.y, ArtPalette.c("sleeper_thread", 0.33), 10.0)

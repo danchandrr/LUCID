@@ -1,14 +1,17 @@
 ## NOW
-Holder: none
-Since: 2026-12-03 06:45
-Task: Apply the five dodge-practice attack cues to live Pursuit rooms.
-Done: Shared all five body cues with normal combat and covered simultaneous wind-ups under incoming Casts in the renderer test.
-Verdict: Daniel considers the Pursuit replay gate passed on playtest-019.
-Next step: Phase 3, the Sanctuary hub.
-No separate frame-rate measurement was reported.
-Pushed: playtest-019 on main. Gameplay commit 8201bc3. All 214 tests passed.
+Holder: codex
+Since: 2026-12-03 07:08
+Task: First playable Phase 3 Sanctuary round trip.
+Done: Normal defeat and victory results lead to a saved Sanctuary. Walk to Big Baku to rest or to Exit to begin a fresh Pursuit. Both practice modes retain direct retries.
+Next step: Publish the green build as playtest-020 and check it on iPhone.
+Pushed: no. Includes local gate approval 49914bd, verified before edits with all 214 inherited tests.
+Unverified: Physical iPhone Safari and Pages deployment.
 
-# Latest handover · playtest-019
+# Latest handover · Sanctuary
+
+From a normal result, choose **Return to Sanctuary**. Walk to Big Baku under the joglo roof and choose **Stand up** after resting. Reopening the game here starts at the pavilion approach. Walk to **Exit** and choose **Enter the dream** for room 1 with fresh hearts, Loop and Pocket. The checkpoint saves the location only. Daniel retains ally dialogue.
+
+## Previous build · playtest-019
 
 Choose **Fall asleep** for the full Pursuit with the five practice wind-ups. The reins and raised palm signal direction, the Hag marks her distant circle, and the pillow marks its Loop slot. Oneiroi shows the Cast it actually copied. Incoming hits flash the attacker while its wind-up pose continues.
 

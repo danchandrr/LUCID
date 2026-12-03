@@ -4,11 +4,14 @@ extends GutTest
 
 const MAIN := preload("res://game/main.tscn")
 
+var previous_settings_path: String
 var main: Node
 var previous_log_path: String
 
 
 func before_each() -> void:
+	previous_settings_path = Settings.path
+	Settings.path = "user://gut_menu_settings_%s.cfg" % ResourceUID.create_id()
 	previous_log_path = RunLog.path
 	RunLog.path = "user://gut_menu_log_%s.json" % ResourceUID.create_id()
 	main = MAIN.instantiate()
@@ -20,6 +23,9 @@ func after_each() -> void:
 	if FileAccess.file_exists(RunLog.path):
 		DirAccess.remove_absolute(RunLog.path)
 	RunLog.path = previous_log_path
+	if FileAccess.file_exists(Settings.path):
+		DirAccess.remove_absolute(Settings.path)
+	Settings.path = previous_settings_path
 
 
 func push(ev: InputEvent) -> void:
@@ -81,11 +87,11 @@ func game_over_with(confirm: Callable) -> void:
 	main.world.game_over()
 	await wait_process_frames(4)
 	assert_true(main.overlay.is_open(), "game over screen is showing")
-	assert_true(focused() is Button, "Dream again has focus")
+	assert_true(focused() is Button, "Sanctuary return has focus")
 	await confirm.call()
 	await wait_seconds(0.25)
-	assert_eq(main.world.phase, "play")
-	assert_eq(main.world.wave, 1, "a fresh run")
+	assert_eq(main.world.phase, "sanctuary")
+	assert_true(Settings.get_value("progress", "sanctuary", false))
 
 
 func test_keyboard_only() -> void:
@@ -314,3 +320,54 @@ func test_menu_hints_follow_the_device() -> void:
 	assert_string_contains(lines[0], "Left stick")
 	await wait_process_frames(3)
 	assert_true(focused() is Button, "focus survives the rebuild")
+
+
+func test_victory_return_reopens_and_portal_starts_fresh() -> void:
+	await start_with(func(): await press_key(KEY_ENTER))
+	while not main.world.is_last_room():
+		main.world.start_room()
+	main.world.room_cleared()
+	await wait_process_frames(3)
+	assert_eq(main.world.phase, "cleared")
+	assert_eq(main.run_book.clears, 1)
+	_title_button("Return to Sanctuary").pressed.emit()
+	assert_eq(main.world.phase, "sanctuary")
+	main.queue_free()
+	await wait_process_frames(2)
+	main = MAIN.instantiate()
+	add_child_autofree(main)
+	await wait_process_frames(3)
+	assert_eq(main.world.phase, "sanctuary")
+	assert_false(main.overlay.is_open())
+	var stick := Vector2(170, 180)
+	_finger(1, true, stick)
+	var motion := InputEventScreenDrag.new()
+	motion.index = 1
+	motion.position = stick + Vector2.UP * InputRouter.JOY_FULL
+	get_viewport().push_input(motion, true)
+	for frame in 100:
+		main.world.update(0.016, main.router.move_vector())
+		if main.world.nearby_sanctuary_marker() == "baku":
+			break
+	await wait_process_frames(3)
+	assert_eq(main.menu_page, "baku")
+	_finger(1, false, motion.position)
+	_title_button("Stand up").pressed.emit()
+	await wait_process_frames(3)
+	assert_false(main.overlay.is_open())
+	for frame in 120:
+		var toward := World.PORTAL - Vector2(main.world.P.x, main.world.P.y)
+		main.world.update(0.016, toward.normalized())
+		if main.world.nearby_sanctuary_marker() == "portal":
+			break
+	await wait_process_frames(3)
+	assert_eq(main.menu_page, "portal")
+	_title_button("Enter the dream").pressed.emit()
+	await wait_seconds(0.25)
+	assert_eq(main.world.phase, "play")
+	assert_eq(main.world.room, 1)
+	assert_eq(main.world.P.hp, World.TUNING.hearts)
+	assert_eq(main.world.loop.order("loop"), World.START_LOOP)
+	assert_eq(main.world.loop.order("pocket"), World.START_POCKET)
+	assert_false(Settings.get_value("progress", "sanctuary", true))
+	assert_eq(int(main.run_book.total), 1)

@@ -72,6 +72,13 @@ func _draw() -> void:
 		draw_rect(Rect2(0, 0, W, H), ArtPalette.c("lucid", 0.10))
 		_text(Vector2(W / 2.0, (H - World.TUNING.floor_bar) * 0.22), "LUCID", 24, ArtPalette.c("lucid_text"), 0.5, 0.8)
 
+	if w.phase == "sanctuary":
+		_rrect(layout.menu_btn, Palette.BAR, 12, 1, Palette.LINE)
+		_text(layout.menu_btn.get_center(), "Menu", 13, Palette.INK, 0.5, 0.5)
+		_text(Vector2(W / 2, H - 48), "Javanese Sanctuary", 21, Palette.INK, 0.5, 0.5)
+		_text(Vector2(W / 2, H - 22), "Walk to a diamond to interact", 14, Palette.MUTE, 0.5, 0.5)
+		return
+
 	# ---- HUD ----
 	if w.phase == "play":
 		_rrect(layout.menu_btn, Palette.BAR, 12, 1, Palette.LINE)

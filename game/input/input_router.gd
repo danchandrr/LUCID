@@ -59,7 +59,7 @@ func note_device(ev: InputEvent) -> void:
 ## Handle one gameplay event. Returns true when it was used.
 func handle(ev: InputEvent) -> bool:
 	note_device(ev)
-	if world.phase != "play":
+	if world.phase not in ["play", "sanctuary"]:
 		return false
 	# Pointers: touch, and the real mouse's left button (emulated mouse events are ignored).
 	if ev is InputEventScreenTouch:
@@ -82,6 +82,9 @@ func handle(ev: InputEvent) -> bool:
 			_pointer_move(MOUSE_ID, ev.position)
 		return false
 	if ev is InputEventKey and ev.is_echo():
+		return false
+
+	if world.phase == "sanctuary":
 		return false
 
 	# Actions.
@@ -164,6 +167,10 @@ func focus_card() -> String:
 func _pointer_down(id: int, p: Vector2, touch: bool) -> void:
 	if layout.menu_btn.has_point(p):
 		menu_requested.emit()
+		return
+	if world.phase == "sanctuary":
+		if p.x < layout.W * 0.5 and joy.id == null:
+			joy = {"id": id, "o": p, "p": p}
 		return
 	if layout.on_view_btn(p):
 		view_toggled.emit()
