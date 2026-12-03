@@ -53,3 +53,37 @@ func test_stitch_spends_once_persists_and_applies_only_in_normal_runs() -> void:
 	assert_almost_eq(w.stitch_bonus("rain"), 0.6, 0.001)
 	w.start_dodge_practice("mare")
 	assert_eq(w.stitch_bonus("rain"), 0.0)
+
+
+func test_market_purchase_equip_rotation_and_payout_are_persistent() -> void:
+	var book := RunLog.empty()
+	assert_true(NightMarket.buy(book,"mirror_step"))
+	assert_false(NightMarket.buy(book,"mirror_step"))
+	assert_false(NightMarket.buy(book,"milktooth"))
+	assert_true(NightMarket.equip(book,"mirror_step",1))
+	book = RunLog.load_log()
+	assert_eq(book.pocket[1],"mirror_step")
+	assert_false("mirror_step" in book.stock)
+	var summary := {"result":"cleared","death_room":0,"rooms_reached":6,"run_id":"first"}
+	book = RunLog.record(summary)
+	assert_eq(int(book.shards),16)
+	assert_eq(book.stock,["first_light","footfall","weavers_bobbin"])
+	assert_eq(int(RunLog.record(summary).shards),16)
+	assert_true(NightMarket.buy(book,"weavers_bobbin"))
+	assert_eq(RunLog.upgrade_cost(book),7)
+	assert_true(NightMarket.equip(book,"updraft",1))
+	var w := World.new(1)
+	w.start(book.stitches,book.pocket)
+	assert_eq(w.loop.order("pocket")[1],"updraft")
+
+
+func test_lotus_purse_rewards_only_runs_with_a_cleared_room() -> void:
+	var book := RunLog.empty()
+	book.shards = 12
+	assert_true(NightMarket.buy(book,"lotus_purse"))
+	var loss := {"result":"died","death_room":1,"rooms_reached":1,"run_id":"first"}
+	assert_eq(int(RunLog.record(loss).shards),0)
+	loss.run_id = "second"
+	loss.rooms_reached = 3
+	loss.death_room = 3
+	assert_eq(int(RunLog.record(loss).shards),5)

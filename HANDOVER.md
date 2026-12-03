@@ -3,8 +3,8 @@ Holder: codex
 Since: 2026-12-03 12:34
 Task: Rebuild the Javanese Sanctuary in four ordered features.
 Done: Six walk-up stations, resting Baku and healing, a sleeping alcove that starts a new night, side pavilions, lotus crossing and a floating island with projected depth. Camera settings preserved.
-Next step: U1 and S2 approved. Card upgrades implemented. Add rotating shop, run payouts and starting Pocket selection, then the Weaver.
-Pushed: playtest-023 at 319e55f. All 221 GUT tests passed. Checked the layout in all three camera modes.
+Next step: The U1 Workshop and S2 night market are implemented. Add the Weaver sprite, idle and placeholder dialogue at the Workshop.
+Pushed: Workshop at b35528e with 222 tests green. Night market in progress.
 Unverified: Physical iPhone Safari and gamepad. Concept art remains untracked.
 
 # Latest handover · playtest-023

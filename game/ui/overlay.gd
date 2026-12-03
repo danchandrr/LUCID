@@ -178,7 +178,7 @@ func _build(focus_index: int) -> void:
 					box.add_child(row)
 				panel.add_child(box)
 			"button":
-				if key == "workshop" and buttons == panel:
+				if key in ["workshop", "wardrobe"] and buttons == panel:
 					var grid := GridContainer.new()
 					grid.columns = 2
 					grid.add_theme_constant_override("h_separation", 10)

@@ -23,6 +23,7 @@ var _cam_room := -1
 ## The run log as of the last finished run (for the end screens).
 var run_book := {}
 var last_run := {}
+var run_id := ""
 
 
 func _ready() -> void:
@@ -137,8 +138,11 @@ func _process(_delta: float) -> void:
 		if (world.phase == "over" or world.phase == "cleared") and _last_phase == "play":
 			last_run = world.run_summary()
 			if world.practice_boss.is_empty() and world.practice_enemy.is_empty():
+				last_run.run_id = run_id
 				last_run.deck = world.loop.order("loop") + world.loop.order("pocket")
 				run_book = RunLog.record(last_run)
+				if not run_book.runs.is_empty() and run_book.runs.back().get("run_id") == run_id:
+					last_run = run_book.runs.back()
 		_last_phase = world.phase
 	if world.phase == "play" and world.room != _cam_room:
 		_cam_room = world.room
@@ -202,6 +206,18 @@ func _run_action(a: String) -> void:
 		if menu_page == "stitch:" + id and RunLog.upgrade(run_book, id):
 			menu_page = "workshop"
 		_sync_overlay(false)
+	elif world.phase == "sanctuary" and (a in ["shop","wardrobe"] or a.begins_with("offer:") or a.begins_with("equip:")):
+		menu_page = a
+		_sync_overlay(false)
+	elif world.phase == "sanctuary" and a.begins_with("buy:"):
+		var id := a.trim_prefix("buy:")
+		if menu_page == "offer:" + id and NightMarket.buy(run_book,id):
+			menu_page = "shop" if id in NightMarket.RELICS else "equip:" + id
+		_sync_overlay(false)
+	elif world.phase == "sanctuary" and a.begins_with("pocket:") and menu_page.begins_with("equip:"):
+		if NightMarket.equip(run_book,menu_page.trim_prefix("equip:"),a.trim_prefix("pocket:").to_int()):
+			menu_page = "shop"
+		_sync_overlay(false)
 	elif a == "sanctuary":
 		Settings.set_value("progress", "sanctuary", true)
 		world.enter_sanctuary()
@@ -222,7 +238,8 @@ func _run_action(a: String) -> void:
 			if a == "start":
 				if Settings.get_value("progress", "sanctuary", false):
 					Settings.set_value("progress", "sanctuary", false)
-				world.start(run_book.stitches)
+				run_id = str(ResourceUID.create_id())
+				world.start(run_book.stitches, run_book.pocket)
 			elif a.begins_with("dodge:"):
 				world.start_dodge_practice(a.trim_prefix("dodge:"))
 			else:
@@ -275,7 +292,7 @@ func _blocks(k: String) -> Array:
 		var rows := [{"kind": "h2", "text": "Card Workshop · %d Dream Shards" % int(run_book.shards)}]
 		rows.append({"kind": "button", "text": "Return to the court", "action": "resume"})
 		var seen := []
-		for id in run_book.deck:
+		for id in run_book.deck + World.START_LOOP + run_book.pocket:
 			if id in seen or not w.db.cards.has(id):
 				continue
 			seen.append(id)
@@ -298,11 +315,12 @@ func _blocks(k: String) -> Array:
 			rows.append({"kind": "p", "text": "This Shaper has no upgrade."})
 		rows.append({"kind": "button", "text": "Back to cards", "action": "workshop"})
 		return rows
-	if k in ["codex", "shop"]:
+	if k in ["shop","wardrobe"] or k.begins_with("offer:") or k.begins_with("equip:"):
+		return NightMarket.blocks(k,run_book,w.db)
+	if k == "codex":
 		var descriptions := {
 			"codex": ["Codex", "Baku · In Japanese folklore, Baku devours nightmares. In the Pursuit, small Baku can eat a dream hazard."],
 
-			"shop": ["Shop", "The shelves are being stocked. Dream Shards will be accepted here."],
 		}
 		return [
 			{"kind": "h2", "text": descriptions[k][0]},
@@ -432,6 +450,8 @@ func _end_blocks(gray: String) -> Array:
 		var b := w.boss()
 		if b != null:
 			out.append({"kind": "p", "size": 14, "text": "Phobetor had %d%% left%s." % [roundi(100.0 * b.hp / b.max_hp), " (second phase)" if b.phase2 else ""]})
+	if s.has("shards_earned"):
+		out.append({"kind": "p", "text": "+%d Dream Shards · Balance %d" % [int(s.shards_earned), int(run_book.shards)]})
 	out.append({"kind": "p", "size": 14, "text": "Run seed %d" % s.seed})
 	if not s.rooms.is_empty():
 		out.append({"kind": "p", "size": 13, "text": "This run: " + RunLog.rooms_line(s)})

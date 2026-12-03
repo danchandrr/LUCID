@@ -404,3 +404,33 @@ func test_sanctuary_rim_water_and_stepping_stones() -> void:
 			assert_true(World.sanctuary_walkable(World.stone(j).lerp(World.stone(j+1), k/10.0),r))
 	for id: String in World.STATIONS:
 		assert_true(World.sanctuary_walkable(World.STATIONS[id],r))
+
+
+func test_market_purchase_sets_the_next_runs_starting_pocket() -> void:
+	main._run_action("sanctuary")
+	main._run_action("shop")
+	_title_button("Mirror Step · 6 Shards").pressed.emit()
+	await wait_process_frames(3)
+	await press_pad(JOY_BUTTON_A)
+	assert_eq(main.menu_page, "equip:mirror_step")
+	await press_key(KEY_ENTER)
+	assert_eq(main.menu_page, "shop")
+	assert_eq(int(main.run_book.shards), 2)
+	main._run_action("start")
+	await wait_seconds(0.25)
+	assert_eq(main.world.loop.order("pocket")[0], "mirror_step")
+
+
+func test_workshop_previews_and_confirms_a_card_upgrade() -> void:
+	main._run_action("sanctuary")
+	main._run_action("workshop")
+	_title_button("Rain").pressed.emit()
+	await wait_process_frames(3)
+	assert_eq(main.menu_page, "stitch:rain")
+	assert_eq(int(main.run_book.shards), 8)
+	await press_key(KEY_ENTER)
+	assert_eq(main.menu_page, "workshop")
+	assert_eq(int(RunLog.load_log().shards), 0)
+	main._run_action("start")
+	await wait_seconds(0.25)
+	assert_eq(main.world.stitch_bonus("rain"), 0.6)

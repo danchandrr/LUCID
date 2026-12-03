@@ -181,7 +181,7 @@ func use_arena(a: Arena) -> void:
 	H = FL + TUNING.floor_bar
 
 
-func reset() -> void:
+func reset(pocket: Array = START_POCKET) -> void:
 	stitched_cards = []
 	_room_spawns = null
 	practice_enemy = ""
@@ -193,7 +193,7 @@ func reset() -> void:
 		P.x = arena.start.x
 		P.y = arena.start.y
 	P.hp = TUNING.hearts
-	loop = LoopEngine.new(db, START_LOOP, START_POCKET)
+	loop = LoopEngine.new(db, START_LOOP, pocket)
 	enemies = []; proj = []; eproj = []; orbs = []; haz = []
 	zones = []; pianos = []; rings = []; parts = []; pops = []; ui_events = []
 	doors = []; lines = []; allies = []; queue = []; spawn_q = []
@@ -264,8 +264,8 @@ func stitch_bonus(id: String) -> float:
 	return float(CardStitch.BENEFITS[id][0]) if id in stitched_cards else 0.0
 
 
-func start(stitches: Array = []) -> void:
-	reset()
+func start(stitches: Array = [], pocket: Array = START_POCKET) -> void:
+	reset(pocket)
 	stitched_cards = stitches.duplicate()
 	rng = SeededRng.new(_requested_seed)
 	rooms = realms.run_rooms()

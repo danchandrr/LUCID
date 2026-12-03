@@ -12,7 +12,12 @@ static var path := PATH
 
 
 static func empty() -> Dictionary:
-	return {"runs": [], "deaths": {}, "clears": 0, "total": 0, "shards": 8, "stitches": [], "deck": World.START_LOOP + World.START_POCKET}
+	return {
+		"runs": [], "deaths": {}, "clears": 0, "total": 0,
+		"shards": 8, "stitches": [], "deck": World.START_LOOP + World.START_POCKET,
+		"pocket": World.START_POCKET.duplicate(), "unlocks": [], "relics": [],
+		"stock": ["mirror_step", "milktooth", "lotus_purse"],
+	}
 
 
 static func load_log() -> Dictionary:
@@ -29,8 +34,19 @@ static func load_log() -> Dictionary:
 ## Add one finished run (World.run_summary()). Returns the updated book.
 static func record(summary: Dictionary) -> Dictionary:
 	var book := load_log()
+	if summary.has("run_id"):
+		for previous in book.runs:
+			if previous.get("run_id") == summary.run_id:
+				return book
 	var s := summary.duplicate(true)
 	s.date = Time.get_datetime_string_from_system(false, true)
+	if summary.has("run_id") and s.result in ["died","cleared"]:
+		var cleared := maxi(0, int(s.rooms_reached)-1)
+		var payout := cleared*2 + (4 if s.result == "cleared" else 0)
+		if cleared > 0 and "lotus_purse" in book.relics:
+			payout += 1
+		s.shards_earned = payout
+		book.shards += payout
 	book.runs.append(s)
 	while book.runs.size() > KEEP:
 		book.runs.pop_front()
@@ -40,6 +56,8 @@ static func record(summary: Dictionary) -> Dictionary:
 	elif s.death_room > 0:
 		var k := str(s.death_room)
 		book.deaths[k] = int(book.deaths.get(k, 0)) + 1
+	if s.has("shards_earned"):
+		NightMarket.restock(book)
 	if summary.has("deck"):
 		book.deck = summary.deck.duplicate()
 	if not save(book):
@@ -86,17 +104,21 @@ static func save(book: Dictionary) -> bool:
 	return stored and DirAccess.rename_absolute(temporary, path) == OK
 
 
-static func upgrade_cost(_book: Dictionary) -> int:
-	return CardStitch.COST
+static func upgrade_cost(book: Dictionary) -> int:
+	return CardStitch.COST - (1 if "weavers_bobbin" in book.relics else 0)
 
 
 static func upgrade(book: Dictionary, id: String) -> bool:
 	var price := upgrade_cost(book)
-	if id not in book.deck or id not in CardStitch.BENEFITS or id in book.stitches or book.shards < price:
+	if (id not in book.deck and id not in book.pocket and id not in World.START_LOOP) or id not in CardStitch.BENEFITS or id in book.stitches or book.shards < price:
 		return false
 	var next := book.duplicate(true)
 	next.shards -= price
 	next.stitches.append(id)
+	return commit_purchase(book, next)
+
+
+static func commit_purchase(book: Dictionary, next: Dictionary) -> bool:
 	if not save(next):
 		return false
 	book.merge(next, true)
