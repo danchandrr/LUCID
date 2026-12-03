@@ -77,7 +77,7 @@ func moth_swarm(w: World, inv: bool, k: float, o: Vector2):
 			tg.append(t)
 		var ang := w.rnd(0, 6.28)
 		w.proj.append({"kind": "moth", "x": o.x, "y": o.y, "vx": cos(ang) * 120.0, "vy": sin(ang) * 120.0, "t": 3.0,
-			"hit": {}, "dmg": 8.0 * k, "r": 4.0, "col": ArtPalette.c("fx_light"), "homing": true, "home": t})
+			"hit": {}, "dmg": 8.0 * k * (1.0 + w.stitch_bonus("moth_swarm")), "r": 4.0, "col": ArtPalette.c("fx_light"), "homing": true, "home": t})
 	return _res(tg[0] if not tg.is_empty() else null, _at(tg[0]) if not tg.is_empty() else o, tg)
 
 
@@ -96,7 +96,7 @@ func rain(w: World, inv: bool, k: float, o: Vector2):
 	var pt: Vector2 = _at(t) if t != null else o
 	var hit := w.within(pt, 110.0)
 	for e in hit:
-		e.wet = 4.0
+		e.wet = 4.0 + w.stitch_bonus("rain")
 	w.zones.append({"type": "rain", "x": pt.x, "y": pt.y, "r": 110.0, "t": 1.2, "max": 1.2})
 	return _res(t, pt, hit)
 
@@ -117,7 +117,7 @@ func frost(w: World, inv: bool, k: float, o: Vector2):
 		return _res(f[0], _at(f[0]), f)
 	var hit := w.within(o, 110.0)
 	for e in hit:
-		e.chill = 2.0
+		e.chill = 2.0 + w.stitch_bonus("frost")
 		if e.wet > 0.0:
 			e.wet = 0.0
 			e.fr = 1.5
@@ -135,7 +135,7 @@ func lamp(w: World, inv: bool, k: float, o: Vector2):
 	var pt: Vector2 = _at(t) if t != null else o
 	var hit := w.within(pt, 130.0)
 	for e in hit:
-		e.expo = 3.0
+		e.expo = 3.0 + w.stitch_bonus("lamp")
 	w.zones.append({"type": "light", "x": pt.x, "y": pt.y, "r": 130.0, "t": 0.8, "max": 0.8})
 	return _res(t, pt, hit)
 
@@ -153,7 +153,7 @@ func falling_piano(w: World, inv: bool, k: float, o: Vector2):
 			w.hurt(e, 10.0 * k)
 		w.rings.append({"x": pt.x, "y": pt.y, "r": 60.0, "t": 0.35, "col": ArtPalette.c("fx_stone")})
 		return _res(t, pt, hit)
-	w.pianos.append({"x": pt.x, "y": pt.y, "t": 0.4, "max": 0.4, "dmg": 30.0 * k, "r": 55.0})
+	w.pianos.append({"x": pt.x, "y": pt.y, "t": 0.4, "max": 0.4, "dmg": 30.0 * k * (1.0 + w.stitch_bonus("falling_piano")), "r": 55.0})
 	return _res(t, pt, w.within(pt, 55.0))
 
 
@@ -166,7 +166,8 @@ func mirror_step(w: World, inv: bool, _k: float, _o: Vector2):
 	var m := Vector2(P.fx, P.fy).length()
 	if m == 0.0:
 		m = 1.0
-	w.origin = Vector2(w.clamp_x(P.x + P.fx / m * 130.0), w.clamp_y(P.y + P.fy / m * 130.0))
+	var reach := 130.0 + w.stitch_bonus("mirror_step")
+	w.origin = Vector2(w.clamp_x(P.x + P.fx / m * reach), w.clamp_y(P.y + P.fy / m * reach))
 	w.refl = w.origin
 	w.part(w.origin.x, w.origin.y, ArtPalette.c("fx_door"), 60.0, 8)
 	return null
@@ -195,7 +196,7 @@ func updraft(w: World, inv: bool, k: float, o: Vector2):
 	var t = pref[0] if not pref.is_empty() else w.nearest(o)
 	if t == null:
 		return null
-	var hit := w.within(t, 90.0)
+	var hit := w.within(t, 90.0 + w.stitch_bonus("updraft"))
 	for e in hit:
 		e.air = 1.3
 		w.hurt(e, 6.0 * k)
@@ -218,7 +219,7 @@ func freefall(w: World, inv: bool, k: float, o: Vector2):
 	for e in a:
 		e.air = 0.0
 		w.hurt(e, 25.0 * k)
-		w.ring(e.x, e.y, 60.0, 10.0 * k, ArtPalette.c("fx_stone"))
+		w.ring(e.x, e.y, 60.0 + w.stitch_bonus("freefall"), 10.0 * k, ArtPalette.c("fx_stone"))
 	w.shake = 0.25
 	return _res(a[0], _at(a[0]), a)
 
@@ -237,7 +238,7 @@ func milktooth(w: World, inv: bool, k: float, o: Vector2):
 	for a in 5:
 		var ang := w.rnd(0, 6.28)
 		var r := w.rnd(10, 55)
-		w.haz.append({"type": "tooth", "x": w.clamp_x(p.x + cos(ang) * r), "y": w.clamp_y(p.y + sin(ang) * r), "t": 5.0, "dmg": 9.0 * k, "r": 6.0})
+		w.haz.append({"type": "tooth", "x": w.clamp_x(p.x + cos(ang) * r), "y": w.clamp_y(p.y + sin(ang) * r), "t": 5.0, "dmg": 9.0 * k * (1.0 + w.stitch_bonus("milktooth")), "r": 6.0})
 	return _res(null, p, w.within(p, 55.0))
 
 
@@ -258,14 +259,14 @@ func spit(w: World, inv: bool, k: float, o: Vector2):
 		return null
 	for a in 6:
 		var t = tg[a % tg.size()]
-		w.shoot(o.x, o.y, t.x + w.rnd(-8, 8), t.y + w.rnd(-8, 8), {"kind": "shard", "dmg": 6.0 * k, "col": ArtPalette.c("fx_ivory"), "sp": 380.0})
+		w.shoot(o.x, o.y, t.x + w.rnd(-8, 8), t.y + w.rnd(-8, 8), {"kind": "shard", "dmg": 6.0 * k * (1.0 + w.stitch_bonus("spit")), "col": ArtPalette.c("fx_ivory"), "sp": 380.0})
 	return _res(tg[0], _at(tg[0]), tg)
 
 
 func wrongway(w: World, inv: bool, k: float, o: Vector2):
 	var P := w.P
 	if inv:
-		var hit := w.within(P, 130.0)
+		var hit := w.within(P, 130.0 + w.stitch_bonus("wrongway"))
 		for e in hit:
 			w.door(e.x, e.y)
 			var x := 0.0
@@ -322,10 +323,11 @@ func heavyfoot(w: World, inv: bool, _k: float, _o: Vector2):
 		P.inv = maxf(P.inv, 0.25)
 		return null
 	# Dec 2: the slow now lasts until the Loop ends (cleared on the "cycle" event).
-	var hit := w.within(P, 170.0)
+	var radius := 170.0 + w.stitch_bonus("heavyfoot")
+	var hit := w.within(P, radius)
 	for e in hit:
 		e.heavy = 1
-	w.rings.append({"x": P.x, "y": P.y, "r": 170.0, "t": 0.35, "col": ArtPalette.c("fx_heavy")})
+	w.rings.append({"x": P.x, "y": P.y, "r": radius, "t": 0.35, "col": ArtPalette.c("fx_heavy")})
 	return _res(hit[0] if not hit.is_empty() else null, _at(P), hit)
 
 
@@ -336,7 +338,7 @@ func pursuit(w: World, inv: bool, k: float, o: Vector2):
 		w.pop(P.x, P.y - 26, "decoy!", ArtPalette.c("fx_text"))
 		return null
 	var t = w.prev_target(o)
-	w.allies.append({"type": "shadow", "x": o.x, "y": o.y, "t": 3.0, "target": t, "dmg": 10.0 * k})
+	w.allies.append({"type": "shadow", "x": o.x, "y": o.y, "t": 3.0 + w.stitch_bonus("pursuit"), "target": t, "dmg": 10.0 * k})
 	return _res(t, _at(t) if t != null else o, [t] if t != null else [])
 
 
@@ -356,7 +358,7 @@ func footfall(w: World, inv: bool, k: float, _o: Vector2):
 	var pts: Array = w.sample_pts(tr, 5) if moved else [_at(P)]
 	for j in pts.size():
 		var p: Vector2 = pts[j]
-		w.haz.append({"type": "foot", "x": p.x, "y": p.y, "t": 0.35 + j * 0.06, "dmg": 12.0 * k, "r": 40.0})
+		w.haz.append({"type": "foot", "x": p.x, "y": p.y, "t": 0.35 + j * 0.06, "dmg": 12.0 * k, "r": 40.0 + w.stitch_bonus("footfall")})
 	return _res(null, pts.back(), [])
 
 
@@ -369,7 +371,7 @@ func avalanche(w: World, inv: bool, k: float, ev: Dictionary) -> void:
 		var t = al[w.rng.int_n(al.size())] if not al.is_empty() else null
 		var ang: float = atan2(t.y - P.y, t.x - P.x) + w.rnd(-0.25, 0.25) if t != null else w.rnd(0, 6.28)
 		w.proj.append({"kind": "boulder", "x": P.x, "y": P.y, "vx": cos(ang) * 300.0, "vy": sin(ang) * 300.0, "t": 1.6,
-			"hit": {}, "dmg": 12.0 * k, "r": 9.0, "col": ArtPalette.c("fx_stone"), "pierce": true})
+			"hit": {}, "dmg": 12.0 * k * (1.0 + (0.0 if inv else w.stitch_bonus("avalanche"))), "r": 9.0, "col": ArtPalette.c("fx_stone"), "pierce": true})
 	w.pop(P.x, P.y - 30, "Avalanche ×%d" % c, ArtPalette.c("kind_payoff"))
 	w.shake = 0.12
 
@@ -383,7 +385,7 @@ func first_light(w: World, inv: bool, k: float, ev: Dictionary) -> void:
 		P.hidden = maxf(P.hidden, d)
 		w.pop(P.x, P.y - 30, "Darkness %.1fs" % d, ArtPalette.c("fx_dud"))
 		return
-	var d := 5.0 if i == 0 else 2.0
+	var d := 5.0 + w.stitch_bonus("first_light") if i == 0 else 2.0
 	for e in w.within(P, 240.0):
 		e.expo = d
 		w.hurt(e, 5.0 * k, true)
@@ -404,7 +406,7 @@ func hallways(w: World, inv: bool, k: float, ev: Dictionary) -> void:
 		hit[t] = true
 		w.lines.append({"x1": from.x, "y1": from.y, "x2": t.x, "y2": t.y, "t": 0.4, "col": ArtPalette.c("fx_door")})
 		w.door(t.x, t.y)
-		w.hurt(t, 10.0 * k)
+		w.hurt(t, 10.0 * k * (1.0 + (0.0 if inv else w.stitch_bonus("hallways"))))
 		from = _at(t)
 	w.pop(P.x, P.y - 30, "Hallways ×%d" % hops, ArtPalette.c("kind_payoff"))
 
@@ -418,7 +420,7 @@ func catchup(w: World, inv: bool, k: float, ev: Dictionary) -> void:
 		f = float(n - 1 - i) / (n - 1) if inv else float(i) / (n - 1)
 	# Fallback: never refill 0% at the "wrong" end of the Loop.
 	f = maxf(f, FALLBACK.catchup_floor.min)
-	P.dcd = maxf(0.0, P.dcd - 1.5 * f * k)
+	P.dcd = maxf(0.0, P.dcd - 1.5 * f * k * (1.0 + (0.0 if inv else w.stitch_bonus("catchup"))))
 	w.pop(P.x, P.y - 30, "Dash %d%%" % roundi(f * 100.0), ArtPalette.c("kind_payoff"))
 
 

@@ -74,7 +74,7 @@ Claude (in claude.ai) appends decisions here. **Claude Code: at the start of eac
 
 ## Dec 3, 2026 · Sanctuary decisions for Daniel
 
-**Proposed by Codex. Awaiting Daniel’s approval.** The playtest-023 Workshop and Shop are walk-up previews. Choose one upgrade model and one stock model independently.
+**Daniel approved U1 and S2 on Dec 3, 2026. Merged into CLAUDE.md.** The playtest-023 Workshop and Shop are walk-up previews. Choose one upgrade model and one stock model independently.
 
 ### Card upgrades
 

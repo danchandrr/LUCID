@@ -1,9 +1,9 @@
 ## NOW
-Holder: none
+Holder: codex
 Since: 2026-12-03 12:34
 Task: Rebuild the Javanese Sanctuary in four ordered features.
 Done: Six walk-up stations, resting Baku and healing, a sleeping alcove that starts a new night, side pavilions, lotus crossing and a floating island with projected depth. Camera settings preserved.
-Next step: Daniel chooses U1 or U2 and S1 or S2 in design/decisions-from-chat.md. Implement card upgrades, then shop and Dream Shards, then Weaver in separate commits.
+Next step: U1 and S2 approved. Card upgrades implemented. Add rotating shop, run payouts and starting Pocket selection, then the Weaver.
 Pushed: playtest-023 at 319e55f. All 221 GUT tests passed. Checked the layout in all three camera modes.
 Unverified: Physical iPhone Safari and gamepad. Concept art remains untracked.
 

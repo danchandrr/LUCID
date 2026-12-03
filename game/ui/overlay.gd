@@ -135,7 +135,7 @@ func _build(focus_index: int) -> void:
 	panel.size = Vector2(pw, 0)
 	panel.modulate.a = 0.0
 	root.add_child(panel)
-	var buttons := panel
+	var buttons: Container = panel
 	if key.begins_with("title:"):
 		var columns := HBoxContainer.new()
 		columns.add_theme_constant_override("separation", 28)
@@ -178,8 +178,16 @@ func _build(focus_index: int) -> void:
 					box.add_child(row)
 				panel.add_child(box)
 			"button":
+				if key == "workshop" and buttons == panel:
+					var grid := GridContainer.new()
+					grid.columns = 2
+					grid.add_theme_constant_override("h_separation", 10)
+					grid.add_theme_constant_override("v_separation", 8)
+					panel.add_child(grid)
+					buttons = grid
 				var btn := _button(b.text, b.action)
-				if buttons != panel and b.action != "start":
+				btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				if key.begins_with("title:") and b.action != "start":
 					btn.custom_minimum_size.y = 40
 					var secondary: StyleBoxFlat = btn.get_theme_stylebox("normal").duplicate()
 					secondary.bg_color = Palette.CARD

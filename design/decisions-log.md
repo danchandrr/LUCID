@@ -397,3 +397,7 @@ Old line numbers refer to `CLAUDE.md` at `8848eb8` (playtest-011). Rows cover th
 ## Pursuit replay gate · Dec 3, 2026
 
 Daniel considers the one-more-run gate passed on playtest-019. Next is the Sanctuary hub.
+
+## Dec 3, 2026 · Sanctuary progression
+
+Daniel approved U1 and S2 in the Sanctuary decision inbox: a single permanent rank costing 8 Shards and rotating cards and relics. Use the per-card table and economy terms recorded there.

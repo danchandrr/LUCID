@@ -12,7 +12,7 @@ static var path := PATH
 
 
 static func empty() -> Dictionary:
-	return {"runs": [], "deaths": {}, "clears": 0, "total": 0}
+	return {"runs": [], "deaths": {}, "clears": 0, "total": 0, "shards": 8, "stitches": [], "deck": World.START_LOOP + World.START_POCKET}
 
 
 static func load_log() -> Dictionary:
@@ -40,9 +40,10 @@ static func record(summary: Dictionary) -> Dictionary:
 	elif s.death_room > 0:
 		var k := str(s.death_room)
 		book.deaths[k] = int(book.deaths.get(k, 0)) + 1
-	var f := FileAccess.open(path, FileAccess.WRITE)
-	if f != null:
-		f.store_string(JSON.stringify(book))
+	if summary.has("deck"):
+		book.deck = summary.deck.duplicate()
+	if not save(book):
+		return load_log()
 	print("[run] ", JSON.stringify(s))
 	return book
 
@@ -72,3 +73,31 @@ static func rooms_line(summary: Dictionary) -> String:
 			hits = " (%d hit%s)" % [r.hits, "" if r.hits == 1 else "s"]
 		parts.append("%s %s%s" % ["Boss" if r.kind == "boss" else "R%d" % r.room, fmt_time(r.time), hits])
 	return " · ".join(parts)
+
+
+## Replace the wallet and its corresponding purchase or run in a single file operation.
+static func save(book: Dictionary) -> bool:
+	var temporary := path + ".tmp"
+	var file := FileAccess.open(temporary, FileAccess.WRITE)
+	if file == null:
+		return false
+	var stored := file.store_string(JSON.stringify(book))
+	file.close()
+	return stored and DirAccess.rename_absolute(temporary, path) == OK
+
+
+static func upgrade_cost(_book: Dictionary) -> int:
+	return CardStitch.COST
+
+
+static func upgrade(book: Dictionary, id: String) -> bool:
+	var price := upgrade_cost(book)
+	if id not in book.deck or id not in CardStitch.BENEFITS or id in book.stitches or book.shards < price:
+		return false
+	var next := book.duplicate(true)
+	next.shards -= price
+	next.stitches.append(id)
+	if not save(next):
+		return false
+	book.merge(next, true)
+	return true

@@ -81,6 +81,7 @@ const FLOCK_SPREAD := 18.0
 var fx: Effects
 
 var loop: LoopEngine
+var stitched_cards: Array = []
 var P: SimPlayer
 var enemies: Array = []
 var proj: Array = []
@@ -181,6 +182,7 @@ func use_arena(a: Arena) -> void:
 
 
 func reset() -> void:
+	stitched_cards = []
 	_room_spawns = null
 	practice_enemy = ""
 	practice_boss = ""
@@ -258,8 +260,13 @@ func nearby_sanctuary_marker() -> String:
 
 
 ## Start a fresh run: the realm's rooms in order (design/realms.json).
-func start() -> void:
+func stitch_bonus(id: String) -> float:
+	return float(CardStitch.BENEFITS[id][0]) if id in stitched_cards else 0.0
+
+
+func start(stitches: Array = []) -> void:
 	reset()
+	stitched_cards = stitches.duplicate()
 	rng = SeededRng.new(_requested_seed)
 	rooms = realms.run_rooms()
 	phase = "play"

@@ -137,6 +137,7 @@ func _process(_delta: float) -> void:
 		if (world.phase == "over" or world.phase == "cleared") and _last_phase == "play":
 			last_run = world.run_summary()
 			if world.practice_boss.is_empty() and world.practice_enemy.is_empty():
+				last_run.deck = world.loop.order("loop") + world.loop.order("pocket")
 				run_book = RunLog.record(last_run)
 		_last_phase = world.phase
 	if world.phase == "play" and world.room != _cam_room:
@@ -193,6 +194,14 @@ func _run_action(a: String) -> void:
 	if a in ["help", "options", "pause", "resume", "dodge_menu"]:
 		menu_page = "" if a == "resume" else a
 		_sync_overlay(_size.y > _size.x)
+	elif world.phase == "sanctuary" and (a == "workshop" or a.begins_with("stitch:")):
+		menu_page = a
+		_sync_overlay(false)
+	elif world.phase == "sanctuary" and a.begins_with("upgrade:"):
+		var id := a.trim_prefix("upgrade:")
+		if menu_page == "stitch:" + id and RunLog.upgrade(run_book, id):
+			menu_page = "workshop"
+		_sync_overlay(false)
 	elif a == "sanctuary":
 		Settings.set_value("progress", "sanctuary", true)
 		world.enter_sanctuary()
@@ -213,7 +222,7 @@ func _run_action(a: String) -> void:
 			if a == "start":
 				if Settings.get_value("progress", "sanctuary", false):
 					Settings.set_value("progress", "sanctuary", false)
-				world.start()
+				world.start(run_book.stitches)
 			elif a.begins_with("dodge:"):
 				world.start_dodge_practice(a.trim_prefix("dodge:"))
 			else:
@@ -262,10 +271,37 @@ func _blocks(k: String) -> Array:
 			{"kind": "p", "text": "All hearts restored."},
 			{"kind": "button", "text": "Stand up", "action": "resume"},
 		]
-	if k in ["codex", "workshop", "shop"]:
+	if k == "workshop":
+		var rows := [{"kind": "h2", "text": "Card Workshop · %d Dream Shards" % int(run_book.shards)}]
+		rows.append({"kind": "button", "text": "Return to the court", "action": "resume"})
+		var seen := []
+		for id in run_book.deck:
+			if id in seen or not w.db.cards.has(id):
+				continue
+			seen.append(id)
+			var suffix := " · +1" if id in run_book.stitches else ""
+			rows.append({"kind": "button", "text": w.db.card(id).name + suffix, "action": "stitch:" + id})
+		return rows
+	if k.begins_with("stitch:"):
+		var id := k.trim_prefix("stitch:")
+		var rows := [{"kind": "h2", "text": w.db.card(id).name}]
+		if id in CardStitch.BENEFITS:
+			var price := RunLog.upgrade_cost(run_book)
+			rows.append({"kind": "p", "text": "%s · %d Dream Shards (you have %d)" % [CardStitch.BENEFITS[id][1], price, int(run_book.shards)]})
+			if id in run_book.stitches:
+				rows.append({"kind": "p", "text": "Already upgraded · +1"})
+			elif run_book.shards >= price:
+				rows.append({"kind": "button", "text": "Confirm upgrade", "action": "upgrade:" + id})
+			else:
+				rows.append({"kind": "p", "text": "More Dream Shards needed."})
+		else:
+			rows.append({"kind": "p", "text": "This Shaper has no upgrade."})
+		rows.append({"kind": "button", "text": "Back to cards", "action": "workshop"})
+		return rows
+	if k in ["codex", "shop"]:
 		var descriptions := {
 			"codex": ["Codex", "Baku · In Japanese folklore, Baku devours nightmares. In the Pursuit, small Baku can eat a dream hazard."],
-			"workshop": ["Card Workshop", "The Weaver’s loom is waiting for its first card."],
+
 			"shop": ["Shop", "The shelves are being stocked. Dream Shards will be accepted here."],
 		}
 		return [
