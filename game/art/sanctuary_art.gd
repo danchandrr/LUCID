@@ -7,10 +7,20 @@ const LABELS := {
 	"codex": ["book", "Codex"], "workshop": ["card", "Card Workshop"],
 	"alcove": ["bed", "Sleeping alcove"], "shop": ["bag", "Shop"],
 }
-const TREES := [Vector2(235,190), Vector2(1235,335), Vector2(180,562), Vector2(911,704)]
+const TREES := [Vector2(235,190), Vector2(1235,335), Vector2(180,562), Vector2(294,714)]
 const LAMPS := [Vector2(550,382),Vector2(808,382),Vector2(495,491),Vector2(925,490),
 	Vector2(891,165),Vector2(1004,165),Vector2(520,630),Vector2(930,637)]
 const AMBER := "baku_glow"
+const BANK_TREE := preload("res://assets/sanctuary/common_tree_1.png")
+const BANK_BUSH := preload("res://assets/sanctuary/bush_common_flowers.png")
+# Each orthographic bake puts the model's ground origin at the same pixel.
+const PLANT_ORIGIN := Vector2(80,100)
+const PLANT_FRAME := Vector2(160,160)
+const BANK_PLANTS := [
+	[Vector2(698,543), BANK_TREE],
+	[Vector2(569,588), BANK_BUSH],
+	[Vector2(860,577), BANK_BUSH],
+]
 
 
 static func base(id: String) -> Vector2:
@@ -113,6 +123,9 @@ static func draw(canvas: WorldView, t: float) -> void:
 		items.append([v.ground(at).y, _station.bind(canvas,id,v.ground(at),t)])
 	for at: Vector2 in TREES:
 		items.append([v.ground(at).y,_tree.bind(canvas,v.ground(at))])
+	for plant in BANK_PLANTS:
+		var feet := v.ground(plant[0])
+		items.append([feet.y,_bank_plant.bind(canvas,feet,plant[1])])
 	for at: Vector2 in LAMPS:
 		items.append([v.ground(at).y,_lamp.bind(canvas,v.ground(at),t)])
 	var baku := canvas._pose("baku",base("baku")+Vector2.DOWN*4,0,Vector2.LEFT,"rest",t)
@@ -137,6 +150,18 @@ static func draw(canvas: WorldView, t: float) -> void:
 	for id: String in World.STATIONS:
 		var at := v.ground(World.STATIONS[id])
 		WorldView.draw_exit_marker(canvas,at,LABELS[id][0],LABELS[id][1],1.1,1,at+Vector2(0,28), AMBER)
+
+
+static func _bank_plant(canvas: WorldView, feet: Vector2, texture: Texture2D) -> void:
+	var v := canvas.view
+	var frame := ViewProjection.MODES.find(v.mode)
+	var region := Rect2(Vector2(frame * PLANT_FRAME.x,0), PLANT_FRAME)
+	var target := Rect2(feet - PLANT_ORIGIN * v.zoom, PLANT_FRAME * v.zoom)
+	var player := v.ground(canvas.world.P.pos())
+	var tint := Color.WHITE # palette-exempt: neutral multiplier preserves the baked colors.
+	if player.y <= feet.y and absf(player.x - feet.x) < 35 * v.zoom and feet.y - player.y < 75 * v.zoom:
+		tint.a = 0.35
+	canvas.draw_texture_rect_region(texture,target,region,tint)
 
 
 static func _station(ci: CanvasItem, id: String, at: Vector2, t: float) -> void:

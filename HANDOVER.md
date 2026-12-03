@@ -1,13 +1,17 @@
 ## NOW
 Holder: none
-Since: 2026-12-03 12:34
-Task: Rebuild the Javanese Sanctuary in four ordered features.
-Done: The island and six stations, U1 permanent upgrades, S2 rotating shop, saved Shard payouts and loadouts, and the Weaver with an animated shuttle and provisional dialogue.
-Next step: Playtest on iPhone. Try a stitch or shop card with the starting 8 Shards, choose a Pocket slot, then finish a Pursuit to check payout and rotation. Daniel can replace the two Weaver service lines.
-Release: playtest-024 includes all four Sanctuary features. All 226 GUT tests passed.
-Unverified: Physical iPhone Safari and gamepad. Concept art remains untracked.
+Since: 2026-12-03 12:57
+Task: Sanctuary lotus pond foliage.
+Done: Baked and placed the far-bank tree and two flowering bushes. Moved a foreground tree clear of the exit. All 226 tests passed and the web export succeeded.
+Next step: Check foliage readability and performance on physical iPhone Safari.
+Release: playtest-025. Local three-quarter screenshot in build/foliage/crossing-iso.png.
+Unverified: Physical iPhone performance.
 
-# Latest handover · playtest-024
+# Latest handover · playtest-025
+
+Quaternius’s CommonTree_1 stands on the far bank. Two instances of Bush_Common_Flowers frame the stone path. The Standard pack dedicates the models to CC0 1.0 and requires no attribution. Only the two baked sprite sheets and their Godot import settings ship. Verified the seven-stone crossing in each camera at 844 × 390 in desktop Godot.
+
+## Previous build · playtest-024
 
 Visit the Weaver in the right pavilion to preview a card’s exact upgrade and spend 8 Dream Shards on one permanent rank. The shop rotates on every finished normal run. Its cards cost 6 Shards and can replace a starting Pocket slot. Lotus Purse adds a Shard after clearing a room, and Weaver’s Bobbin reduces the upgrade price to 7. A new profile starts with 8 Shards. Finished normal runs bank 2 per cleared regular room and another 4 for Phobetor.
 
